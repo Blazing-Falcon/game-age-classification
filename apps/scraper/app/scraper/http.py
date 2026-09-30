@@ -69,6 +69,10 @@ class RateLimiter:
             return 0.0
         return max(0.0, self._last_start + self.interval - self.clock())
 
+    @property
+    def last_start(self) -> float | None:
+        return self._last_start
+
     def mark_start(self) -> None:
         self._last_start = self.clock()
 
