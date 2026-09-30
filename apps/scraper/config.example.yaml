@@ -1,0 +1,70 @@
+# Copy to config.yaml and edit. Relative paths resolve against this file's folder.
+
+paths:
+  db_path: ./data/db/app.sqlite     # must be on local disk (see README.md)
+  images_dir: ./data/images
+  raw_dir: ./data/raw
+  exports_dir: ./data/exports
+
+steam:
+  store_country: us                 # cc parameter; ratings were identical for US/ID/DE in testing,
+  store_language: english           # but required_age differs by country, so keep this fixed
+  user_agent: "steam-age-dataset/0.1 (academic research)"
+
+rate_limits:
+  steamspy_all_interval_s: 60       # documented SteamSpy limit for 'all' requests (minimum 60)
+  appdetails_interval_s: 1.6        # ≈200 requests per 5 minutes; PoC measured ≈2.0 s per game
+  appdetails_max_retries: 5         # also used for SteamSpy pages and screenshot downloads
+  retry_backoff_base_s: 2           # 5xx and network errors wait 2, 4, 8, 16, 32 s between retries
+  backoff_on_429_s: 60              # wait after Steam refuses a request
+  interval_growth_on_429: 1.25      # multiply the interval after each refusal...
+  interval_ceiling_s: 5.0           # ...up to this ceiling
+  relax_after_s: 600                # step back toward the base interval after 10 quiet minutes
+  image_workers: 5
+  http_timeout_s: 30
+
+screenshots:
+  cap_default: 5
+  cap_max: 15
+  min_valid_for_dataset: 3
+  download_scope_default: rated_only  # rated_only | all (explicit games are never downloaded)
+
+image_qa:
+  blank_gray_std_below: 8.0         # grayscale standard deviation (0–255 scale)
+  phash_within_game_max_distance: 2
+  phash_edition_max_distance: 4
+
+labels:
+  pegi: {"3": anak, "7": anak, "12": remaja, "16": remaja, "18": dewasa}
+  esrb: {"ec": anak, "e": anak, "e10": remaja, "e10+": remaja, "t": remaja, "m": dewasa, "ao": dewasa}
+
+groups:
+  # Words removed from the first developer's name before grouping (PoC rule).
+  developer_stopwords: [inc, llc, ltd, co, corp, corporation, gmbh, s.a, studio, studios,
+                        game, games, entertainment, interactive]
+
+content_flags:
+  names:                            # Steam content descriptor IDs
+    1: some_nudity_or_sexual_content
+    2: frequent_violence_or_gore
+    3: adult_only_sexual_content    # Steamworks: AdultOnlySexualContent (18+ affirmation)
+    4: frequent_nudity_or_sexual_content  # Steamworks: GratuitousSexualContent (18+ affirmation)
+    5: general_mature_content
+  explicit_ids: [3, 4]
+  blur_ids: [1, 3, 4]
+
+estimates:
+  seconds_per_detail: 2.0           # replaced by the measured rate of the last finished job
+  images_per_second: 4.5
+
+worker:
+  poll_interval_s: 2                # how often the idle worker checks for queued jobs
+  idle_log_interval_s: 60           # how often the idle worker logs that it is idle
+  progress_interval_s: 1            # minimum time between progress writes
+  eta_window: 50                    # detail requests in the rolling rate used for the ETA
+  events_kept_per_job: 2000
+
+ui:
+  timezone: Asia/Jakarta
+  page_size: 50
+  progress_poll_s: 2

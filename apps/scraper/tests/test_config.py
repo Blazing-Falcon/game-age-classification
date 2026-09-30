@@ -1,0 +1,44 @@
+from pathlib import Path
+
+import pytest
+
+from app.config import ConfigError, load_settings
+from tests.conftest import write_config
+
+
+def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path):
+    settings = load_settings(write_config(tmp_path))
+
+    assert settings.paths.db_path == tmp_path / "data" / "db" / "app.sqlite"
+    assert settings.paths.images_dir == tmp_path / "data" / "images"
+    assert settings.rate_limits.appdetails_interval_s == 1.6
+    assert settings.screenshots.cap_default == 5
+    assert settings.labels.esrb["e10+"] == "remaja"
+    assert settings.content_flags.explicit_ids == [3, 4]
+    assert settings.ui.tz.key == "Asia/Jakarta"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"rate_limits": {"steamspy_all_interval_s": 30}}, "rate_limits.steamspy_all_interval_s"),
+        ({"screenshots": {"cap_max": 20}}, "screenshots.cap_max"),
+        ({"screenshots": {"cap_default": 9, "cap_max": 8}}, "cap_default must not exceed cap_max"),
+        ({"screenshots": {"download_scope_default": "everything"}}, "download_scope_default"),
+        ({"labels": {"pegi": {"3": "kids"}}}, "labels.pegi.3"),
+        ({"ui": {"timezone": "Mars/Olympus"}}, "unknown time zone"),
+        ({"rate_limits": {"interval_ceiling_s": 1.0}}, "interval_ceiling_s"),
+        ({"surprise": {"key": 1}}, "surprise"),
+    ],
+)
+def test_invalid_values_fail_with_a_clear_message(tmp_path: Path, overrides, message):
+    with pytest.raises(ConfigError) as excinfo:
+        load_settings(write_config(tmp_path, overrides))
+
+    assert "Invalid config file" in str(excinfo.value)
+    assert message in str(excinfo.value)
+
+
+def test_missing_config_file_explains_how_to_create_it(tmp_path: Path):
+    with pytest.raises(ConfigError, match="Copy config.example.yaml to config.yaml"):
+        load_settings(tmp_path / "config.yaml")
