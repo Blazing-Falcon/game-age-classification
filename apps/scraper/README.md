@@ -56,7 +56,7 @@ run as UID/GID 1000 so files in `./data` stay owned by you.
 ```bash
 mkdir -p data && cp -n config.example.yaml config.yaml && cp -n .env.example .env
 GIT_COMMIT=$(git rev-parse --short HEAD) docker compose up -d --build
-curl -s 127.0.0.1:8000/health             # {"status":"ok"}
+curl -s 127.0.0.1:${APP_PORT:-8000}/health # {"status":"ok"}
 docker compose logs -f worker
 ```
 
@@ -64,18 +64,22 @@ docker compose logs -f worker
 healthy. Only one worker may use a database at a time (`data/db/worker.lock`): stop the
 development worker before starting the Docker one, or the second waits.
 
-### Reaching It Over Tailscale
+### Reaching It From Other Devices
 
-The web port binds to `${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}`. Two ways to reach it from
-other devices on your tailnet:
+The web port binds to `${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}` (set both in `.env`). On
+this server Caddy already listens on port 8000 of the LAN and Tailscale IPs, so use another port:
 
-1. **Recommended: keep `127.0.0.1` and publish it with Tailscale Serve** (HTTPS, tailnet only):
-   `sudo tailscale serve --bg --https=8443 http://127.0.0.1:8000`, then open
+1. **LAN and Tailscale (current setup)**: `BIND_ADDRESS=0.0.0.0` and `APP_PORT=8010` publish the
+   app on every interface of the VM: `http://192.168.1.218:8010` on the LAN,
+   `http://100.65.60.65:8010` on the tailnet, and `http://127.0.0.1:8010` locally. Binding
+   `0.0.0.0` instead of the two IPs keeps the container starting after a reboot even if
+   Tailscale brings up its address after Docker.
+2. **Tailscale only, with HTTPS**: keep `BIND_ADDRESS=127.0.0.1` and publish it with Tailscale
+   Serve: `sudo tailscale serve --bg --https=8443 http://127.0.0.1:8010`, then open
    `https://<machine-name>.<tailnet>.ts.net:8443`. `tailscale serve status` shows it;
    `sudo tailscale serve reset` removes all Serve configuration on the machine.
-2. **Bind to the Tailscale IP**: set `BIND_ADDRESS` to the server's Tailscale IP
-   (`tailscale ip -4`) in `.env`. On this server Caddy already listens on port 8000 of the LAN and
-   Tailscale IPs, so also set `APP_PORT` to a free port, for example `8010`.
+
+After changing `.env`, run `docker compose up -d` to recreate the web container.
 
 Set `APP_PASSWORD` in `.env` to require HTTP Basic authentication on every page (any user name,
 that password). `/health` stays open for the Docker healthcheck.
