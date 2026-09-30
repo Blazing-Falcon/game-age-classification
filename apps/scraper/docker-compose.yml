@@ -1,0 +1,43 @@
+# Both services bind-mount ./data and ./config.yaml from this folder.
+# Create them first: mkdir -p data && cp config.example.yaml config.yaml
+
+x-app: &app
+  build:
+    context: .
+    args:
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+  image: steam-age-dataset:latest
+  init: true
+  restart: unless-stopped
+  volumes:
+    - type: bind
+      source: ./data
+      target: /app/data
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ./config.yaml
+      target: /app/config.yaml
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  web:
+    <<: *app
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      web:
+        condition: service_healthy

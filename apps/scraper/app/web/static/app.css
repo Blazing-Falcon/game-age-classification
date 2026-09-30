@@ -1,0 +1,233 @@
+/* steam-age-dataset theme on top of Pico.css.
+   Pico selectors are matched at equal specificity so these win by source order. */
+
+:root:not([data-theme]) {
+  --ink: #1b1a17;
+  --ink-2: #47443d;
+  --ink-3: #7b776d;
+  --paper: #f6f5f1;
+  --panel: #ffffff;
+  --sunk: #efede7;
+  --rule: #e3e0d8;
+  --rule-strong: #cdc8bc;
+  --accent: #2350c4;
+  --accent-hover: #1a3e9c;
+  --accent-soft: #e7edfb;
+  --ok: #2f7a4f;
+  --warn: #9b6a10;
+  --bad: #b3372b;
+  --anak: #2f7a4f;
+  --anak-bg: #e3f1e8;
+  --remaja: #94640b;
+  --remaja-bg: #faefd3;
+  --dewasa: #b3372b;
+  --dewasa-bg: #f8e2de;
+  --shade: rgba(20, 18, 14, 0.72);
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --pico-font-family: var(--sans);
+  --pico-font-size: 15px;
+  --pico-line-height: 1.5;
+  --pico-font-weight: 400;
+  --pico-border-radius: 6px;
+  --pico-spacing: 1rem;
+  --pico-typography-spacing-vertical: 0.9rem;
+  --pico-form-element-spacing-vertical: 0.45rem;
+  --pico-form-element-spacing-horizontal: 0.7rem;
+  --pico-background-color: var(--paper);
+  --pico-color: var(--ink);
+  --pico-h1-color: var(--ink);
+  --pico-h2-color: var(--ink);
+  --pico-h3-color: var(--ink);
+  --pico-muted-color: var(--ink-3);
+  --pico-muted-border-color: var(--rule);
+  --pico-primary: var(--accent);
+  --pico-primary-background: var(--accent);
+  --pico-primary-border: var(--accent);
+  --pico-primary-underline: color-mix(in srgb, var(--accent) 45%, transparent);
+  --pico-primary-hover: var(--accent-hover);
+  --pico-primary-hover-background: var(--accent-hover);
+  --pico-primary-hover-border: var(--accent-hover);
+  --pico-primary-hover-underline: var(--accent-hover);
+  --pico-primary-focus: color-mix(in srgb, var(--accent) 28%, transparent);
+  --pico-primary-inverse: #fff;
+  --pico-secondary: var(--ink-2);
+  --pico-secondary-background: var(--panel);
+  --pico-secondary-border: var(--rule-strong);
+  --pico-secondary-hover: var(--ink);
+  --pico-secondary-hover-background: var(--sunk);
+  --pico-secondary-hover-border: var(--ink-3);
+  --pico-secondary-inverse: var(--ink);
+  --pico-card-background-color: var(--panel);
+  --pico-card-sectioning-background-color: var(--paper);
+  --pico-card-box-shadow: none;
+  --pico-form-element-background-color: var(--panel);
+  --pico-form-element-border-color: var(--rule-strong);
+  --pico-form-element-focus-color: var(--accent);
+  --pico-form-element-active-border-color: var(--accent);
+  --pico-table-border-color: var(--rule);
+  --pico-table-row-stripped-background-color: transparent;
+  --pico-progress-background-color: var(--sunk);
+  --pico-progress-color: var(--accent);
+  --pico-code-background-color: var(--sunk);
+  --pico-dropdown-background-color: var(--panel);
+  --pico-dropdown-border-color: var(--rule);
+  --pico-dropdown-hover-background-color: var(--sunk);
+  --pico-modal-overlay-background-color: var(--shade);
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --ink: #ecebe6;
+    --ink-2: #c3c0b7;
+    --ink-3: #8d8980;
+    --paper: #151513;
+    --panel: #1d1c1a;
+    --sunk: #25241f;
+    --rule: #2f2e29;
+    --rule-strong: #45433c;
+    --accent: #7c9cf0;
+    --accent-hover: #a3b9f5;
+    --accent-soft: #1f2941;
+    --ok: #6cc08e;
+    --warn: #e0b35c;
+    --bad: #ee8577;
+    --anak: #7fcf9f;
+    --anak-bg: #1b2c22;
+    --remaja: #e9c06b;
+    --remaja-bg: #33291a;
+    --dewasa: #f08d80;
+    --dewasa-bg: #3a211e;
+    --shade: rgba(0, 0, 0, 0.8);
+    --pico-primary-inverse: #0f1320;
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Base ---------- */
+
+body {
+  background: var(--paper);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.01em;
+  font-weight: 650;
+}
+h1 { font-size: 1.55rem; margin-bottom: 0.25rem; }
+h2 { font-size: 1.1rem; margin-bottom: 0.75rem; }
+h3 { font-size: 0.98rem; margin-bottom: 0.5rem; }
+
+a { text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+.num, td.num, th.num, .mono {
+  font-variant-numeric: tabular-nums;
+}
+.mono, code { font-family: var(--mono); font-size: 0.86em; }
+td.num, th.num { text-align: right; }
+
+.muted { color: var(--ink-3); }
+.small { font-size: 0.85rem; }
+.nowrap { white-space: nowrap; }
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: saturate(1.2) blur(6px);
+  border-bottom: 1px solid var(--rule);
+}
+.topbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.brand-mark i { display: block; width: 4px; border-radius: 1px; }
+.brand-mark i:nth-child(1) { height: 7px; background: var(--anak); }
+.brand-mark i:nth-child(2) { height: 10px; background: var(--remaja); }
+.brand-mark i:nth-child(3) { height: 14px; background: var(--dewasa); }
+
+.nav-links {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+  overflow-x: auto;
+}
+.nav-links a {
+  position: relative;
+  padding: 0.95rem 0.6rem;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.nav-links a:hover { color: var(--ink); }
+.nav-links a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.nav-links a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+}
+
+/* ---------- Page layout ---------- */
+
+.page {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 3rem;
+  flex: 1;
+}
+.page-head { margin-bottom: 1.5rem; }
+.page-head .lede { color: var(--ink-3); margin: 0; }
+.page-foot {
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 1.5rem;
+  color: var(--ink-3);
+  font-size: 0.8rem;
+  border-top: 1px solid var(--rule);
+}
+
+section.block { margin-bottom: 2rem; }
+
+@media (max-width: 720px) {
+  .topbar-inner { gap: 0.75rem; }
+  .brand { font-size: 0; gap: 0; }
+  .page { padding-top: 1.25rem; }
+}

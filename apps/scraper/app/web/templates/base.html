@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ active or "" }}{% endblock %} · steam-age-dataset</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='1' y='5' width='2.5' height='6' fill='%232f7a4f'/%3E%3Crect x='4.75' y='3' width='2.5' height='8' fill='%23b7811c'/%3E%3Crect x='8.5' y='1' width='2.5' height='10' fill='%23b3372b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/pico.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/alpine.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        steam-age-dataset
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        {% for href, label in nav %}
+          <a href="{{ href }}" {% if active == label %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      {% block badge %}{% endblock %}
+    </div>
+  </header>
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="page-foot">
+    Times shown in {{ tz_name }}. Age groups: anak, remaja, dewasa.
+  </footer>
+</body>
+</html>

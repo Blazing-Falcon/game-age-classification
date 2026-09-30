@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+.tools
+.cache
+.agent
+.ruff_cache
+.pytest_cache
+**/__pycache__
+data
+docs
+reference
+tests
+config.yaml
+.env
+CLAUDE.md
