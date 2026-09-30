@@ -1,0 +1,21 @@
+# Local-only material, never committed
+.agent/
+docs/
+reference/
+CLAUDE.md
+
+# Runtime data, secrets, and local config
+data/
+.env
+config.yaml
+
+# Python tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Project-local tooling
+.tools/
+.cache/

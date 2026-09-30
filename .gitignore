@@ -1,0 +1,14 @@
+data/
+.env
+config.yaml
+cache/
+runs/
+logs/
+exports/
+**/images/
+*.parquet
+*.joblib
+*.pt
+*.safetensors
+__pycache__/
+.venv/
