@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -10,13 +11,16 @@ from fastapi.staticfiles import StaticFiles
 from app.config import ConfigError, Settings, load_settings
 from app.db import Database
 from app.web import templating
+from app.web.auth import BasicAuthMiddleware
 from app.web.routes import dashboard, export, games, jobs, quality, scrape
 
 STATIC_DIR = Path(__file__).resolve().parent / "web" / "static"
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, password: str | None = None) -> FastAPI:
+    """`password` defaults to the APP_PASSWORD environment variable; empty disables auth."""
     settings = settings or load_settings()
+    password = os.environ.get("APP_PASSWORD", "") if password is None else password
     settings.paths.images_dir.mkdir(parents=True, exist_ok=True)
 
     app = FastAPI(title="steam-age-dataset", docs_url=None, redoc_url=None, openapi_url=None)
@@ -37,6 +41,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    if password:
+        app.add_middleware(BasicAuthMiddleware, password=password)
     return app
 
 

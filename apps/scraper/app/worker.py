@@ -113,10 +113,11 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
         settings = load_settings()
+        db = Database(settings.paths.db_path)
     except ConfigError as exc:
         sys.exit(str(exc))
     signal.signal(signal.SIGTERM, _exit_on_sigterm)
-    Worker(settings, Database(settings.paths.db_path)).run_forever()
+    Worker(settings, db).run_forever()
 
 
 if __name__ == "__main__":

@@ -170,10 +170,10 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     try:
         settings = load_settings()
+        db = Database(settings.paths.db_path)
     except ConfigError as exc:
         print(exc, file=sys.stderr)
         return 2
-    db = Database(settings.paths.db_path)
     if args.command == "scrape":
         return cmd_scrape(settings, db, args)
     if args.command == "finalize":
