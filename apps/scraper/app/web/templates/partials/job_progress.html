@@ -1,0 +1,112 @@
+{% from "macros.html" import label_badge, status_pill, thumb %}
+<section id="job-live" class="job-live"
+  {% if live %}hx-get="/jobs/{{ job.id }}/progress" hx-trigger="every {{ poll_s }}s" hx-swap="outerHTML"{% endif %}>
+
+  <div class="job-bar">
+    {{ status_pill(job.status) }}
+    {% if live and job.stage %}<span class="job-stage">{{ job.stage }}</span>{% endif %}
+    <span class="job-stat"><span class="muted">Elapsed</span> <span class="num">{{ elapsed_s|duration }}</span></span>
+    {% if job.status == "running" %}
+      <span class="job-stat"><span class="muted">ETA</span> <span class="num">{{ progress.eta_s|duration }}</span></span>
+    {% endif %}
+    <div class="job-controls">
+      {% if job.status == "running" and job.requested_action != "pause" %}
+        <button class="secondary compact" hx-post="/jobs/{{ job.id }}/pause" hx-target="#job-live" hx-swap="outerHTML">Pause</button>
+      {% endif %}
+      {% if job.status == "paused" or (job.status == "running" and job.requested_action == "pause") %}
+        <button class="compact" hx-post="/jobs/{{ job.id }}/resume" hx-target="#job-live" hx-swap="outerHTML">Resume</button>
+      {% endif %}
+      {% if job.status in ("queued", "running", "paused") %}
+        <button class="outline danger compact" hx-post="/jobs/{{ job.id }}/cancel"
+                hx-confirm="Cancel job #{{ job.id }}? Collected data is kept and finalized."
+                hx-target="#job-live" hx-swap="outerHTML">Cancel</button>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if action_error %}<p class="notice notice-error">{{ action_error }}</p>{% endif %}
+  {% if stale %}<p class="notice notice-warn">No progress for {{ heartbeat_age|duration }}. Is the worker running? Start it with <code>python -m app.worker</code>.</p>{% endif %}
+  {% if job.status == "queued" %}<p class="notice">Waiting for the worker. Jobs run one at a time, oldest first.</p>{% endif %}
+  {% if job.status == "running" and job.requested_action == "pause" %}<p class="notice">Pausing after the current game and in-flight downloads.</p>{% endif %}
+  {% if job.status == "paused" %}<p class="notice">Paused. Resume puts the job back in the queue; it continues where it stopped.</p>{% endif %}
+  {% if job.status == "cancelling" %}<p class="notice">Cancelling: letting in-flight downloads finish, then finalizing what was collected.</p>{% endif %}
+  {% if job.error %}<p class="notice notice-error">{{ job.error }}</p>{% endif %}
+
+  <div class="stages">
+    {% for stage in stages %}
+    <div class="stage stage-{{ stage.state }}">
+      <span class="stage-name">{{ stage.title }}</span>
+      <progress value="{{ stage.done }}" max="{{ stage.total or 1 }}"></progress>
+      <span class="stage-count num">{% if stage.key == "finalize" %}{{ "done" if stage.done else "" }}{% else %}{{ stage.done|num }} / {{ stage.total|num }}{% endif %}</span>
+      <span class="stage-note">{{ stage.state }}{% if stage.note %} · {{ stage.note }}{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% set f = progress.funnel or {} %}
+  {% set l = progress.labels or {} %}
+  {% set h = progress.http or {} %}
+  {% set d = progress.details or {} %}
+  {% set s = progress.screenshots or {} %}
+  <dl class="facts">
+    <div>
+      <dt>Funnel</dt>
+      <dd>
+        <span>fetched <b class="num">{{ f.fetched|num }}</b></span>
+        <span>unavailable <b class="num">{{ f.unavailable|num }}</b></span>
+        <span>games <b class="num">{{ f.games|num }}</b></span>
+        <span>labeled <b class="num">{{ f.labeled|num }}</b></span>
+        <span>explicit <b class="num">{{ f.explicit|num }}</b></span>
+        <span>eligible <b class="num">{{ f.eligible_for_download|num }}</b></span>
+      </dd>
+    </div>
+    <div>
+      <dt>Age groups</dt>
+      <dd>
+        <span><span class="age age-anak">anak</span> <b class="num">{{ l.anak|num }}</b></span>
+        <span><span class="age age-remaja">remaja</span> <b class="num">{{ l.remaja|num }}</b></span>
+        <span><span class="age age-dewasa">dewasa</span> <b class="num">{{ l.dewasa|num }}</b></span>
+        <span>PEGI <b class="num">{{ l.source_pegi|num }}</b></span>
+        <span>ESRB <b class="num">{{ l.source_esrb|num }}</b></span>
+        <span>conflicts <b class="num">{{ l.conflicts|num }}</b></span>
+      </dd>
+    </div>
+    <div>
+      <dt>Problems</dt>
+      <dd class="{% if h.refused or d.failed or s.failed %}has-problems{% endif %}">
+        <span>refused <b class="num">{{ h.refused|num }}</b></span>
+        <span>retries <b class="num">{{ h.retries|num }}</b></span>
+        <span>failed details <b class="num">{{ d.failed|num }}</b></span>
+        <span>failed screenshots <b class="num">{{ s.failed|num }}</b></span>
+        <span>interval <b class="num">{{ h.current_interval_s }}</b> s</span>
+      </dd>
+    </div>
+  </dl>
+
+  {% if latest %}
+  <h2 class="section-title">Latest</h2>
+  <div class="thumb-strip">
+    {% for item in latest %}
+    <a class="thumb-card" href="/games/{{ item.game.appid }}">
+      {{ thumb(item.thumb, item.game.is_blurred) }}
+      <span class="thumb-meta">
+        <span class="thumb-name" title="{{ item.game.name }}">{{ item.game.name or item.game.appid }}</span>
+        {{ label_badge(item.game.label) }}
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if job.result %}
+  {% set db = job.result.database %}
+  <h2 class="section-title">Result</h2>
+  <div class="result-grid">
+    <div class="stat"><span class="stat-label">Games fetched</span><span class="stat-value num">{{ job.result.details.done|num }}</span></div>
+    <div class="stat"><span class="stat-label">Screenshots</span><span class="stat-value num">{{ job.result.screenshots.done|num }}</span></div>
+    <div class="stat"><span class="stat-label">In dataset now</span><span class="stat-value num">{{ db.in_dataset|num }}</span></div>
+    <div class="stat"><span class="stat-label">Seconds per request</span><span class="stat-value num">{{ job.result.seconds_per_detail or "–" }}</span></div>
+  </div>
+  <p><a href="/games?job={{ job.id }}">Games in this job</a> · <a href="/">Dashboard</a></p>
+  {% endif %}
+</section>

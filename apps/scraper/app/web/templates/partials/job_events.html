@@ -1,0 +1,12 @@
+<div id="job-log" class="log-list"
+     {% if live %}hx-get="/jobs/{{ job.id }}/events" hx-trigger="every {{ settings.ui.progress_poll_s }}s" hx-swap="outerHTML"{% endif %}>
+  {% for event in events %}
+  <div class="log-row log-{{ event.level }}">
+    <time class="num" datetime="{{ event.ts.isoformat() }}">{{ event.ts|localtime("%H:%M:%S") }}</time>
+    <span class="log-level">{{ event.level }}</span>
+    <span class="log-message">{{ event.message }}</span>
+  </div>
+  {% else %}
+  <p class="muted">No events yet.</p>
+  {% endfor %}
+</div>

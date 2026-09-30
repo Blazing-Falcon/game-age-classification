@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import ConfigError, Settings, load_settings
 from app.db import Database
 from app.web import templating
-from app.web.routes import dashboard
+from app.web.routes import dashboard, jobs, scrape
 
 STATIC_DIR = Path(__file__).resolve().parent / "web" / "static"
 
@@ -27,6 +27,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.mount("/media", StaticFiles(directory=settings.paths.images_dir), name="media")
     app.include_router(dashboard.router)
+    app.include_router(scrape.router)
+    app.include_router(jobs.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

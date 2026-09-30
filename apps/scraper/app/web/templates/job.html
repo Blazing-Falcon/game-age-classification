@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Job #{{ job.id }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <p class="eyebrow"><a href="/jobs">Jobs</a></p>
+  <h1>Job #{{ job.id }}</h1>
+  <p class="lede">{{ summary }}</p>
+</header>
+
+{% include "partials/job_progress.html" %}
+
+<details class="log-panel" {% if job.status == "failed" %}open{% endif %}>
+  <summary>Log <span class="muted">newest first</span></summary>
+  {% include "partials/job_events.html" %}
+</details>
+{% endblock %}

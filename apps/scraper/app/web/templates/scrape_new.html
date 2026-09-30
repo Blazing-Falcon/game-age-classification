@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <h1>New scrape</h1>
+  <p class="lede">
+    Game details are requested one at a time, at most one every
+    {{ settings.rate_limits.appdetails_interval_s }} s; screenshots download in parallel.
+  </p>
+</header>
+
+{% if form_error %}<p class="notice notice-error" role="alert">{{ form_error }}</p>{% endif %}
+
+<form class="scrape-form" method="post" action="/jobs"
+      x-data="{ source: '{{ form.source }}', preset: '{{ form.preset }}', kind: '{{ form.custom_kind }}' }"
+      hx-post="/scrape/estimate" hx-trigger="change, input delay:400ms"
+      hx-target="#estimate" hx-swap="innerHTML">
+  <div class="scrape-grid">
+    <div class="scrape-fields">
+      <fieldset class="field-block">
+        <legend>Source</legend>
+        <div class="segmented" role="radiogroup">
+          <label><input type="radio" name="source" value="steamspy" x-model="source"
+                        {% if form.source == "steamspy" %}checked{% endif %}>SteamSpy top games</label>
+          <label><input type="radio" name="source" value="appids" x-model="source"
+                        {% if form.source == "appids" %}checked{% endif %}>App ID list</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field-block" x-show="source === 'steamspy'">
+        <legend>Candidates <span class="legend-hint">ordered by estimated owners</span></legend>
+        <div class="choice-grid">
+          {% for value, title, hint in presets %}
+          <label class="choice">
+            <input type="radio" name="preset" value="{{ value }}" x-model="preset"
+                   {% if form.preset == value %}checked{% endif %}>
+            <span class="choice-title">{{ title }}</span>
+            <span class="choice-hint">{{ hint }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="custom-row" x-show="preset === 'custom'" x-cloak>
+          <label class="custom-option">
+            <input type="radio" name="custom_kind" value="top_n" x-model="kind"
+                   {% if form.custom_kind == "top_n" %}checked{% endif %}>
+            Top N
+            <input type="number" name="top_n" min="1" max="50000" placeholder="2500"
+                   value="{{ form.top_n }}" :disabled="kind !== 'top_n'">
+          </label>
+          <label class="custom-option">
+            <input type="radio" name="custom_kind" value="pages" x-model="kind"
+                   {% if form.custom_kind == "pages" %}checked{% endif %}>
+            Pages
+            <input type="text" name="pages" placeholder="2-4" value="{{ form.pages }}"
+                   :disabled="kind !== 'pages'">
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field-block" x-show="source === 'appids'" x-cloak>
+        <legend>App IDs <span class="legend-hint">one per line or comma-separated</span></legend>
+        <textarea name="appids" rows="6" spellcheck="false"
+                  placeholder="1245620&#10;252950, 240">{{ form.appids }}</textarea>
+      </fieldset>
+
+      <fieldset class="field-block">
+        <legend>Options</legend>
+        <div class="option-grid">
+          <label>Existing games
+            <select name="existing_policy">
+              {% for value, text in [("skip", "Skip games already fetched"), ("refresh_details", "Refresh details"), ("refresh_all", "Refresh details and screenshots")] %}
+              <option value="{{ value }}" {% if form.existing_policy == value %}selected{% endif %}>{{ text }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Screenshots per game
+            <input type="number" name="screenshot_cap" min="1" max="{{ cap_max }}"
+                   value="{{ form.screenshot_cap or cap_default }}">
+            <small>First N in store order, 1 to {{ cap_max }}.</small>
+          </label>
+          <label>Download scope
+            <select name="download_scope">
+              {% set scope = form.download_scope or scope_default %}
+              <option value="rated_only" {% if scope == "rated_only" %}selected{% endif %}>Rated games only</option>
+              <option value="all" {% if scope == "all" %}selected{% endif %}>All games</option>
+            </select>
+            <small>Explicit games (Steam flags 3, 4) are never downloaded.</small>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+
+    <aside class="estimate-panel">
+      <div id="estimate" aria-live="polite">{% include "partials/estimate.html" %}</div>
+      <button type="submit" class="start-button">Start scrape</button>
+    </aside>
+  </div>
+</form>
+{% endblock %}

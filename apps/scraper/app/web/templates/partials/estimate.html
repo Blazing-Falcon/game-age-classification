@@ -1,0 +1,30 @@
+{% if error %}
+  <p class="eyebrow">Estimate</p>
+  <p class="estimate-error">{{ error }}</p>
+{% else %}
+  <p class="eyebrow">Estimate</p>
+  <p class="estimate-time num">
+    {% if not estimate.exact %}<span class="estimate-qualifier">up to</span>{% endif %}
+    {{ estimate.total_s|duration }}
+  </p>
+  <dl class="estimate-list">
+    <dt>Candidates</dt>
+    <dd class="num">{{ estimate.candidates|num }}{% if not estimate.exact %} max{% endif %}</dd>
+    <dt>Detail requests</dt>
+    <dd class="num">{{ estimate.to_fetch|num }}</dd>
+    <dt>Seconds per request</dt>
+    <dd class="num">{{ "%.2f"|format(estimate.seconds_per_detail) }}
+      <span class="muted">{{ "measured" if estimate.rate_measured else "configured" }}</span></dd>
+    {% if estimate.uncached_pages %}
+    <dt>SteamSpy pages</dt>
+    <dd class="num">{{ estimate.uncached_pages }} to download
+      {% if estimate.steamspy_wait_s %}<span class="muted">+{{ estimate.steamspy_wait_s|duration }}</span>{% endif %}</dd>
+    {% endif %}
+  </dl>
+  <p class="estimate-note">
+    {% if not estimate.exact %}SteamSpy pages are not cached today, so every candidate is counted.
+    {% elif not estimate.to_fetch %}Every candidate is already fetched; only missing screenshots
+    within the cap are downloaded.
+    {% endif %}Screenshots download in parallel and add little time.
+  </p>
+{% endif %}

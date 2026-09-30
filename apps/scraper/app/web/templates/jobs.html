@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_pill %}
+{% block content %}
+<header class="page-head page-head-row">
+  <div>
+    <h1>Jobs</h1>
+    <p class="lede">Every scrape, newest first.</p>
+  </div>
+  <a href="/scrape/new" role="button" class="compact">New scrape</a>
+</header>
+{% if rows %}
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th class="num">Job</th>
+      <th>Created</th>
+      <th>Parameters</th>
+      <th>Status</th>
+      <th class="num">Duration</th>
+      <th class="num">Games fetched</th>
+      <th class="num">Screenshots</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="num"><a href="/jobs/{{ row.job.id }}">#{{ row.job.id }}</a></td>
+      <td class="nowrap">{{ row.job.created_at|localtime }}</td>
+      <td>{{ row.summary }}</td>
+      <td>{{ status_pill(row.job.status) }}</td>
+      <td class="num">{{ row.duration_s|duration }}</td>
+      <td class="num">{{ row.games_fetched|num }}</td>
+      <td class="num">{{ row.screenshots|num }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty-state">No jobs yet. <a href="/scrape/new">Start a scrape</a>.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{% if job %}
+<a class="nav-badge nav-badge-{{ job.status }}" href="/jobs/{{ job.id }}" title="Job #{{ job.id }} is {{ job.status }}">
+  <span class="nav-badge-dot"></span>
+  #{{ job.id }} {% if job.status in ("running", "cancelling") %}<span class="num">{{ percent }}%</span>{% else %}{{ job.status }}{% endif %}
+</a>
+{% endif %}

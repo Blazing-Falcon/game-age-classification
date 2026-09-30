@@ -22,7 +22,8 @@
           <a href="{{ href }}" {% if active == label %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
-      {% block badge %}{% endblock %}
+      <div id="job-badge" class="nav-badge-slot"
+           hx-get="/jobs/badge" hx-trigger="load, every {{ settings.ui.progress_poll_s }}s"></div>
     </div>
   </header>
   <main class="page">

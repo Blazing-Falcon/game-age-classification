@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from jinja2 import Undefined
 
 from app.config import Settings
 
@@ -40,7 +41,7 @@ def build(settings: Settings) -> Jinja2Templates:
 
 
 def format_number(value: float | int | None) -> str:
-    if value is None:
+    if value is None or isinstance(value, Undefined):
         return "–"
     if isinstance(value, float) and not value.is_integer():
         return f"{value:,.1f}"
@@ -48,7 +49,7 @@ def format_number(value: float | int | None) -> str:
 
 
 def format_duration(seconds: float | None) -> str:
-    if seconds is None:
+    if seconds is None or isinstance(seconds, Undefined):
         return "–"
     seconds = int(round(seconds))
     hours, rest = divmod(seconds, 3600)

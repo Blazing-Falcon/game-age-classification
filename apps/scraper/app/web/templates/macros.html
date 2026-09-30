@@ -1,0 +1,15 @@
+{% macro label_badge(label) -%}
+  {%- if label -%}<span class="age age-{{ label }}">{{ label }}</span>
+  {%- else -%}<span class="age age-none">none</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro status_pill(status) -%}
+  <span class="pill pill-{{ status }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro thumb(path, blurred=False, alt="") -%}
+  <span class="thumb{% if blurred %} is-blurred{% endif %}">
+    {%- if path -%}<img src="/media/{{ path }}" alt="{{ alt }}" loading="lazy">
+    {%- else -%}<span class="thumb-empty">not downloaded</span>{%- endif -%}
+  </span>
+{%- endmacro %}
