@@ -8,8 +8,8 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.shuffle import seeded_key
 from app.main import create_app
-from app.services.gallery import seeded_key
 from tests.test_viewer import seed as seed_database
 
 

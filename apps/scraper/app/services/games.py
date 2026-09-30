@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import urlencode
@@ -199,3 +201,25 @@ def distinct_genres(session: Session) -> list[str]:
     genre = func.json_each(Game.genres).table_valued("value", joins_implicitly=True)
     query = select(genre.c.value).select_from(Game).join(genre, true()).distinct()
     return list(session.scalars(query.order_by(genre.c.value)))
+
+
+def first_valid_shots(session: Session, appids: Sequence[int], per_game: int) -> list[Screenshot]:
+    """For each game, its first `per_game` downloaded `ok` screenshots in store order."""
+    wanted = set(appids)
+    rows = session.scalars(
+        select(Screenshot)
+        .where(
+            Screenshot.appid.in_(wanted),
+            Screenshot.qa_status == "ok",
+            Screenshot.download_status == "downloaded",
+        )
+        .order_by(Screenshot.appid, Screenshot.order_idx)
+    )
+    taken: Counter[int] = Counter()
+    chosen = []
+    for shot in rows:
+        if taken[shot.appid] < per_game:
+            taken[shot.appid] += 1
+            chosen.append(shot)
+    order = {appid: index for index, appid in enumerate(appids)}
+    return sorted(chosen, key=lambda shot: (order[shot.appid], shot.order_idx))

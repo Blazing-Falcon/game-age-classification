@@ -69,3 +69,159 @@ ui:
   page_size: 50
   progress_poll_s: 2
   gallery_seed: 925688              # order the gallery opens with; Shuffle picks another
+
+annotation:
+  queue_seed: 20260930              # fixed random order of the annotation queue
+  pilot_games: 20                   # after this many games the app stops for a pilot review
+  relabel_fraction: 0.10            # share of annotated games offered again in round 2
+  relabel_after_days: 7             # earliest re-label, counted from the game's last change
+  # Aspects in form order. The first level of each is the default: nothing visible. IDs become
+  # CSV columns and values. Keys are single letters (j, k, l, u, i belong to the game controls).
+  # label: English button text; name, about, guide: the Indonesian guide.
+  aspects:
+    violence:
+      label: Violence
+      key: v
+      name: Kekerasan
+      about: "Tindakan menyerang atau melukai karakter, makhluk, atau orang."
+      levels:
+        none: {label: None, guide: "Tidak ada kekerasan yang terlihat."}
+        cartoon: {label: Cartoon, guide: "Kekerasan bergaya kartun atau fantasi, atau kekerasan tanpa detail dan tanpa luka yang terlihat. Contoh: menginjak musuh, serangan sihir, robot yang meledak."}
+        realistic: {label: Realistic, guide: "Kekerasan yang tampak seperti di dunia nyata terhadap manusia atau karakter mirip manusia. Contoh: tembak-menembak antarmanusia, perkelahian brutal, eksekusi."}
+    blood:
+      label: Blood
+      key: b
+      name: Darah
+      about: "Darah dari karakter, makhluk, atau orang."
+      levels:
+        none: {label: None, guide: "Tidak terlihat darah sama sekali."}
+        unrealistic: {label: Unrealistic, guide: "Darah bergaya kartun, berwarna tidak wajar (misalnya hijau), atau percikan kecil tanpa detail."}
+        realistic: {label: Realistic, guide: "Darah yang tampak seperti darah sungguhan, seperti genangan, percikan, atau luka yang jelas."}
+    gore:
+      label: Gore
+      key: g
+      name: Mutilasi
+      about: "Kerusakan tubuh yang digambarkan secara grafis."
+      levels:
+        none: {label: None, guide: "Tidak ada mutilasi."}
+        present: {label: Gore, guide: "Potongan tubuh, organ, atau luka terbuka yang detail, misalnya anggota tubuh terputus atau mayat yang hancur."}
+    weapons:
+      label: Weapons
+      key: w
+      name: Senjata
+      about: "Senjata yang terlihat, sedang dipakai atau tidak."
+      levels:
+        none: {label: None, guide: "Tidak ada senjata."}
+        fantasy: {label: Fantasy, guide: "Senjata fiksi atau bergaya kartun, seperti tongkat sihir, pistol laser, atau pedang kartun."}
+        realistic: {label: Realistic, guide: "Senjata yang tampak seperti aslinya: senjata api, pisau, pedang, atau granat."}
+    sexual:
+      label: Sexual
+      key: s
+      name: Konten seksual
+      about: "Konten seksual atau ketelanjangan."
+      levels:
+        none: {label: None, guide: "Tidak ada konten seksual."}
+        suggestive: {label: Suggestive, guide: "Pose, pakaian, atau gerak yang menonjolkan daya tarik seksual tanpa ketelanjangan, misalnya pakaian yang sangat terbuka."}
+        partial_nudity: {label: Partial, guide: "Ketelanjangan sebagian, misalnya bokong atau dada yang terlihat sebagian, atau pakaian dalam dalam konteks seksual."}
+        nudity_or_sexual: {label: Nudity, guide: "Ketelanjangan penuh atau aktivitas seksual."}
+    tobacco:
+      label: Tobacco
+      key: t
+      name: Rokok
+      levels:
+        none: {label: None, guide: "Tidak ada produk tembakau."}
+        present: {label: Tobacco, guide: "Rokok, cerutu, atau pipa terlihat sedang dipakai atau ditonjolkan."}
+    alcohol:
+      label: Alcohol
+      key: a
+      name: Alkohol
+      levels:
+        none: {label: None, guide: "Tidak ada minuman beralkohol."}
+        present: {label: Alcohol, guide: "Minuman beralkohol terlihat sedang diminum atau ditonjolkan, misalnya bar atau botol minuman keras."}
+    drugs:
+      label: Drugs
+      key: d
+      name: Narkoba
+      levels:
+        none: {label: None, guide: "Tidak ada narkoba."}
+        present: {label: Drugs, guide: "Narkoba atau obat terlarang terlihat, misalnya ganja, pil, atau jarum suntik untuk narkoba."}
+    horror:
+      label: Horror
+      key: h
+      name: Horor
+      about: "Gambar yang dibuat untuk menakutkan."
+      levels:
+        none: {label: None, guide: "Tidak ada unsur horor."}
+        mild: {label: Mild, guide: "Suasana seram atau menegangkan tanpa detail yang mengerikan, misalnya tempat gelap, hantu kartun, atau monster yang tidak terlalu menakutkan."}
+        strong: {label: Strong, guide: "Gambar yang jelas dibuat untuk menakutkan, misalnya monster yang mengerikan, mayat, atau adegan horor yang intens."}
+    gambling:
+      label: Gambling
+      key: c
+      name: Perjudian
+      levels:
+        none: {label: None, guide: "Tidak ada perjudian."}
+        simulated: {label: Gambling, guide: "Simulasi judi dengan taruhan: kartu, mesin slot, rolet, atau kasino."}
+    discrimination:
+      label: Discrimination
+      key: x
+      name: Diskriminasi
+      levels:
+        none: {label: None, guide: "Tidak ada diskriminasi."}
+        present: {label: Discrimination, guide: "Stereotip yang merendahkan kelompok tertentu (ras, agama, bangsa) atau simbol kebencian yang diagungkan. Penggambaran sejarah yang netral tidak termasuk."}
+    human_realism:
+      label: Humans
+      key: r
+      name: Realisme manusia
+      about: "Seberapa nyata manusia atau karakter mirip manusia yang terlihat. Aspek ini tidak menaikkan usia sendiri, tetapi membantu analisis kekerasan."
+      levels:
+        none: {label: None, guide: "Tidak ada manusia atau karakter mirip manusia."}
+        stylized: {label: Stylized, guide: "Manusia bergaya kartun, anime, pixel art, atau low-poly."}
+        realistic: {label: Realistic, guide: "Manusia yang tampak fotorealistis atau mendekati nyata."}
+    not_gameplay:
+      label: Not gameplay
+      key: n
+      name: Bukan gameplay
+      about: "Gambar yang tidak menunjukkan permainan. Tetap beri tag aspek lain jika gambar ini menampilkan konten sensitif."
+      levels:
+        none: {label: "No", guide: "Gambar menunjukkan gameplay."}
+        menu: {label: Menu, guide: "Menu, antarmuka, peta, atau layar pengaturan."}
+        logo: {label: Logo, guide: "Logo atau judul game."}
+        key_art: {label: Key art, guide: "Ilustrasi promosi, poster, atau render karakter."}
+        text: {label: Text, guide: "Layar berisi teks, misalnya daftar fitur, kutipan ulasan, atau penghargaan."}
+  # Visual age of one image, computed at export and never stored, so this rule can change
+  # without re-annotating: dewasa if any dewasa condition matches, else remaja if any remaja
+  # condition matches, else no visual age if a no_evidence condition matches, else anak.
+  # A game's visual age is the oldest visual age among its images.
+  visual_age:
+    dewasa:
+      violence: [realistic]
+      blood: [realistic]
+      gore: [present]
+      sexual: [nudity_or_sexual]
+      drugs: [present]
+      horror: [strong]
+      discrimination: [present]
+    remaja:
+      violence: [cartoon]
+      blood: [unrealistic]
+      weapons: [fantasy, realistic]
+      sexual: [suggestive, partial_nudity]
+      tobacco: [present]
+      alcohol: [present]
+      gambling: [simulated]
+      horror: [mild]
+    no_evidence:
+      not_gameplay: [menu, logo, key_art, text]
+  guide:
+    intro: "Catat apa yang benar-benar terlihat di tangkapan layar, bukan apa yang Anda ketahui tentang game ini. Hasilnya dipakai untuk mengukur seberapa sering tangkapan layar di toko Steam mendukung rating usia resmi."
+    steps:
+      - "Buka setiap tangkapan layar dengan tombol angka atau panah kiri dan kanan. Tombol Save baru aktif setelah semua gambar dilihat."
+      - "Semua aspek bernilai None sejak awal. Ubah hanya aspek yang terlihat jelas pada gambar yang sedang dibuka. Tombol huruf mengganti tingkat sebuah aspek; tahan Shift untuk mundur."
+      - "Jika ragu antara dua tingkat, pilih tingkat yang lebih rendah dan centang Uncertain."
+      - "Gambar yang bukan gameplay (menu, logo, key art, teks) tetap diberi tag jika menampilkan konten sensitif."
+      - "Centang I recognize this game jika Anda mengenali game ini, misalnya dari logo, karakter, atau karena pernah memainkannya. Tetap nilai berdasarkan gambar."
+    call: "Keputusan untuk game ini: pilih kelompok usia yang pantas menurut apa yang terlihat di semua tangkapan layar saja, bukan menurut pengetahuan Anda tentang game tersebut."
+    age_groups:
+      anak: "Pantas untuk semua umur, termasuk anak kecil."
+      remaja: "Pantas untuk remaja, tetapi tidak untuk anak kecil."
+      dewasa: "Hanya pantas untuk orang dewasa."

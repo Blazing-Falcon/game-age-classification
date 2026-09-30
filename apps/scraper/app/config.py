@@ -4,17 +4,30 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 AgeGroup = Literal["anak", "remaja", "dewasa"]
 DownloadScope = Literal["rated_only", "all"]
+# Aspect and level IDs become CSV column names and values.
+Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
+# Keyboard keys of the game-level controls on the annotate page: j/k/l pick the age group,
+# u marks uncertain, i marks "I recognize this game".
+GAME_CONTROL_KEYS = frozenset("jklui")
 
 
 class ConfigError(RuntimeError):
@@ -132,6 +145,78 @@ class UIConfig(_Section):
         return ZoneInfo(self.timezone)
 
 
+class AspectLevel(_Section):
+    label: str = Field(min_length=1)
+    guide: str = Field(min_length=1)  # Indonesian definition shown in the guide
+
+
+class Aspect(_Section):
+    label: str = Field(min_length=1)
+    key: str = Field(pattern=r"^[a-z]$")
+    name: str = Field(min_length=1)  # Indonesian name shown in the guide
+    about: str = ""
+    # The first level is the default: nothing of this aspect is visible.
+    levels: dict[Identifier, AspectLevel] = Field(min_length=2)
+
+    @property
+    def default(self) -> str:
+        return next(iter(self.levels))
+
+
+class VisualAgeRule(_Section):
+    """Aspect → levels that make an image dewasa or remaja, or leave it without a visual age."""
+
+    dewasa: dict[str, list[str]]
+    remaja: dict[str, list[str]]
+    no_evidence: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class AnnotationGuide(_Section):
+    intro: str
+    steps: list[str]
+    call: str
+    age_groups: dict[AgeGroup, str]
+
+    @field_validator("age_groups")
+    @classmethod
+    def _every_group(cls, groups: dict[str, str]) -> dict[str, str]:
+        missing = [group for group in ("anak", "remaja", "dewasa") if group not in groups]
+        if missing:
+            raise ValueError(f"describe every age group; missing: {', '.join(missing)}")
+        return groups
+
+
+class AnnotationConfig(_Section):
+    queue_seed: int
+    pilot_games: int = Field(ge=1)
+    relabel_fraction: float = Field(gt=0, le=1)
+    relabel_after_days: float = Field(ge=0)
+    aspects: dict[Identifier, Aspect] = Field(min_length=1)
+    visual_age: VisualAgeRule
+    guide: AnnotationGuide
+
+    @model_validator(mode="after")
+    def _consistent(self) -> AnnotationConfig:
+        keys = [aspect.key for aspect in self.aspects.values()]
+        repeated = sorted({key for key in keys if keys.count(key) > 1})
+        if repeated:
+            raise ValueError(f"aspect keys must be unique; repeated: {', '.join(repeated)}")
+        taken = sorted(set(keys) & GAME_CONTROL_KEYS)
+        if taken:
+            raise ValueError(f"aspect keys {', '.join(taken)} are used by the game controls")
+        for group in ("dewasa", "remaja", "no_evidence"):
+            for aspect_id, levels in getattr(self.visual_age, group).items():
+                aspect = self.aspects.get(aspect_id)
+                if aspect is None:
+                    raise ValueError(f"visual_age.{group} names unknown aspect {aspect_id!r}")
+                unknown = [level for level in levels if level not in aspect.levels]
+                if unknown:
+                    raise ValueError(
+                        f"visual_age.{group}.{aspect_id} names unknown levels {unknown}"
+                    )
+        return self
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="forbid", frozen=True)
 
@@ -146,6 +231,7 @@ class Settings(BaseSettings):
     estimates: EstimatesConfig
     worker: WorkerConfig
     ui: UIConfig
+    annotation: AnnotationConfig
 
     @classmethod
     def settings_customise_sources(

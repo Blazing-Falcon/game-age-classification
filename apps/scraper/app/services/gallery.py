@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import random
 from dataclasses import dataclass, replace
 from typing import Any
@@ -12,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.labels import AGE_GROUPS
+from app.core.shuffle import seeded_key
 from app.models import Game, Screenshot
 from app.services.games import NO_LABEL, GameFilters, apply_filters
 
@@ -20,12 +20,6 @@ SEED_MAX = 999_999
 
 def new_seed() -> int:
     return random.randint(1, SEED_MAX)
-
-
-def seeded_key(seed: int, screenshot_id: int) -> bytes:
-    """Sort key for the shuffle. A keyed hash (not a shuffled list) keeps the order the same on
-    every run, and new screenshots land at random places without reordering the others."""
-    return hashlib.blake2b(f"{seed}:{screenshot_id}".encode(), digest_size=8).digest()
 
 
 @dataclass(frozen=True)

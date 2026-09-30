@@ -16,6 +16,8 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
     assert settings.labels.esrb["e10+"] == "remaja"
     assert settings.content_flags.explicit_ids == [3, 4]
     assert settings.ui.tz.key == "Asia/Jakarta"
+    assert settings.annotation.aspects["blood"].default == "none"
+    assert list(settings.annotation.aspects["sexual"].levels)[-1] == "nudity_or_sexual"
 
 
 @pytest.mark.parametrize(
@@ -29,6 +31,17 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
         ({"ui": {"timezone": "Mars/Olympus"}}, "unknown time zone"),
         ({"rate_limits": {"interval_ceiling_s": 1.0}}, "interval_ceiling_s"),
         ({"surprise": {"key": 1}}, "surprise"),
+        ({"annotation": {"aspects": {"gore": {"key": "v"}}}}, "aspect keys must be unique"),
+        ({"annotation": {"aspects": {"gore": {"key": "j"}}}}, "used by the game controls"),
+        (
+            {"annotation": {"visual_age": {"dewasa": {"smell": ["strong"]}}}},
+            "visual_age.dewasa names unknown aspect 'smell'",
+        ),
+        (
+            {"annotation": {"visual_age": {"remaja": {"blood": ["purple"]}}}},
+            "visual_age.remaja.blood names unknown levels",
+        ),
+        ({"annotation": {"guide": {"age_groups": {"anak": None}}}}, "age_groups.anak"),
     ],
 )
 def test_invalid_values_fail_with_a_clear_message(tmp_path: Path, overrides, message):

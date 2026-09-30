@@ -22,6 +22,7 @@ from app.db import Database, utcnow
 from app.models import Game, Job, Screenshot
 from app.scraper.finalize import finalize_database
 from app.services import stats
+from app.services.games import first_valid_shots
 
 GAMES_COLUMNS = [
     "appid",
@@ -183,7 +184,7 @@ def create_export(
                 .order_by(Game.steamspy_rank.is_(None), Game.steamspy_rank, Game.appid)
             )
         )
-        shots = _first_valid_shots(session, [game.appid for game in games], per_game)
+        shots = first_valid_shots(session, [game.appid for game in games], per_game)
         all_games = list(session.scalars(select(Game).order_by(Game.appid)))
         funnel = stats.funnel(session)
         running = session.scalar(
@@ -278,24 +279,6 @@ def _info(path: Path) -> ExportInfo:
         size_bytes=size,
         zip_path=zip_path if zip_path.exists() else None,
     )
-
-
-def _first_valid_shots(session: Any, appids: Sequence[int], per_game: int) -> list[Screenshot]:
-    """For each game, its first `per_game` downloaded `ok` screenshots in store order."""
-    rows = session.scalars(
-        select(Screenshot)
-        .where(Screenshot.qa_status == "ok", Screenshot.download_status == "downloaded")
-        .order_by(Screenshot.appid, Screenshot.order_idx)
-    )
-    wanted = set(appids)
-    taken: Counter[int] = Counter()
-    chosen = []
-    for shot in rows:
-        if shot.appid in wanted and taken[shot.appid] < per_game:
-            taken[shot.appid] += 1
-            chosen.append(shot)
-    order = {appid: index for index, appid in enumerate(appids)}
-    return sorted(chosen, key=lambda shot: (order[shot.appid], shot.order_idx))
 
 
 def _place_images(shots: Iterable[Screenshot], images_dir: Path, target: Path) -> tuple[int, int]:
