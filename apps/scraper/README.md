@@ -99,6 +99,21 @@ that password). `/health` stays open for the Docker healthcheck.
   comes from and the game's label, descriptors, and flags; ←/→ step through the order, Esc or
   Back closes it, and the URL (`&image=ID`) reopens the same image. Labels on tiles are hidden
   until you turn them on; flagged images stay blurred until revealed.
+- **Annotate** (`/annotate`): one dataset game at a time, without its name, genres, rank, or
+  rating. Tag what each screenshot shows (violence, blood, gore, weapons, sexual content,
+  substances, horror, gambling, discrimination, how realistic the humans look, and whether it is
+  gameplay at all), then choose the age group the screenshots alone suggest. Every control has a
+  key; `?` opens the guide (in Indonesian). Games come in a fixed random order
+  (`annotation.queue_seed`), so wherever you stop, the games done so far are a random sample. The
+  first `annotation.pilot_games` (20) games are a pilot, after which the app shows your pace.
+  Skip moves a game to the end. About 10% of annotated games come back for a blind re-label at
+  least 7 days later.
+- **Annotations** (`/annotations`): progress, pace, the re-label round, and every annotated game
+  with its tags, filters, and Edit. Official labels and agreement stay hidden until you press
+  Show results; the first time is recorded, and exports mark annotations saved after it
+  (`after_results_seen`), so a notebook can check whether seeing results changed later calls.
+  The codebook (levels, keys, Indonesian definitions) and the visual-age rule live in
+  `config.yaml` under `annotation`.
 
 The CLI does the same without the browser:
 
@@ -115,8 +130,10 @@ In Docker: `docker compose exec web python -m app.cli stats`.
 ## Exports
 
 `data/exports/dataset_{YYYYMMDD_HHMMSS}/` (UTC timestamp) holds `games.csv`, `images.csv`,
-`games_all.csv`, `funnel.csv`, `images/{appid}/{appid}_{order_idx}.jpg`, `README.md` (datasheet:
-provenance, counts, funnel, rules, column dictionary), and `manifest.json`. Images are hard links
+`games_all.csv`, `funnel.csv`, `annotations_games.csv` and `annotations_images.csv` (one row per
+annotated game or screenshot and round, with `visual_age` computed from the tags by the rule in
+`config.yaml`), `images/{appid}/{appid}_{order_idx}.jpg`, `README.md` (datasheet: provenance,
+counts, funnel, rules, annotation protocol and codebook, column dictionary), and `manifest.json`. Images are hard links
 when the export folder is on the same file system as `data/images`, otherwise copies. An export
 runs finalize first so it matches the current rules.
 

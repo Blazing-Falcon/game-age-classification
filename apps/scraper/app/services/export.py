@@ -22,6 +22,9 @@ from app.db import Database, utcnow
 from app.models import Game, Job, Screenshot
 from app.scraper.finalize import finalize_database
 from app.services import stats
+from app.services.annotation import GAME_COLUMNS as ANNOTATION_GAME_COLUMNS
+from app.services.annotation import ExportRows, Results, export_rows, image_columns
+from app.services.annotation import results as annotation_results
 from app.services.games import first_valid_shots
 
 GAMES_COLUMNS = [
@@ -121,6 +124,33 @@ COLUMN_DICTIONARY: dict[str, dict[str, str]] = {
         "removed": "Games removed at the step",
         "reason": "Exclusion reasons as reason:count, joined with |",
     },
+    "annotations_games.csv": {
+        "appid": "Game app ID (joins games.csv)",
+        "round": "1 for the main pass, 2 for the re-label of the same game",
+        "direct_call": "The annotator's age group for the game, judged from its screenshots only",
+        "visual_age": "Oldest visual age among the game's screenshots (rule below); empty when "
+        "no screenshot carries evidence",
+        "uncertain": "1 when the annotator marked the call as uncertain",
+        "recognized": "1 when the annotator recognized the game from its screenshots",
+        "notes": "Free-text notes",
+        "active_seconds": "Time on the first save while the page was visible",
+        "annotated_at": "First save, ISO 8601 UTC",
+        "edited_at": "Last save that changed the annotation; empty when never edited",
+        "edits": "Saves that changed the annotation after the first",
+        "after_results_seen": "1 when saved or last edited after the results were first opened",
+    },
+    "annotations_images.csv": {
+        "image_id": "Screenshot row ID (joins images.csv)",
+        "appid": "Game app ID",
+        "round": "1 for the main pass, 2 for the re-label",
+        "order_idx": "0-based position in the store gallery",
+        "<aspect>": "One column per codebook aspect, holding the level ID; empty when the aspect "
+        "was not in the codebook when the screenshot was annotated",
+        "visual_age": "anak, remaja, or dewasa from the rule below; empty for no evidence",
+        "annotated_at": "First save, ISO 8601 UTC",
+        "edited_at": "Last save that changed this screenshot's tags; empty when never edited",
+        "after_results_seen": "1 when saved or last edited after the results were first opened",
+    },
 }
 
 
@@ -187,6 +217,8 @@ def create_export(
         shots = first_valid_shots(session, [game.appid for game in games], per_game)
         all_games = list(session.scalars(select(Game).order_by(Game.appid)))
         funnel = stats.funnel(session)
+        annotations = export_rows(session, settings, [game.appid for game in games])
+        agreement = annotation_results(session, settings) if annotations.opened_at else None
         running = session.scalar(
             select(Job.id).where(Job.status.in_(("running", "cancelling"))).limit(1)
         )
@@ -208,6 +240,10 @@ def create_export(
             ]
             for step in funnel
         ),
+    )
+    _write_csv(out / "annotations_games.csv", ANNOTATION_GAME_COLUMNS, annotations.games)
+    _write_csv(
+        out / "annotations_images.csv", image_columns(settings.annotation), annotations.images
     )
     linked = copied = 0
     if include_images:
@@ -243,7 +279,9 @@ def create_export(
             "content_flags": settings.content_flags.model_dump(),
             "store_country": settings.steam.store_country,
             "store_language": settings.steam.store_language,
+            "annotation": settings.annotation.model_dump(),
         },
+        "annotation": _annotation_summary(annotations, agreement),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (out / "README.md").write_text(_readme(manifest, settings), encoding="utf-8")
@@ -443,6 +481,7 @@ def _readme(manifest: dict[str, Any], settings: Settings) -> str:
         "  the group in grouped cross-validation (for example StratifiedGroupKFold).",
         f"- images.csv lists, per game, the first {per_game} downloaded screenshots that passed",
         "  QA, in store order. Membership in games.csv does not depend on this number.",
+        *_annotation_lines(manifest["annotation"], settings),
         "",
         "## Files and Columns",
         "",
@@ -462,3 +501,95 @@ def _readme(manifest: dict[str, Any], settings: Settings) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def _annotation_summary(rows: ExportRows, agreement: Results | None) -> dict[str, Any]:
+    summary: dict[str, Any] = {
+        "games_round_1": rows.rounds.get(1, 0),
+        "games_round_2": rows.rounds.get(2, 0),
+        "images": len(rows.images),
+        "results_first_opened_at": rows.opened_at.isoformat() if rows.opened_at else None,
+    }
+    # Agreement numbers appear only once the results were opened in the app, so an export
+    # made mid-way does not show them early.
+    if agreement and agreement.games:
+        summary["agreement"] = {
+            "games": agreement.games,
+            "direct_call_matches_label": agreement.agree,
+            "cohen_kappa": agreement.kappa,
+            "looks_younger": agreement.younger,
+            "looks_older": agreement.older,
+            "visual_age_matches_label": agreement.rule_agree,
+        }
+        if (consistency := agreement.consistency) is not None:
+            summary["relabel"] = {
+                "games": consistency.games,
+                "same_call": consistency.agree,
+                "cohen_kappa": consistency.kappa,
+                "toward_label": consistency.toward,
+                "away_from_label": consistency.away,
+                "mcnemar_p": consistency.p_value,
+            }
+    return summary
+
+
+def _annotation_lines(summary: dict[str, Any], settings: Settings) -> list[str]:
+    config = settings.annotation
+    rule = config.visual_age
+
+    def conditions(group: str) -> str:
+        return ", ".join(
+            f"{aspect} = {' or '.join(levels)}" for aspect, levels in getattr(rule, group).items()
+        )
+
+    opened = summary["results_first_opened_at"]
+    lines = [
+        "",
+        "## Annotation",
+        "",
+        f"- Annotated games: {summary['games_round_1']:,} in round 1 and "
+        f"{summary['games_round_2']:,} re-labeled in round 2 ({summary['images']:,} screenshot "
+        "rows).",
+        "- The annotate page showed each game's screenshots (the first valid ones in store",
+        "  order) without its name, genres, rank, or rating. The annotator tagged every",
+        "  screenshot with the codebook below and made one call per game (`direct_call`).",
+        f"- Games came in a fixed random order (seed {config.queue_seed}), so the games",
+        "  annotated so far are a random sample of the dataset wherever annotation stopped.",
+        f"  The first {config.pilot_games} games are the pilot.",
+        f"- Re-label (round 2): {config.relabel_fraction:.0%} of annotated games came back at",
+        f"  least {config.relabel_after_days:g} days after their last change, with the earlier",
+        "  answers hidden. Games annotated before the results were first opened come first.",
+        f"- Results first opened in the app: {opened or 'not yet'}. `after_results_seen` marks",
+        "  annotations saved or edited after that moment.",
+        "- `visual_age` of a screenshot follows the rule in config.yaml, checked in this order:",
+        f"  - dewasa when any of: {conditions('dewasa')}",
+        f"  - remaja when any of: {conditions('remaja')}",
+        f"  - empty (no evidence) when any of: {conditions('no_evidence')}",
+        "  - anak otherwise",
+        "",
+        "  A game's `visual_age` is the oldest among its screenshots. The rule is applied at",
+        "  export, so changing it needs no re-annotation.",
+    ]
+    if agreement := summary.get("agreement"):
+        kappa = agreement["cohen_kappa"]
+        matches = agreement["direct_call_matches_label"]
+        lines.append(
+            f"- Round 1: `direct_call` equals `label` for {matches:,} of {agreement['games']:,}"
+            f" games (Cohen's kappa {'n/a' if kappa is None else f'{kappa:.2f}'})."
+        )
+    lines += [
+        "",
+        "### Codebook",
+        "",
+        "Definitions are the Indonesian text shown to the annotator. The first level of each",
+        "aspect is its default (nothing visible).",
+        "",
+        "| Column | Key | Level | Definition |",
+        "|---|---|---|---|",
+    ]
+    for aspect_id, aspect in config.aspects.items():
+        for index, (level_id, level) in enumerate(aspect.levels.items()):
+            column = f"`{aspect_id}`" if index == 0 else ""
+            key = aspect.key.upper() if index == 0 else ""
+            lines.append(f"| {column} | {key} | `{level_id}` | {level.guide} |")
+    return lines

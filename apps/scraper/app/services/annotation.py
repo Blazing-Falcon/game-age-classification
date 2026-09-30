@@ -1,4 +1,4 @@
-"""Annotation: the queue, saving and skipping, the review list, and results."""
+"""Annotation: the queue, saving and skipping, the review list, results, and export rows."""
 
 from __future__ import annotations
 
@@ -756,4 +756,109 @@ def _consistency(
         toward=toward,
         away=away,
         p_value=mcnemar_p(toward, away),
+    )
+
+
+# ---------- Export ----------
+
+GAME_COLUMNS = [
+    "appid",
+    "round",
+    "direct_call",
+    "visual_age",
+    "uncertain",
+    "recognized",
+    "notes",
+    "active_seconds",
+    "annotated_at",
+    "edited_at",
+    "edits",
+    "after_results_seen",
+]
+
+
+def image_columns(config: AnnotationConfig) -> list[str]:
+    return [
+        "image_id",
+        "appid",
+        "round",
+        "order_idx",
+        *config.aspects,
+        "visual_age",
+        "annotated_at",
+        "edited_at",
+        "after_results_seen",
+    ]
+
+
+@dataclass(frozen=True)
+class ExportRows:
+    games: list[list[Any]]
+    images: list[list[Any]]
+    rounds: dict[int, int]  # round → games annotated
+    opened_at: datetime | None
+
+
+def export_rows(session: Session, settings: Settings, appids: Sequence[int]) -> ExportRows:
+    """Annotation rows for the exported games, in export order, round 1 before round 2."""
+    config = settings.annotation
+    opened = results_opened_at(session)
+    annotations = load_annotations(session, appids=appids)
+    shot_ids = {image_id for annotation in annotations.values() for image_id in annotation.images}
+    order_idx = dict(
+        session.execute(
+            select(Screenshot.id, Screenshot.order_idx).where(Screenshot.id.in_(shot_ids))
+        ).all()
+    )
+    position = {appid: index for index, appid in enumerate(appids)}
+
+    def stamps(row: Annotation) -> list[Any]:
+        return [
+            row.created_at.isoformat(),
+            row.updated_at.isoformat() if row.edits else "",
+        ]
+
+    games, images = [], []
+    for (round_, appid), annotation in sorted(
+        annotations.items(), key=lambda item: (position[item[0][1]], item[0][0])
+    ):
+        row = annotation.row
+        ages = []
+        for shot_id, image in sorted(
+            annotation.images.items(), key=lambda item: order_idx.get(item[0], 0)
+        ):
+            age = visual_age(image.attributes, config.visual_age)
+            ages.append(age)
+            images.append(
+                [
+                    shot_id,
+                    appid,
+                    round_,
+                    order_idx.get(shot_id, ""),
+                    *(image.attributes.get(aspect, "") for aspect in config.aspects),
+                    age or "",
+                    *stamps(image),
+                    int(after_results_seen(image.updated_at, opened)),
+                ]
+            )
+        games.append(
+            [
+                appid,
+                round_,
+                row.visual_age_direct,
+                oldest(ages) or "",
+                int(row.uncertain),
+                int(row.recognized),
+                row.notes or "",
+                round(row.duration_ms / 1000, 1) if row.duration_ms is not None else "",
+                *stamps(row),
+                row.edits,
+                int(after_results_seen(row.updated_at, opened)),
+            ]
+        )
+    return ExportRows(
+        games=games,
+        images=images,
+        rounds=dict(Counter(round_ for round_, _ in annotations)),
+        opened_at=opened,
     )

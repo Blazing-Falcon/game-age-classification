@@ -1,7 +1,8 @@
-"""Annotation: the blind queue, saving and editing, the drift guard, and re-labels."""
+"""Annotation: the blind queue, saving and editing, the drift guard, re-labels, and export."""
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 from datetime import datetime, timedelta
@@ -23,11 +24,10 @@ from app.core.shuffle import seeded_key
 from app.main import create_app
 from app.models import Annotation, Game, SettingKV
 from app.services.annotation import RESULTS_OPENED_KEY
+from app.services.export import create_export
 from tests.test_viewer import seed as seed_database
 
 DATASET = [10, 20, 30, 40, 70]  # the seeded games that end up in the dataset
-
-
 NAMES = ["Kart Party", "Space Squad", "Night Ops", "Blade Saga", "War Edition"]
 
 
@@ -237,6 +237,53 @@ def test_results_stay_hidden_until_opened_and_the_first_opening_is_kept(client, 
     client.post("/annotations/results")
     with db.read() as session:
         assert session.get(SettingKV, RESULTS_OPENED_KEY).value == opened
+
+
+def _read_csv(path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_export_adds_annotation_files_with_the_rule_and_the_drift_marker(
+    client, db, annotation_settings
+):
+    html, item = open_next(client)
+    tagged, menu = (image["id"] for image in page_data(html)["images"][:2])
+    submit(
+        client,
+        html,
+        item,
+        call="remaja",
+        tags={tagged: {"blood": "realistic"}, menu: {"not_gameplay": "menu"}},
+    )
+    before = appid_of(html)
+    client.post("/annotations/results")
+    after = annotate_next(client, call="anak")
+
+    info = create_export(db, annotation_settings, include_images=False)
+
+    games = {int(row["appid"]): row for row in _read_csv(info.path / "annotations_games.csv")}
+    assert games[before]["direct_call"] == "remaja" and games[before]["visual_age"] == "dewasa"
+    assert games[before]["after_results_seen"] == "0" and games[before]["edited_at"] == ""
+    assert games[after]["visual_age"] == "anak" and games[after]["after_results_seen"] == "1"
+    assert games[before]["active_seconds"] == "12.0"
+
+    images = _read_csv(info.path / "annotations_images.csv")
+    aspects = list(annotation_settings.annotation.aspects)
+    assert list(images[0])[4 : 4 + len(aspects)] == aspects
+    by_id = {row["image_id"]: row for row in images}
+    assert by_id[tagged]["blood"] == "realistic" and by_id[tagged]["visual_age"] == "dewasa"
+    assert by_id[menu]["visual_age"] == ""  # a menu screen with nothing else carries no evidence
+    exported = {row["image_id"] for row in _read_csv(info.path / "images.csv")}
+    assert set(by_id) <= exported
+
+    readme = (info.path / "README.md").read_text(encoding="utf-8")
+    assert "## Annotation" in readme and "### Codebook" in readme
+    assert "darah sungguhan" in readme and "`after_results_seen`" in readme
+    manifest = json.loads((info.path / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["annotation"]["games_round_1"] == 2
+    assert manifest["annotation"]["agreement"]["games"] == 2
+    assert manifest["settings"]["annotation"]["queue_seed"] == 20260930
 
 
 def _shift_back(db, days: int) -> None:
