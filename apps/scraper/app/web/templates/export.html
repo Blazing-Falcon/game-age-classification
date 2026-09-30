@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <h1>Export</h1>
+  <p class="lede">A versioned dataset for the notebook: CSV files, the image folder, a README datasheet, and a manifest.</p>
+</header>
+
+{% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+{% if created %}<p class="notice">Created <span class="mono">{{ created }}</span>.</p>{% endif %}
+{% if running_job %}<p class="notice notice-warn">Job <a href="/jobs/{{ running_job }}">#{{ running_job }}</a> is running; an export now captures a partial scrape.</p>{% endif %}
+
+<form class="panel export-form" method="post" action="/export">
+  <h2 class="panel-title">Create export</h2>
+  <div class="export-fields">
+    <label>Screenshots per game
+      <input type="number" name="per_game" min="1" max="{{ cap_max }}" value="{{ cap_default }}">
+      <small>First N valid screenshots in store order.</small>
+    </label>
+    <label class="check"><input type="checkbox" name="include_images" value="true" checked> Include images</label>
+    <label class="check"><input type="checkbox" name="make_zip" value="true"> Create zip</label>
+    <button type="submit" class="compact">Create export</button>
+  </div>
+  <p class="panel-foot">Finalize runs first so the export matches the current rules. Images are hard-linked when the export folder is on the same file system, otherwise copied.</p>
+</form>
+
+<section class="panel">
+  <h2 class="panel-title">Previous exports</h2>
+  {% if exports %}
+  <table class="data-table plain">
+    <thead><tr><th>Export</th><th>Created</th><th class="num">Games</th><th class="num">Images</th><th class="num">Per game</th><th class="num">Size</th><th>Download</th></tr></thead>
+    <tbody>
+      {% for export in exports %}
+      <tr>
+        <td class="mono small">{{ export.name }}</td>
+        <td class="nowrap">{{ export.created_at[:19].replace("T", " ") }} UTC</td>
+        <td class="num">{{ export.games|num }}</td>
+        <td class="num">{{ export.images|num }}{% if not export.include_images %} <span class="muted">(no files)</span>{% endif %}</td>
+        <td class="num">{{ export.per_game }}</td>
+        <td class="num">{{ "%.1f"|format(export.size_bytes / 1048576) }} MB</td>
+        <td>{% if export.zip_path %}<a href="/export/{{ export.name }}.zip">zip</a>{% else %}<span class="muted">folder only</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="panel-foot">Exports live in <span class="mono">{{ settings.paths.exports_dir }}</span>.</p>
+  {% else %}
+  <p class="muted">No exports yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

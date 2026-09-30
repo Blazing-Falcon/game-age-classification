@@ -25,6 +25,7 @@ from app.scraper.jobs import (
     validate_params,
 )
 from app.services import stats
+from app.services.export import ExportError, create_export
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -49,6 +50,11 @@ def build_parser() -> argparse.ArgumentParser:
         "finalize", help="recompute editions, CV groups, exclusion reasons, and in_dataset"
     )
     commands.add_parser("stats", help="print the funnel, labels, and screenshot totals")
+
+    export = commands.add_parser("export", help="write a dataset export under exports_dir")
+    export.add_argument("--per-game", type=int, help="screenshots per game (default cap_default)")
+    export.add_argument("--no-images", action="store_true", help="CSV files only, no image folder")
+    export.add_argument("--zip", action="store_true", help="also write a zip next to the folder")
     return parser
 
 
@@ -145,6 +151,20 @@ def cmd_stats(db: Database) -> int:
     return 0
 
 
+def cmd_export(settings: Settings, db: Database, args: argparse.Namespace) -> int:
+    try:
+        info = create_export(
+            db, settings, args.per_game, include_images=not args.no_images, make_zip=args.zip
+        )
+    except ExportError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"{info.path}: {info.games:,} games, {info.images:,} images")
+    if info.zip_path:
+        print(f"zip: {info.zip_path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
@@ -158,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_scrape(settings, db, args)
     if args.command == "finalize":
         return cmd_finalize(settings, db)
+    if args.command == "export":
+        return cmd_export(settings, db, args)
     return cmd_stats(db)
 
 

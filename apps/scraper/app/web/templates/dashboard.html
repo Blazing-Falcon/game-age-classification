@@ -1,7 +1,136 @@
 {% extends "base.html" %}
+{% from "macros.html" import status_pill %}
 {% block content %}
-<header class="page-head">
-  <h1>Dashboard</h1>
-  <p class="lede">Nothing scraped yet. Start a scrape to collect games, ratings, and screenshots.</p>
+<header class="page-head page-head-row">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="lede">
+      {% if total %}{{ in_dataset|num }} games in the dataset out of {{ total|num }} app IDs scraped.
+      {% else %}Nothing scraped yet. Start with the test preset to check the setup.{% endif %}
+    </p>
+  </div>
+  <a href="/scrape/new" role="button" class="compact">New scrape</a>
 </header>
+
+{% if active_job %}
+<a class="active-job" href="/jobs/{{ active_job.id }}">
+  {{ status_pill(active_job.status) }}
+  <span class="active-job-title">Job #{{ active_job.id }}</span>
+  <span class="muted">{{ active_job.stage }}</span>
+  <progress value="{{ active_percent }}" max="100"></progress>
+  <span class="num">{{ active_percent }}%</span>
+</a>
+{% endif %}
+
+<div class="kpi-row">
+  <div class="stat">
+    <span class="stat-label">In dataset</span>
+    <span class="stat-value">{{ in_dataset|num }}</span>
+    <span class="stat-foot">games that pass every rule</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Valid screenshots</span>
+    <span class="stat-value">{{ shots.ok_in_dataset|num }}</span>
+    <span class="stat-foot">of games in the dataset</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">PEGI / ESRB labels</span>
+    <span class="stat-value">{{ sources.get("PEGI", 0)|num }} <span class="stat-sep">/</span> {{ sources.get("ESRB", 0)|num }}</span>
+    <span class="stat-foot">source of each label in the dataset</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">PEGI–ESRB conflicts</span>
+    <span class="stat-value">{{ flags.conflicts|num }}</span>
+    <span class="stat-foot">{{ flags.esrb_pending|num }} with ESRB rating pending</span>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <h2 class="panel-title">Age groups in the dataset</h2>
+    {% if age_rows %}
+    <div class="share-bar" role="img"
+         aria-label="{% for row in age_rows %}{{ row.group }} {{ row.count }}{% if not loop.last %}, {% endif %}{% endfor %}">
+      {% for row in age_rows if row.count %}
+      <span class="share-seg seg-{{ row.group }}" style="flex-grow: {{ row.count }}"
+            title="{{ row.group }}: {{ row.count|num }} games ({{ row.count|pct(in_dataset) }})"></span>
+      {% endfor %}
+    </div>
+    <table class="share-table">
+      <tbody>
+        {% for row in age_rows %}
+        <tr>
+          <td><span class="swatch seg-{{ row.group }}"></span>{{ row.group }}</td>
+          <td class="num">{{ row.count|num }}</td>
+          <td class="num muted">{{ row.count|pct(in_dataset) }}</td>
+          <td class="share-link"><a href="/games?label={{ row.group }}&amp;in_dataset=1">view</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No games in the dataset yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Funnel, all time</h2>
+    <table class="funnel-table">
+      <thead>
+        <tr><th>Step</th><th class="num">Remaining</th><th class="num">Removed</th><th>Why</th></tr>
+      </thead>
+      <tbody>
+        {% for step in funnel %}
+        <tr>
+          <td>
+            <span class="funnel-step">{{ step.step }}</span>
+            <span class="meter"><span style="width: {{ (100 * step.remaining / total) if total else 0 }}%"></span></span>
+          </td>
+          <td class="num">{{ step.remaining|num }}</td>
+          <td class="num">{% if step.removed %}{{ step.removed|num }}{% endif %}</td>
+          <td class="funnel-why">
+            {% for reason, count in step.reasons.items() if count %}
+              <a href="/games?exclusion_reason={{ reason }}">{{ reason.replace("_", " ") }} {{ count|num }}</a>{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="panel">
+  <h2 class="panel-title">Screenshots</h2>
+  <div class="mini-stats">
+    <div><span class="stat-label">Downloaded</span><span class="mini-value">{{ shots.downloaded|num }}</span></div>
+    <div><span class="stat-label">Pending</span><span class="mini-value">{{ shots.pending|num }}</span></div>
+    <div><span class="stat-label">Failed</span><span class="mini-value">{{ shots.failed|num }}</span></div>
+    <div><span class="stat-label">Blank</span><span class="mini-value">{{ shots.blank|num }}</span></div>
+    <div><span class="stat-label">Broken</span><span class="mini-value">{{ shots.broken|num }}</span></div>
+    <div><span class="stat-label">Duplicate in game</span><span class="mini-value">{{ shots.duplicate_in_game|num }}</span></div>
+    <div><span class="stat-label">Known in galleries</span><span class="mini-value">{{ shots.known|num }}</span></div>
+  </div>
+  <p class="panel-foot"><a href="/quality">Quality checks</a> list every failed, blank, and duplicate screenshot.</p>
+</section>
+
+<section class="panel">
+  <h2 class="panel-title">Recent jobs</h2>
+  {% if recent %}
+  <table class="data-table plain">
+    <tbody>
+      {% for row in recent %}
+      <tr>
+        <td class="num"><a href="/jobs/{{ row.job.id }}">#{{ row.job.id }}</a></td>
+        <td class="nowrap">{{ row.job.created_at|localtime }}</td>
+        <td>{{ row.summary }}</td>
+        <td>{{ status_pill(row.job.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No jobs yet. <a href="/scrape/new">Start a scrape</a>.</p>
+  {% endif %}
+</section>
 {% endblock %}

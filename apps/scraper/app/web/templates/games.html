@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <h1>Games</h1>
+  <p class="lede">Every scraped app ID. Filters live in the URL, so a filtered view can be bookmarked.</p>
+</header>
+
+<form id="game-filters" class="filter-bar" method="get" action="/games"
+      hx-get="/games/table" hx-target="#games-table" hx-swap="outerHTML"
+      hx-trigger="change, keyup changed delay:400ms from:#filter-q">
+  <div class="filter-row">
+    <input id="filter-q" type="search" name="q" value="{{ filters.q }}" placeholder="Search names" aria-label="Search names">
+    <fieldset class="chip-group" aria-label="Label">
+      {% for value in label_choices %}
+      <label class="chip-check">
+        <input type="checkbox" name="label" value="{{ value }}" {% if value in filters.labels %}checked{% endif %}>
+        <span class="age {% if value == 'none' %}age-none{% else %}age-{{ value }}{% endif %}">{{ value }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <select name="in_dataset" aria-label="In dataset">
+      <option value="">In dataset: any</option>
+      <option value="1" {% if filters.in_dataset == "1" %}selected{% endif %}>In dataset</option>
+      <option value="0" {% if filters.in_dataset == "0" %}selected{% endif %}>Not in dataset</option>
+    </select>
+    <select name="sort" aria-label="Sort">
+      {% for value, text in sorts.items() %}
+      <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>Sort: {{ text }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <details class="more-filters" {% if filters.label_source or filters.conflict or filters.exclusion_reason or filters.genres or filters.content_flag is not none or filters.fetch_status or filters.min_valid is not none or filters.job is not none %}open{% endif %}>
+    <summary>More filters</summary>
+    <div class="filter-grid">
+      <label>Label source
+        <select name="label_source">
+          <option value="">Any</option>
+          {% for value in ("PEGI", "ESRB") %}<option value="{{ value }}" {% if filters.label_source == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Conflict
+        <select name="conflict">
+          <option value="">Any</option>
+          <option value="1" {% if filters.conflict == "1" %}selected{% endif %}>PEGI and ESRB disagree</option>
+          <option value="0" {% if filters.conflict == "0" %}selected{% endif %}>No conflict</option>
+        </select>
+      </label>
+      <label>Exclusion reason
+        <select name="exclusion_reason">
+          <option value="">Any</option>
+          {% for reason in reasons %}<option value="{{ reason }}" {% if filters.exclusion_reason == reason %}selected{% endif %}>{{ reason.replace("_", " ") }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Content flag
+        <select name="content_flag">
+          <option value="">Any</option>
+          {% for flag, name in content_flags.items() %}<option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag }} · {{ name.replace("_", " ") }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Fetch status
+        <select name="fetch_status">
+          <option value="">Any</option>
+          {% for value in fetch_statuses %}<option value="{{ value }}" {% if filters.fetch_status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Min. valid screenshots
+        <input type="number" name="min_valid" min="0" value="{{ filters.min_valid if filters.min_valid is not none else '' }}">
+      </label>
+      <label>Job
+        <input type="number" name="job" min="1" value="{{ filters.job if filters.job is not none else '' }}" placeholder="ID">
+      </label>
+      <div class="genre-picker">
+        <span class="genre-label">Genres <span class="muted">(any of)</span></span>
+        <details class="dropdown">
+          <summary>{% if filters.genres %}{{ filters.genres|join(", ") }}{% else %}Any genre{% endif %}</summary>
+          <ul>
+            {% for genre in genres %}
+            <li><label><input type="checkbox" name="genre" value="{{ genre }}" {% if genre in filters.genres %}checked{% endif %}>{{ genre }}</label></li>
+            {% else %}
+            <li class="muted">No genres yet</li>
+            {% endfor %}
+          </ul>
+        </details>
+      </div>
+    </div>
+  </details>
+  <noscript><button type="submit" class="compact">Apply</button></noscript>
+</form>
+
+{% include "partials/games_table.html" %}
+{% endblock %}

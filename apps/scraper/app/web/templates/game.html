@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "macros.html" import label_badge %}
+{% block title %}{{ game.name or game.appid }}{% endblock %}
+{% block content %}
+<header class="page-head game-head">
+  <div>
+    <p class="eyebrow"><a href="/games">Games</a></p>
+    <h1>{{ game.name or "App " ~ game.appid }}</h1>
+    <p class="lede game-meta">
+      <span class="mono">{{ game.appid }}</span>
+      <a href="https://store.steampowered.com/app/{{ game.appid }}" target="_blank" rel="noopener noreferrer">Steam store page</a>
+      {% if game.steamspy_rank %}<span>SteamSpy #{{ game.steamspy_rank|num }}{% if game.steamspy_owners %} · {{ game.steamspy_owners }} owners{% endif %}</span>{% endif %}
+      {% if game.type and game.type != "game" %}<span>type {{ game.type }}</span>{% endif %}
+    </p>
+  </div>
+  <form method="post" action="/games/{{ game.appid }}/refetch">
+    <button type="submit" class="secondary compact" title="Creates an app ID job that refreshes details and screenshots">Re-fetch this game</button>
+  </form>
+</header>
+
+<div class="label-summary">
+  <div class="label-big">{{ label_badge(game.label) }}</div>
+  <div>
+    <p class="label-reason">{{ reasoning or "Not fetched yet." }}</p>
+    <p class="label-status">
+      {% if game.in_dataset %}<span class="in-dataset">in dataset</span>
+      {% elif game.exclusion_reason %}Excluded: <span class="reason">{{ game.exclusion_reason.replace("_", " ") }}</span>
+      {% else %}<span class="reason">awaiting finalize</span>{% endif %}
+      {% if game.canonical_appid %} · served as <a href="/games/{{ game.canonical_appid }}">app {{ game.canonical_appid }}</a>{% endif %}
+      {% if game.duplicate_of %} · duplicate of <a href="/games/{{ game.duplicate_of }}">app {{ game.duplicate_of }}</a>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if game.fetch_error %}<p class="notice notice-error">Last fetch failed: {{ game.fetch_error }}</p>{% endif %}
+
+<section class="gallery-wrap {% if game.is_blurred %}flagged{% endif %}"
+         x-data="{ revealed: {{ 'false' if game.is_blurred else 'true' }}, open: false, full: '', thumb: '', more: false,
+                   show(el) { this.full = el.dataset.full; this.thumb = el.dataset.thumb; this.open = true } }"
+         :class="{ 'revealed': revealed }">
+  <div class="gallery-head">
+    <h2 class="section-title">Screenshots
+      <span class="muted">{{ game.n_screenshots_valid }} valid of {{ game.n_screenshots_available }} in the store gallery</span>
+    </h2>
+    {% if game.is_blurred %}
+    <button type="button" class="secondary compact" @click="revealed = !revealed"
+            x-text="revealed ? 'Hide images' : 'Show images'">Show images</button>
+    {% endif %}
+  </div>
+  {% if game.is_blurred %}<p class="blur-note">Blurred because of Steam content flags {{ flags|map(attribute=0)|join(", ") }}.</p>{% endif %}
+
+  {% if shots %}
+  <div class="gallery">
+    {% for shot in shots %}
+    <figure class="shot" {% if loop.index0 >= shots_shown %}x-show="more" x-cloak{% endif %}>
+      <button type="button" class="shot-button" @click="show($el)"
+              data-full="{{ shot.url_full or shot.url_thumb }}"
+              data-thumb="{{ ('/media/' ~ shot.local_path) if shot.local_path else shot.url_thumb }}"
+              aria-label="Open screenshot {{ shot.order_idx }}">
+        <span class="thumb">
+          {% if shot.download_status == "downloaded" and shot.local_path %}
+            <img src="/media/{{ shot.local_path }}" alt="Screenshot {{ shot.order_idx }}" loading="lazy">
+          {% else %}
+            <span class="thumb-empty">{{ shot.download_status.replace("_", " ") }}</span>
+          {% endif %}
+        </span>
+      </button>
+      <figcaption>
+        <span class="num">#{{ shot.order_idx }}</span>
+        {% if shot.qa_status %}<span class="qa qa-{{ shot.qa_status }}">{{ shot.qa_status.replace("_", " ") }}</span>{% endif %}
+        {% if shot.download_error %}<span class="qa qa-broken" title="{{ shot.download_error }}">failed</span>{% endif %}
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% if shots|length > shots_shown %}
+  <button type="button" class="secondary compact show-more" @click="more = !more"
+          x-text="more ? 'Show fewer' : 'Show all {{ shots|length }}'">Show all {{ shots|length }}</button>
+  {% endif %}
+  {% else %}
+  <p class="muted">No screenshots known.</p>
+  {% endif %}
+
+  <div class="lightbox" x-show="open" x-cloak x-transition.opacity
+       @click.self="open = false" @keydown.escape.window="open = false" role="dialog" aria-modal="true">
+    <img :src="full" alt="Full-resolution screenshot" @error="if (thumb && !$el.src.endsWith(thumb)) $el.src = thumb">
+    <button type="button" class="lightbox-close" @click="open = false">Close</button>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <section class="panel">
+    <h2 class="panel-title">Ratings</h2>
+    {% if ratings %}
+    <table class="rating-table">
+      <thead><tr><th>Board</th><th>Rating</th><th>Descriptors</th></tr></thead>
+      <tbody>
+        {% for row in ratings %}
+        <tr class="{% if row.board in ('pegi', 'esrb') %}primary-board{% endif %}">
+          <td class="mono">{{ row.board }}{% if row.unofficial %} <span class="unofficial" title="Generated by Steam, not by the rating board">unofficial</span>{% endif %}</td>
+          <td>{{ row.rating or "–" }}</td>
+          <td>
+            {{ row.descriptors|join("; ") }}
+            {% if row.interactive %}<br><span class="muted">Interactive: {{ row.interactive|join("; ") }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No rating boards.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Details</h2>
+    <dl class="kv">
+      <dt>Content flags</dt>
+      <dd>{% for flag, name in flags %}<span class="flag">{{ flag }} {{ name.replace("_", " ") }}</span>{% else %}none{% endfor %}
+        {% if game.content_notes %}<p class="muted small">{{ game.content_notes }}</p>{% endif %}</dd>
+      <dt>Genres</dt><dd>{{ game.genres|join(", ") or "–" }}</dd>
+      <dt>Developers</dt><dd>{{ game.developers|join(", ") or "–" }}</dd>
+      <dt>Publishers</dt><dd>{{ game.publishers|join(", ") or "–" }}</dd>
+      <dt>Release date</dt><dd>{{ game.release_date_text or "–" }}</dd>
+      <dt>Required age</dt><dd>{{ game.required_age if game.required_age is not none else "–" }} <span class="muted">(store region {{ settings.steam.store_country }})</span></dd>
+      <dt>Developer group</dt><dd class="mono">{{ game.dev_group or "–" }}</dd>
+      <dt>CV group</dt><dd class="mono">{{ game.cv_group or "–" }}</dd>
+      <dt>Edition group</dt>
+      <dd>{% if edition %}{% for member in edition %}<a href="/games/{{ member.appid }}">{{ member.name or member.appid }}</a>{% if member.appid == game.edition_group %} <span class="muted">(kept)</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}–{% endif %}</dd>
+      {% if aliases %}<dt>Also requested as</dt><dd>{% for alias in aliases %}<a href="/games/{{ alias }}">{{ alias }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      <dt>Fetch status</dt><dd>{{ game.fetch_status }}{% if game.last_fetched_at %} · {{ game.last_fetched_at|localtime }}{% endif %}{% if game.last_job_id %} · <a href="/jobs/{{ game.last_job_id }}">job #{{ game.last_job_id }}</a>{% endif %}</dd>
+      <dt>First seen</dt><dd>{{ game.first_seen_at|localtime }}</dd>
+    </dl>
+  </section>
+</div>
+
+<details class="log-panel raw-panel" hx-get="/games/{{ game.appid }}/raw" hx-trigger="toggle once" hx-target="find .raw-body">
+  <summary>Raw appdetails response</summary>
+  <div class="raw-body"><p class="muted">Loading…</p></div>
+</details>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% from "macros.html" import label_badge, thumb %}
+<div id="games-table" class="games-results">
+  <div class="results-bar">
+    <span>{% if page.total %}Showing <span class="num">{{ page.first|num }}–{{ page.last|num }}</span> of <span class="num">{{ page.total|num }}</span>{% else %}No games match{% endif %}</span>
+    {% if filters.active %}<a href="/games">Clear filters</a>{% endif %}
+    {% for error in filters.errors %}<span class="notice-inline">{{ error }}</span>{% endfor %}
+  </div>
+  {% if page.rows %}
+  <div class="table-wrap">
+  <table class="data-table games-table">
+    <thead>
+      <tr>
+        <th></th>
+        <th>Name</th>
+        <th class="num">App ID</th>
+        <th class="num">Rank</th>
+        <th>Label</th>
+        <th>Source</th>
+        <th>Conflict</th>
+        <th>Genres</th>
+        <th class="num">Valid</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in page.rows %}{% set game = row.game %}
+      <tr>
+        <td class="thumb-cell"><a href="/games/{{ game.appid }}" tabindex="-1">{{ thumb(row.thumb, game.is_blurred) }}</a></td>
+        <td class="name-cell"><a href="/games/{{ game.appid }}">{{ game.name or "(not fetched)" }}</a>{% if game.type and game.type != "game" %} <span class="muted small">{{ game.type }}</span>{% endif %}</td>
+        <td class="num mono">{{ game.appid }}</td>
+        <td class="num">{{ game.steamspy_rank|num }}</td>
+        <td>{{ label_badge(game.label) }}</td>
+        <td>{{ game.label_source or "" }}</td>
+        <td>{% if game.label_conflict %}<span class="conflict-mark" title="PEGI and ESRB disagree">conflict</span>{% endif %}</td>
+        <td class="genres-cell">{{ game.genres|join(", ") }}</td>
+        <td class="num">{{ game.n_screenshots_valid }}</td>
+        <td>{% if game.in_dataset %}<span class="in-dataset">in dataset</span>{% elif game.exclusion_reason %}<span class="reason">{{ game.exclusion_reason.replace("_", " ") }}</span>{% else %}<span class="reason">awaiting finalize</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page.page > 1 %}<a href="/games?{{ filters.query_string(page=page.page - 1) }}" hx-get="/games/table?{{ filters.query_string(page=page.page - 1) }}" hx-target="#games-table" hx-swap="outerHTML">Previous</a>{% endif %}
+    <span class="num">Page {{ page.page }} of {{ page.pages }}</span>
+    {% if page.page < page.pages %}<a href="/games?{{ filters.query_string(page=page.page + 1) }}" hx-get="/games/table?{{ filters.query_string(page=page.page + 1) }}" hx-target="#games-table" hx-swap="outerHTML">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</div>
