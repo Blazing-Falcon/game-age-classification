@@ -285,6 +285,7 @@ class Progress:
     funnel: Counter[str] = field(default_factory=Counter)
     labels: Counter[str] = field(default_factory=Counter)
     latest: deque[int] = field(default_factory=lambda: deque(maxlen=LATEST_KEPT))
+    games_counted: set[int] = field(default_factory=set)  # an alias and its target count once
     detail_times: deque[float] = field(default_factory=deque)  # request starts
     image_times: deque[float] = field(default_factory=deque)
     requests_this_run: int = 0
@@ -426,11 +427,12 @@ class JobRunner:
         if not force and now - self._last_flush < self.settings.worker.progress_interval_s:
             return
         self._last_flush = now
+        progress = self.progress_json()
         with self.db.write() as session:
             session.execute(
                 update(Job)
                 .where(Job.id == self.job_id)
-                .values(progress=self.progress_json(), heartbeat_at=utcnow())
+                .values(progress=progress, heartbeat_at=utcnow())
             )
 
     def progress_json(self) -> dict[str, Any]:
@@ -753,15 +755,20 @@ class JobRunner:
         if game.exclusion_reason:
             game.in_dataset = False  # eligible games keep their flag until finalize
 
-        if details.type == "game":
-            funnel = self.progress.funnel
-            funnel["games"] += 1
-            funnel["explicit"] += is_explicit
-            funnel["eligible_for_download"] += game.eligible_for_download
-            if game.label:
-                funnel["labeled"] += 1
-                self._count_label(game)
+        self._count_game(game)
         return should_download(state, self.params.download_scope)
+
+    def _count_game(self, game: Game) -> None:
+        p = self.progress
+        if game.type != "game" or game.appid in p.games_counted:
+            return
+        p.games_counted.add(game.appid)
+        p.funnel["games"] += 1
+        p.funnel["explicit"] += game.is_explicit
+        p.funnel["eligible_for_download"] += game.eligible_for_download
+        if game.label:
+            p.funnel["labeled"] += 1
+            self._count_label(game)
 
     def _count_label(self, game: Game) -> None:
         counts = self.progress.labels
@@ -891,6 +898,7 @@ class JobRunner:
         for counter in (p.candidates, p.details, p.funnel, p.labels, p.shots):
             counter.clear()
         self._counted.clear()
+        p.games_counted.clear()
         with self.db.read() as session:
             items = session.execute(
                 select(JobItem.appid, JobItem.details_status).where(JobItem.job_id == self.job_id)
@@ -910,13 +918,8 @@ class JobRunner:
                 p.funnel["fetched"] += 1
                 if game.fetch_status == "unavailable":
                     p.funnel["unavailable"] += 1
-                elif game.type == "game":
-                    p.funnel["games"] += 1
-                    p.funnel["explicit"] += game.is_explicit
-                    p.funnel["eligible_for_download"] += game.eligible_for_download
-                    if game.label:
-                        p.funnel["labeled"] += 1
-                        self._count_label(game)
+                else:
+                    self._count_game(game)
 
     # ----- wind down, pause, finish -----
 

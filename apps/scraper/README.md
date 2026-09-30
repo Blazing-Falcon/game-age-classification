@@ -2,43 +2,183 @@
 
 A single-user web tool that scrapes Steam games (store screenshots plus PEGI and ESRB age
 ratings), maps the ratings to three age groups (`anak`, `remaja`, `dewasa`), lets you browse and
-quality-check what was collected, and exports a versioned dataset (CSV files plus an image folder).
+quality-check what was collected, and exports a versioned dataset (CSV files plus an image
+folder) for the modeling notebook.
+
+Everything stays inside this folder: the tools, the virtual environment, and all data.
 
 ## Setup
 
-Everything lives inside this folder: the tools, the virtual environment, and all data.
-
 ```bash
-# uv is installed into ./.tools/bin (git-ignored); put it on PATH for this shell
+# uv lives in ./.tools/bin (git-ignored); put it on PATH for this shell
 export PATH="$PWD/.tools/bin:$PATH"
-uv sync                           # creates ./.venv; the uv cache lives in ./.cache/uv
-cp config.example.yaml config.yaml
-uv run alembic upgrade head       # creates ./data/db/app.sqlite
+uv sync                               # ./.venv; the uv cache lives in ./.cache/uv
+cp config.example.yaml config.yaml    # then edit if needed
+uv run alembic upgrade head           # creates data/db/app.sqlite
 ```
 
-If `./.tools/bin/uv` is missing, install it there with
-`curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$PWD/.tools/bin" UV_NO_MODIFY_PATH=1 sh`.
+If `./.tools/bin/uv` is missing, install it there:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$PWD/.tools/bin" UV_NO_MODIFY_PATH=1 sh
+```
+
+## Configuration
+
+`config.yaml` (git-ignored; `config.example.yaml` documents every key) holds every rule value:
+paths, the Steam region and User-Agent, rate limits, the screenshot cap, image QA thresholds, the
+label maps, content flags, and UI settings. Relative paths resolve next to `config.yaml`. The app
+validates the file on startup and names each bad value.
+
+- **The database must be on local disk.** On startup the app reads `/proc/mounts` and refuses to
+  run when `paths.db_path` is on NFS, SMB/CIFS, or another network file system. The image folder
+  (`paths.images_dir`) may live on a share.
+- Rate limits are the etiquette rules: `appdetails` requests are strictly sequential and at least
+  `appdetails_interval_s` apart; SteamSpy `all` pages are at least 60 s apart (enforced across
+  jobs and restarts). Only screenshot downloads run in parallel (`image_workers`).
+- Environment variables (read by Docker Compose from `.env`, see `.env.example`):
+  `BIND_ADDRESS`, `APP_PORT`, `APP_PASSWORD`, `GIT_COMMIT`.
 
 ## Running
 
-Development (two terminals):
+### Development
 
 ```bash
 uv run uvicorn app.main:app --reload      # web UI on http://127.0.0.1:8000
-uv run python -m app.worker               # background worker
+uv run python -m app.worker               # background worker (one per database)
 ```
 
-Docker Compose (both services bind-mount `./data` and `./config.yaml` from this folder):
+### Docker Compose
+
+Both services bind-mount `./data` and `./config.yaml` from this folder (no named volumes), and
+run as UID/GID 1000 so files in `./data` stay owned by you.
 
 ```bash
-mkdir -p data && cp -n config.example.yaml config.yaml
-docker compose up -d --build
-curl -s 127.0.0.1:8000/health              # {"status":"ok"}
-docker compose logs worker                 # shows idle polling
+mkdir -p data && cp -n config.example.yaml config.yaml && cp -n .env.example .env
+GIT_COMMIT=$(git rev-parse --short HEAD) docker compose up -d --build
+curl -s 127.0.0.1:8000/health             # {"status":"ok"}
+docker compose logs -f worker
 ```
 
-The web port binds to `${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}` (set them in `.env`, see
-`.env.example`).
+`web` applies migrations (`alembic upgrade head`) and serves the UI; `worker` starts once `web` is
+healthy. Only one worker may use a database at a time (`data/db/worker.lock`): stop the
+development worker before starting the Docker one, or the second waits.
+
+### Reaching It Over Tailscale
+
+The web port binds to `${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8000}`. Two ways to reach it from
+other devices on your tailnet:
+
+1. **Recommended: keep `127.0.0.1` and publish it with Tailscale Serve** (HTTPS, tailnet only):
+   `sudo tailscale serve --bg --https=8443 http://127.0.0.1:8000`, then open
+   `https://<machine-name>.<tailnet>.ts.net:8443`. `tailscale serve status` shows it;
+   `sudo tailscale serve reset` removes all Serve configuration on the machine.
+2. **Bind to the Tailscale IP**: set `BIND_ADDRESS` to the server's Tailscale IP
+   (`tailscale ip -4`) in `.env`. On this server Caddy already listens on port 8000 of the LAN and
+   Tailscale IPs, so also set `APP_PORT` to a free port, for example `8010`.
+
+Set `APP_PASSWORD` in `.env` to require HTTP Basic authentication on every page (any user name,
+that password). `/health` stays open for the Docker healthcheck.
+
+## Using It
+
+- **Scrape** (`/scrape/new`): pick a preset (Test = first 20 games, Top 1,000 to Top 10,000, or a
+  custom top N or page range) or paste app IDs. The estimate updates as you change the form.
+  `Skip` (default) does not re-fetch games already fetched but still downloads missing
+  screenshots; `Refresh details` re-fetches; `Refresh details and screenshots` also re-downloads.
+- **Jobs** (`/jobs/{id}`): live progress, pause/resume/cancel. Cancel keeps and finalizes what
+  was collected; a later `skip` job continues. A restarted worker resumes interrupted jobs.
+- **Games**, **Quality**, **Export**: browse with filters (all in the URL), check problems, and
+  write exports.
+
+The CLI does the same without the browser:
+
+```bash
+uv run python -m app.cli scrape --preset test --wait    # also --top-n, --pages 2-4, --appids,
+                                                        # --appids-file, --cap, --existing, --scope
+uv run python -m app.cli stats                          # funnel, labels, screenshot totals
+uv run python -m app.cli finalize                       # recompute editions, groups, exclusions
+uv run python -m app.cli export --per-game 5 --zip      # also --no-images
+```
+
+In Docker: `docker compose exec web python -m app.cli stats`.
+
+## Exports
+
+`data/exports/dataset_{YYYYMMDD_HHMMSS}/` (UTC timestamp) holds `games.csv`, `images.csv`,
+`games_all.csv`, `funnel.csv`, `images/{appid}/{appid}_{order_idx}.jpg`, `README.md` (datasheet:
+provenance, counts, funnel, rules, column dictionary), and `manifest.json`. Images are hard links
+when the export folder is on the same file system as `data/images`, otherwise copies. An export
+runs finalize first so it matches the current rules.
+
+## Updating
+
+```bash
+git pull
+uv sync && uv run alembic upgrade head                        # development
+GIT_COMMIT=$(git rev-parse --short HEAD) docker compose up -d --build   # Docker (migrates on start)
+```
+
+A job that is running during a restart continues from its checkpoint.
+
+## Backup and Restore
+
+`scripts/backup_db.sh DEST_DIR` makes a consistent online copy with SQLite's backup API (safe
+while the app and worker run), names it `app_YYYYMMDD_HHMM.sqlite`, and runs
+`PRAGMA integrity_check` on the copy. It needs only `python3`; `DB_PATH` overrides the default
+`data/db/app.sqlite`.
+
+```bash
+scripts/backup_db.sh data/backups          # prints: ...: integrity_check ok, N games
+```
+
+A copy inside this folder does not protect against losing the disk; point `DEST_DIR` at another
+disk or the TrueNAS share for real backups. Screenshots and raw responses can be re-downloaded;
+the database is the part worth backing up.
+
+Scheduling is left to you. With cron (`crontab -e`), nightly at 02:30:
+
+```cron
+30 2 * * * /opt/steam-age-dataset/scripts/backup_db.sh /mnt/backups/steam-age >> /opt/steam-age-dataset/data/backups/backup.log 2>&1
+```
+
+Or a systemd timer (`~/.config/systemd/user/steam-age-backup.service` and `.timer`):
+
+```ini
+# steam-age-backup.service
+[Service]
+Type=oneshot
+ExecStart=/opt/steam-age-dataset/scripts/backup_db.sh /mnt/backups/steam-age
+
+# steam-age-backup.timer
+[Timer]
+OnCalendar=*-*-* 02:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Enable it with `systemctl --user enable --now steam-age-backup.timer`.
+
+**Restore**: stop the app (`docker compose down`, or stop uvicorn and the worker), copy the backup
+over `data/db/app.sqlite`, delete `data/db/app.sqlite-wal` and `data/db/app.sqlite-shm` if they
+exist, and start again.
+
+## Where Data Lives
+
+| Path | Contents |
+|---|---|
+| `data/db/app.sqlite` | SQLite database (WAL mode); must stay on local disk |
+| `data/db/worker.lock` | Held by the running worker |
+| `data/images/{appid}/` | Downloaded 600×338 store thumbnails |
+| `data/raw/steamspy/` | SteamSpy pages, one file per page and day |
+| `data/raw/appdetails/` | Latest `appdetails` response per app, gzipped |
+| `data/exports/` | Dataset exports (and zips) |
+| `data/backups/` | Default place for database backups |
+
+Screenshots are the developers' copyrighted material: never commit or upload them. `data/` is
+git-ignored.
 
 ## Checks
 
@@ -49,14 +189,3 @@ uv run pytest -q
 
 Tests never touch the network. Fixture-driven tests read `reference/`, which is kept out of git;
 on a checkout without it they are skipped with a message.
-
-## Where Data Lives
-
-| Path | Contents |
-|---|---|
-| `data/db/app.sqlite` | SQLite database (WAL mode); must stay on local disk |
-| `data/images/{appid}/` | Downloaded 600×338 store thumbnails |
-| `data/raw/` | Raw SteamSpy pages and gzipped `appdetails` responses |
-| `data/exports/` | Dataset exports |
-
-Screenshots are the developers' copyrighted material: never commit or upload them.

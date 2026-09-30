@@ -566,13 +566,15 @@ def test_steamspy_pages_are_at_least_60_seconds_apart(settings, db, worker, stea
 def test_alias_app_ids_store_data_under_the_canonical_id(settings, db, worker, steam):
     payload = steam.add_game(111, pegi="12", steam_appid=222)
     steam.apps[111] = payload
+    steam.apps[222] = {"222": payload["111"]}
 
-    job_id = queue_job(db, settings, source="appids", preset="appids", appids=[111])
+    job_id = queue_job(db, settings, source="appids", preset="appids", appids=[111, 222])
     run_all(worker)
 
     games = games_by_id(db)
     assert games[111].canonical_appid == 222
     assert games[111].exclusion_reason == "alias"
+    assert job_row(db, job_id).progress["funnel"]["games"] == 1
     assert games[222].fetch_status == "ok" and games[222].in_dataset
     assert len(shots_of(db, 222)) == 6 and not shots_of(db, 111)
     assert any("served as app 222" in m for m in events_of(db, job_id))
