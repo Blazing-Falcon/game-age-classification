@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Annotate{% endblock %}
+{% block scripts %}{% if space %}<script src="{{ static('annotate.js') }}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+{% if space %}
+{% set round = space.queue.round %}
+<script type="application/json" id="annotate-data">{{ data|tojson }}</script>
+<div class="annotate" x-data="annotator" @keydown.window="onKey($event)" @beforeunload.window="guardUnsaved($event)">
+  <header class="annotate-head">
+    <div>
+      <p class="eyebrow">
+        {% if round == 2 %}Re-label round{% else %}Annotate{% endif %}
+        {% if space.pilot_game %}· Pilot, game {{ space.pilot_game }} of {{ settings.annotation.pilot_games }}{% endif %}
+        {% if space.saved %}· Editing a saved annotation{% endif %}
+      </p>
+      <h1 class="annotate-title">
+        Game #{{ space.position|num }}
+        <span class="annotate-count">{{ space.queue.done|length|num }} of {{ space.queue.order|length|num }} {% if round == 2 %}re-labeled{% else %}annotated{% endif %}</span>
+      </h1>
+    </div>
+    <div class="annotate-tools">
+      <span class="annotate-clock" title="Active time on this game. It pauses while the tab is hidden.">
+        <span class="clock-dot" :class="{ 'is-paused': !visible }"></span><span class="num" x-text="clock">0:00</span>
+      </span>
+      <button type="button" class="secondary compact" @click="openGuide()">Guide <kbd>?</kbd></button>
+      {% if space.queue.last_saved and space.queue.last_saved != space.game.appid %}
+      <a class="tool-link" href="/annotate?round={{ round }}&item={{ space.queue.position(space.queue.last_saved) }}">Edit previous</a>
+      {% endif %}
+      <a class="tool-link" href="/annotations">All annotations</a>
+    </div>
+  </header>
+
+  {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+  {% if round == 2 %}
+  <p class="notice">You annotated this game before. Your earlier answers stay hidden, so this round measures how consistent you are.</p>
+  {% elif due_relabels %}
+  <p class="notice">{{ due_relabels|num }} game{{ "s are" if due_relabels != 1 else " is" }} due for re-labeling. <a href="/annotate?round=2">Re-label now</a></p>
+  {% endif %}
+
+  <div class="annotate-grid">
+    <section class="ann-stage" aria-label="Screenshots">
+      <div class="ann-frame" :class="{ 'is-blurred': isBlurred(index) }">
+        <img :src="current.hires || current.src" :alt="`Screenshot ${index + 1} of ${images.length}`">
+        <button type="button" class="ann-reveal compact" x-cloak x-show="isBlurred(index)" @click="reveal(index)">Show image</button>
+        <span class="ann-position num" x-text="`${index + 1} / ${images.length}`"></span>
+      </div>
+      <div class="filmstrip" role="tablist" aria-label="Screenshots of this game">
+        <template x-for="(image, i) in images" :key="image.id">
+          <button type="button" class="film" role="tab" :aria-selected="(i === index).toString()"
+                  :class="{ 'is-seen': seen[i], 'is-tagged': tagged(i), 'is-blurred': isBlurred(i) }" @click="select(i)">
+            <img :src="image.src" alt="">
+            <span class="film-key" x-text="i + 1"></span>
+            <span class="film-dot" aria-hidden="true"></span>
+          </button>
+        </template>
+      </div>
+      <div class="ann-stage-foot">
+        <span class="small muted" x-text="seenText"></span>
+        {% if space.game.is_blurred %}
+        <label class="check"><input type="checkbox" role="switch" x-model="revealAll"> Reveal flagged images for this session</label>
+        {% endif %}
+      </div>
+    </section>
+
+    <form class="annotate-panel" method="post" action="/annotate" x-ref="form" @submit="submitting = true">
+      <input type="hidden" name="round" value="{{ round }}">
+      <input type="hidden" name="appid" value="{{ space.game.appid }}">
+      <input type="hidden" name="item" value="{{ space.position }}">
+      <input type="hidden" name="next" value="{{ next_url or '' }}">
+      <input type="hidden" name="call" :value="call">
+      <input type="hidden" name="tags" :value="JSON.stringify(tags)">
+      <input type="hidden" name="active_ms" :value="Math.round(activeMs)">
+
+      <section class="panel-section">
+        <h2 class="panel-title">Image <span x-text="index + 1">1</span> of <span x-text="images.length">{{ space.shots|length }}</span></h2>
+        <div class="aspect-list">
+          {% for aspect_id, aspect in aspects.items() if aspect.levels|length > 2 %}
+          <div class="aspect-row">
+            <span class="aspect-name">{{ aspect.label }}<kbd>{{ aspect.key|upper }}</kbd></span>
+            <div class="seg" role="radiogroup" aria-label="{{ aspect.label }}">
+              {% for level_id, level in aspect.levels.items() %}
+              <button type="button" role="radio" title="{{ level.guide }}" {% if loop.first %}data-default{% endif %}
+                      :aria-checked="(levelOf('{{ aspect_id }}') === '{{ level_id }}').toString()"
+                      @click="set('{{ aspect_id }}', '{{ level_id }}')">{{ level.label }}</button>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="aspect-toggles">
+          {% for aspect_id, aspect in aspects.items() if aspect.levels|length == 2 %}
+          {% set present = (aspect.levels|list)[1] %}
+          <button type="button" class="toggle" role="switch" title="{{ aspect.levels[present].guide }}"
+                  :aria-checked="(levelOf('{{ aspect_id }}') !== '{{ aspect.default }}').toString()"
+                  @click="toggle('{{ aspect_id }}')">{{ aspect.label }}<kbd>{{ aspect.key|upper }}</kbd></button>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="panel-title">This game</h2>
+        <div class="seg call-seg" role="radiogroup" aria-label="Age group for this game">
+          {% for group, key in call_keys.items() %}
+          <button type="button" role="radio" class="call-{{ group }}"
+                  :aria-checked="(call === '{{ group }}').toString()" @click="setCall('{{ group }}')">{{ group }}<kbd>{{ key }}</kbd></button>
+          {% endfor %}
+        </div>
+        <div class="game-flags">
+          <label class="check"><input type="checkbox" name="uncertain" value="true" x-model="uncertain"> Uncertain<kbd>U</kbd></label>
+          <label class="check"><input type="checkbox" name="recognized" value="true" x-model="recognized"> I recognize this game<kbd>I</kbd></label>
+        </div>
+        <label class="notes-field">Notes
+          <textarea name="notes" rows="2" x-model="notes" placeholder="Anything unclear about this game or the guide"></textarea>
+        </label>
+        <div class="annotate-actions">
+          <button type="submit" :disabled="!canSave">{% if space.saved %}Save changes{% else %}Save and next{% endif %}<kbd>Enter</kbd></button>
+          {% if not space.saved %}
+          <button type="submit" class="secondary" formaction="/annotate/skip" @click="confirmSkip($event)">Skip</button>
+          {% endif %}
+        </div>
+        <p class="save-hint" x-cloak x-show="!canSave" x-text="saveHint"></p>
+      </section>
+    </form>
+  </div>
+
+  <dialog class="guide" x-ref="guide" @close="guideOpen = false" @click="if ($event.target === $refs.guide) closeGuide()">
+    {% include "partials/annotate_guide.html" %}
+  </dialog>
+</div>
+
+{% else %}
+<header class="page-head">
+  <p class="eyebrow">Annotate</p>
+  <h1>{% if queue and queue.round == 2 %}Re-label round{% else %}Annotate{% endif %}</h1>
+</header>
+{% if error %}
+<p class="notice notice-error" role="alert">{{ error }}</p>
+<p><a href="/annotate">Back to annotating</a></p>
+{% elif missing_item %}
+<p class="empty-state">There is no game #{{ missing_item }} to annotate in this round. <a href="/annotate?round={{ queue.round }}">Go to the next game</a>.</p>
+{% elif queue.round == 2 %}
+<div class="empty-state">
+  {% if queue.order %}
+  <p>{{ queue.done|length|num }} of {{ queue.order|length|num }} re-label games are done.
+    {% if queue.next_due_at %}The next one is due {{ queue.next_due_at|localtime }}.{% endif %}</p>
+  {% else %}
+  <p>Nothing to re-label yet. Games come back {{ settings.annotation.relabel_after_days|num }} days after you annotate them.</p>
+  {% endif %}
+  <p><a href="/annotations">See your annotations</a></p>
+</div>
+{% elif queue.order %}
+<div class="empty-state">
+  <p>All {{ queue.order|length|num }} games in the dataset are annotated.</p>
+  {% if due_relabels %}<p><a role="button" href="/annotate?round=2">Re-label {{ due_relabels|num }} game{{ "s" if due_relabels != 1 }}</a></p>{% endif %}
+  <p><a href="/annotations">See your annotations</a></p>
+</div>
+{% else %}
+<p class="empty-state">No games in the dataset yet. <a href="/scrape/new">Start a scrape</a>, then come back to annotate.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

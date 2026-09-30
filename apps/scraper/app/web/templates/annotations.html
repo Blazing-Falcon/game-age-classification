@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "macros.html" import label_badge %}
+{% block title %}Annotations{% endblock %}
+{% block content %}
+<div class="annotations-page" x-data="{ revealAll: false }" :class="{ 'reveal-all': revealAll }">
+  <header class="page-head page-head-row">
+    <div>
+      <p class="eyebrow">Annotate</p>
+      <h1>Annotations</h1>
+      <p class="lede">Your annotations so far. Official labels and agreement stay hidden until you open the results.</p>
+    </div>
+    <a role="button" class="compact" href="/annotate">{% if progress.done %}Continue annotating{% else %}Start annotating{% endif %}</a>
+  </header>
+
+  {% if pilot_done %}
+  <div class="notice" role="status">
+    <strong>Pilot done.</strong> The first {{ progress.pilot_games }} games took a median of {{ progress.pilot_median_s|duration }} each.
+    Check your notes (filter "Has notes") and anything the guide left unclear. Definitions live in
+    <span class="mono">config.yaml</span> (restart the app after a change); edit the pilot games if a definition changed.
+  </div>
+  {% endif %}
+
+  <section class="kpi-row">
+    <div class="stat">
+      <span class="stat-label">Annotated</span>
+      <span class="stat-value num">{{ progress.done|num }} <span class="stat-sep">/</span> {{ progress.total|num }}</span>
+      <span class="stat-foot">{{ progress.done|pct(progress.total) }} of the dataset{% if progress.skipped %} · {{ progress.skipped|num }} skipped{% endif %}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Pace</span>
+      <span class="stat-value num">{{ progress.median_s|duration }}</span>
+      <span class="stat-foot">median per game{% if progress.left_s %} · about {{ progress.left_s|duration }} left{% endif %}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Re-label</span>
+      <span class="stat-value num">{{ progress.relabel_done|num }} <span class="stat-sep">/</span> {{ progress.relabel_target|num }}</span>
+      <span class="stat-foot">
+        {% if progress.relabel_due %}<a href="/annotate?round=2">{{ progress.relabel_due|num }} due now</a>
+        {% elif progress.relabel_next_due_at %}next due {{ progress.relabel_next_due_at|localtime("%d %b, %H:%M") }}
+        {% else %}{{ "%.0f"|format(settings.annotation.relabel_fraction * 100) }}% of games, {{ settings.annotation.relabel_after_days|num }} days later{% endif %}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Results</span>
+      <span class="stat-value">{% if progress.opened_at %}Open{% else %}Hidden{% endif %}</span>
+      <span class="stat-foot">{% if progress.opened_at %}first opened {{ progress.opened_at|localtime }}{% else %}<a href="#results">what opening them records</a>{% endif %}</span>
+    </div>
+  </section>
+
+  <div class="ann-overview">
+    <section class="panel">
+      <h2 class="panel-title">By official age group</h2>
+      <div class="group-progress">
+        {% for group, done, total in progress.by_group %}
+        <div class="group-row">
+          {{ label_badge(group) }}
+          <span class="meter"><span class="seg-{{ group }}" style="width: {{ '%.1f'|format(100 * done / total) if total else 0 }}%"></span></span>
+          <span class="num small">{{ done|num }} of {{ total|num }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="panel-foot">The queue is in a fixed random order, so wherever you stop, the games done so far are a random sample of the dataset.</p>
+    </section>
+
+    {% if not results %}
+    <section class="panel" id="results">
+      <h2 class="panel-title">Results</h2>
+      <p class="results-intro">Results compare your calls with the official labels: how often they match, where the screenshots look younger or older than the rating, and which aspects each age group shows.</p>
+      <p class="panel-foot">The first time you open them is recorded. The export marks every annotation saved after that moment, so the notebook can check whether seeing the results changed your later calls. Opening them after around 100 games leaves a useful group of annotations made before.</p>
+      <form method="post" action="/annotations/results"
+            onsubmit="return confirm('Open the results? The time is recorded, and the results stay visible from then on.')">
+        <button type="submit" class="secondary compact">Show results</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  {% if results %}{% include "partials/annotation_results.html" %}{% endif %}
+
+  <h2 class="section-title">Annotated games</h2>
+  <div class="ann-listbar">
+    <form id="annotation-filters" class="filter-bar ann-filters" method="get" action="/annotations"
+          hx-get="/annotations/list" hx-target="#annotation-list" hx-swap="outerHTML" hx-trigger="change">
+      <div class="filter-row">
+        <div class="segmented" role="radiogroup" aria-label="Round">
+          <label><input type="radio" name="round" value="1" {% if filters.round == 1 %}checked{% endif %}>Round 1</label>
+          <label><input type="radio" name="round" value="2" {% if filters.round == 2 %}checked{% endif %}>Re-label</label>
+        </div>
+        <select name="call" aria-label="Your call">
+          <option value="">Your call: any</option>
+          {% for group in age_groups %}<option value="{{ group }}" {% if filters.call == group %}selected{% endif %}>Your call: {{ group }}</option>{% endfor %}
+        </select>
+        <select name="aspect" aria-label="Tag">
+          <option value="">Any tags</option>
+          {% for aspect_id, aspect in aspects.items() %}<option value="{{ aspect_id }}" {% if filters.aspect == aspect_id %}selected{% endif %}>Shows {{ aspect.label|lower }}</option>{% endfor %}
+        </select>
+        {% if opened %}
+        <select name="official" aria-label="Official label">
+          <option value="">Official: any</option>
+          {% for group in age_groups %}<option value="{{ group }}" {% if filters.official == group %}selected{% endif %}>Official: {{ group }}</option>{% endfor %}
+        </select>
+        <select name="agreement" aria-label="Agreement">
+          <option value="">Agreement: any</option>
+          <option value="agree" {% if filters.agreement == "agree" %}selected{% endif %}>Call matches official</option>
+          <option value="disagree" {% if filters.agreement == "disagree" %}selected{% endif %}>Call differs</option>
+        </select>
+        {% endif %}
+        <label class="check"><input type="checkbox" name="uncertain" value="1" {% if filters.uncertain %}checked{% endif %}> Uncertain</label>
+        <label class="check"><input type="checkbox" name="recognized" value="1" {% if filters.recognized %}checked{% endif %}> Recognized</label>
+        <label class="check"><input type="checkbox" name="notes" value="1" {% if filters.notes %}checked{% endif %}> Has notes</label>
+        <noscript><button type="submit" class="compact">Apply</button></noscript>
+      </div>
+    </form>
+    <label class="check reveal-switch"><input type="checkbox" role="switch" x-model="revealAll"> Reveal flagged</label>
+  </div>
+  {% include "partials/annotations_list.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{# The guide text is Indonesian; the controls it names keep their English labels. #}
+<article class="guide-body" lang="id">
+  <header class="guide-head">
+    <p class="eyebrow">Panduan anotasi</p>
+    <h2>Cara menilai tangkapan layar</h2>
+    <button type="button" class="viewer-close" @click="closeGuide()" aria-label="Tutup panduan">×</button>
+  </header>
+
+  <p class="guide-intro">{{ guide.intro }}</p>
+  <ol class="guide-steps">
+    {% for step in guide.steps %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+
+  <section class="guide-section">
+    <h3>Kelompok usia</h3>
+    <p class="guide-call">{{ guide.call }}</p>
+    <dl class="guide-levels">
+      {% for group, text in guide.age_groups.items() %}
+      <dt><span class="age age-{{ group }}">{{ group }}</span></dt>
+      <dd>{{ text }} <span class="muted">Setara {{ equivalents[group] }}.</span></dd>
+      {% endfor %}
+    </dl>
+  </section>
+
+  <section class="guide-section">
+    <h3>Aspek</h3>
+    {% for aspect_id, aspect in aspects.items() %}
+    <div class="guide-aspect">
+      <h4>{{ aspect.name }} <span class="muted">{{ aspect.label }}</span> <kbd>{{ aspect.key|upper }}</kbd></h4>
+      {% if aspect.about %}<p>{{ aspect.about }}</p>{% endif %}
+      <dl class="guide-levels">
+        {% for level_id, level in aspect.levels.items() %}
+        <dt>{{ level.label }}</dt><dd>{{ level.guide }}</dd>
+        {% endfor %}
+      </dl>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="guide-section">
+    <h3>Tombol pintas</h3>
+    <dl class="guide-keys">
+      <dt><kbd>1</kbd> sampai <kbd>{{ space.shots|length }}</kbd>, <kbd>←</kbd> <kbd>→</kbd></dt><dd>Pilih tangkapan layar</dd>
+      <dt>Huruf aspek</dt><dd>Ganti tingkat aspek pada gambar yang sedang dibuka; tahan <kbd>Shift</kbd> untuk mundur</dd>
+      <dt>{% for key in call_keys.values() %}<kbd>{{ key }}</kbd> {% endfor %}</dt><dd>Pilih anak, remaja, atau dewasa untuk game ini</dd>
+      <dt><kbd>U</kbd> <kbd>I</kbd></dt><dd>Uncertain dan I recognize this game</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Simpan dan lanjut ke game berikutnya</dd>
+      <dt><kbd>?</kbd> <kbd>Esc</kbd></dt><dd>Buka dan tutup panduan ini</dd>
+    </dl>
+  </section>
+</article>

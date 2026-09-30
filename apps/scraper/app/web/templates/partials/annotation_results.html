@@ -1,0 +1,130 @@
+{% from "macros.html" import label_badge %}
+{% macro kappa(value) %}{{ "%.2f"|format(value) if value is not none else "–" }}{% endmacro %}
+{% macro matrix(counts, columns) %}
+<div class="table-wrap">
+<table class="data-table confusion">
+  <thead>
+    <tr>
+      <th>Official</th>
+      {% for column in columns %}<th class="num">{{ column or "no evidence" }}</th>{% endfor %}
+      <th class="num">Games</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for group in age_groups %}{% set row = counts[group] %}{% set total = row.values()|sum %}
+    <tr>
+      <th scope="row">{{ label_badge(group) }}</th>
+      {% for column in columns %}{% set n = row[column] %}
+      <td class="num heat{% if column == group %} is-match{% endif %}" style="--share: {{ '%.3f'|format(n / total) if total else 0 }}">
+        {{ n|num }}<small>{{ n|pct(total) }}</small>
+      </td>
+      {% endfor %}
+      <td class="num muted">{{ total|num }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+<section class="panel results-panel" id="results">
+  <div class="panel-head">
+    <h2 class="panel-title">Results<span class="panel-hint">round 1, {{ results.games|num }} games</span></h2>
+    <span class="small muted">First opened {{ progress.opened_at|localtime }}</span>
+  </div>
+  {% if not results.games %}
+  <p class="muted">No annotated games yet.</p>
+  {% else %}
+  <div class="result-grid">
+    <div class="stat">
+      <span class="stat-label">Call matches official</span>
+      <span class="stat-value">{{ results.agree|pct(results.games) }}</span>
+      <span class="stat-foot">{{ results.agree|num }} of {{ results.games|num }} · Cohen's kappa {{ kappa(results.kappa) }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Screenshots look younger</span>
+      <span class="stat-value">{{ results.younger|pct(results.games) }}</span>
+      <span class="stat-foot">{{ results.younger|num }} games: your call is below the official label</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Screenshots look older</span>
+      <span class="stat-value">{{ results.older|pct(results.games) }}</span>
+      <span class="stat-foot">{{ results.older|num }} games: your call is above the official label</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Tags match official</span>
+      <span class="stat-value">{{ results.rule_agree|pct(results.games) }}</span>
+      <span class="stat-foot">visual age from the tags, by the rule in config</span>
+    </div>
+  </div>
+  <p class="small muted">Uncertain on {{ results.uncertain|num }} games ({{ results.uncertain|pct(results.games) }}); recognized {{ results.recognized|num }} ({{ results.recognized|pct(results.games) }}).</p>
+
+  <div class="results-cols">
+    <div>
+      <h3 class="results-h">Official label and your call</h3>
+      {{ matrix(results.confusion, age_groups) }}
+    </div>
+    <div>
+      <h3 class="results-h">Official label and visual age from tags</h3>
+      {{ matrix(results.rule_confusion, age_groups + ("",)) }}
+    </div>
+  </div>
+
+  <h3 class="results-h">Aspects shown, by official label <span>share of games with at least one screenshot that shows it</span></h3>
+  <div class="table-wrap">
+  <table class="data-table prevalence">
+    <thead><tr><th>Aspect</th>{% for group in age_groups %}<th class="num">{{ group }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for aspect_id, counts in results.prevalence %}
+      <tr>
+        <td>{{ aspects[aspect_id].label }}</td>
+        {% for group in age_groups %}{% set shown, total = counts[group] %}
+        <td class="num heat" style="--share: {{ '%.3f'|format(shown / total) if total else 0 }}">{{ shown|pct(total) }}<small>{{ shown|num }}/{{ total|num }}</small></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="results-cols">
+    <div>
+      <h3 class="results-h">Before and after the results were opened</h3>
+      <div class="scroll-x">
+      <table class="data-table plain split-table">
+        <tbody>
+          {% for name, split in (("Before", results.before), ("After", results.after)) %}
+          <tr>
+            <th scope="row">{{ name }}</th>
+            <td class="num">{{ split.games|num }} games</td>
+            <td class="num">{% if split.games %}{{ split.agree|pct(split.games) }} match the official label{% else %}<span class="muted">no games yet</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p class="small muted">Both groups are random samples of the same games, because the queue order is random. A clear gap suggests the results changed later calls; practice with the guide can cause one too.</p>
+    </div>
+    <div>
+      <h3 class="results-h">Re-label consistency</h3>
+      {% set c = results.consistency %}
+      {% if c %}
+      <p class="small">{{ c.games|num }} game{{ "s" if c.games != 1 }} re-labeled. Same call both times on {{ c.agree|num }} ({{ c.agree|pct(c.games) }}), Cohen's kappa {{ kappa(c.kappa) }}.
+        Calls that moved toward the official label: {{ c.toward|num }}; away from it: {{ c.away|num }}{% if c.p_value is not none %} (exact McNemar p = {{ "%.3f"|format(c.p_value) }}){% endif %}.</p>
+      <div class="scroll-x">
+      <table class="data-table plain consistency-table">
+        <thead><tr><th>Aspect</th><th class="num">Images</th><th class="num">Same level</th><th class="num">Kappa</th></tr></thead>
+        <tbody>
+          {% for aspect in c.aspects %}
+          <tr><td>{{ aspect.aspect }}</td><td class="num">{{ aspect.images|num }}</td><td class="num">{{ aspect.agree|pct(aspect.images) }}</td><td class="num">{{ kappa(aspect.kappa) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="small muted">No re-labeled games yet. They come back {{ settings.annotation.relabel_after_days|num }} days after you annotate them.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>

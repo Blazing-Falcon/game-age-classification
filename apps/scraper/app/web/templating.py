@@ -22,6 +22,7 @@ NAV = [
     ("/games", "Games"),
     ("/gallery", "Gallery"),
     ("/quality", "Quality"),
+    ("/annotate", "Annotate"),
     ("/export", "Export"),
 ]
 

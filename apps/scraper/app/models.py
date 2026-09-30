@@ -197,3 +197,50 @@ class SettingKV(Base):
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[Any] = mapped_column(JSON)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class Annotation(Base):
+    """One row per annotated game and one per annotated screenshot, for each round."""
+
+    __tablename__ = "annotations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    target_type: Mapped[str] = mapped_column(String(16))  # game | screenshot
+    target_id: Mapped[int] = mapped_column(Integer)  # app ID or screenshot ID
+    appid: Mapped[int] = mapped_column(ForeignKey("games.appid", ondelete="CASCADE"))
+    annotator: Mapped[str] = mapped_column(
+        String(64), server_default=text("'owner'"), default="owner"
+    )
+    round: Mapped[int] = mapped_column(Integer)  # 1 main, 2 re-label
+    # Screenshot rows: aspect → level for every aspect in the codebook at the time.
+    attributes: Mapped[dict[str, str]] = mapped_column(
+        JSON, server_default=text("'{}'"), default=dict
+    )
+    visual_age_direct: Mapped[str | None] = mapped_column(String(8))  # game rows: the call
+    uncertain: Mapped[bool] = mapped_column(server_default=FALSE, default=False)
+    recognized: Mapped[bool] = mapped_column(server_default=FALSE, default=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    duration_ms: Mapped[int | None] = mapped_column(Integer)  # game rows: active time, first save
+    edits: Mapped[int] = mapped_column(server_default=ZERO, default=0)  # saves that changed it
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "target_type", "target_id", "annotator", "round", name="uq_annotations_target"
+        ),
+        Index("ix_annotations_appid_round", "appid", "round"),
+    )
+
+
+class AnnotationSkip(Base):
+    """Games skipped on the annotate page; they come back after every other game."""
+
+    __tablename__ = "annotation_skips"
+
+    annotator: Mapped[str] = mapped_column(String(64), primary_key=True)
+    round: Mapped[int] = mapped_column(Integer, primary_key=True)
+    appid: Mapped[int] = mapped_column(
+        ForeignKey("games.appid", ondelete="CASCADE"), primary_key=True
+    )
+    skipped_at: Mapped[datetime] = mapped_column(UTCDateTime)

@@ -24,7 +24,16 @@ def test_health_returns_ok(client: TestClient):
 
 def test_layout_shows_navigation(client: TestClient):
     html = client.get("/").text
-    for label in ("Dashboard", "Scrape", "Jobs", "Games", "Quality", "Export"):
+    for label in (
+        "Dashboard",
+        "Scrape",
+        "Jobs",
+        "Games",
+        "Gallery",
+        "Quality",
+        "Annotate",
+        "Export",
+    ):
         assert f">{label}</a>" in html
     assert 'aria-current="page">Dashboard' in html
 

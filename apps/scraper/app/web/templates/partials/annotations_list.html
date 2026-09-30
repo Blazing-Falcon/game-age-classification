@@ -1,0 +1,71 @@
+{% from "macros.html" import label_badge %}
+<div id="annotation-list" class="annotation-list">
+  <div class="results-bar">
+    <span>{% if page.total %}<span class="num">{{ page.total|num }}</span> game{{ "s" if page.total != 1 }}, newest first{% else %}No annotations match{% endif %}</span>
+    {% if filters.active %}<a href="/annotations{% if filters.round == 2 %}?round=2{% endif %}">Clear filters</a>{% endif %}
+  </div>
+  {% if page.rows %}
+  {% set back = "/annotations?" ~ filters.query_string(page=page.page) %}
+  <div class="table-wrap">
+  <table class="data-table ann-table">
+    <thead>
+      <tr>
+        <th class="num">#</th>
+        <th>Game</th>
+        <th>Screenshots</th>
+        <th>Tags</th>
+        <th>From tags</th>
+        <th>Your call</th>
+        {% if opened %}<th>Official</th>{% endif %}
+        <th class="num">Time</th>
+        <th>Saved</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in page.rows %}{% set saved = row.annotation.row %}
+      <tr>
+        <td class="num mono">{{ row.position or "–" }}</td>
+        <td class="name-cell">
+          <a href="/games/{{ row.game.appid }}">{{ row.game.name }}</a>
+          {% if saved.uncertain or saved.recognized or (opened and row.after_results_seen) %}
+          <div class="ann-flags">
+            {% if saved.uncertain %}<span class="ann-flag">uncertain</span>{% endif %}
+            {% if saved.recognized %}<span class="ann-flag">recognized</span>{% endif %}
+            {% if opened and row.after_results_seen %}<span class="ann-flag" title="Saved after the results were first opened">after results</span>{% endif %}
+          </div>
+          {% endif %}
+          {% if saved.notes %}<p class="ann-notes">{{ saved.notes }}</p>{% endif %}
+        </td>
+        <td>
+          <div class="mini-strip{% if row.game.is_blurred %} is-flagged{% endif %}">
+            {% for thumb in row.thumbs %}<span class="mini{% if thumb.tagged %} is-tagged{% endif %}"><img src="/media/{{ thumb.path }}" alt="" loading="lazy"></span>{% endfor %}
+          </div>
+        </td>
+        <td class="tags-cell">
+          {% for shown in row.shown %}{% set aspect = aspects[shown.aspect] %}
+          <span class="tag-chip tone-{{ tone(shown.aspect, shown.level) }}">{{ aspect.label }}{% if aspect.levels|length > 2 %}: {{ aspect.levels[shown.level].label|lower }}{% endif %}{% if shown.images > 1 %}<small>×{{ shown.images }}</small>{% endif %}</span>
+          {% else %}<span class="muted small">none</span>{% endfor %}
+        </td>
+        <td>{% if row.visual_age %}{{ label_badge(row.visual_age) }}{% else %}<span class="muted small">no evidence</span>{% endif %}</td>
+        <td>{{ label_badge(saved.visual_age_direct) }}</td>
+        {% if opened %}
+        <td class="nowrap">{{ label_badge(row.game.label) }}{% if row.agrees %}<span class="agree-mark" title="Your call matches the official label">=</span>{% else %}<span class="agree-mark is-different" title="Your call differs from the official label">≠</span>{% endif %}</td>
+        {% endif %}
+        <td class="num">{{ ((saved.duration_ms / 1000) if saved.duration_ms else none)|duration }}</td>
+        <td class="nowrap small">{{ saved.created_at|localtime }}{% if saved.edits %}<br><span class="muted">edited {{ saved.updated_at|localtime }}</span>{% endif %}</td>
+        <td>{% if row.position %}<a href="/annotate?round={{ filters.round }}&item={{ row.position }}&next={{ back|urlencode }}">Edit</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page.page > 1 %}<a href="/annotations?{{ filters.query_string(page=page.page - 1) }}" hx-get="/annotations/list?{{ filters.query_string(page=page.page - 1) }}" hx-target="#annotation-list" hx-swap="outerHTML">Previous</a>{% endif %}
+    <span class="num">Page {{ page.page }} of {{ page.pages }}</span>
+    {% if page.page < page.pages %}<a href="/annotations?{{ filters.query_string(page=page.page + 1) }}" hx-get="/annotations/list?{{ filters.query_string(page=page.page + 1) }}" hx-target="#annotation-list" hx-swap="outerHTML">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</div>
