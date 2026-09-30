@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
@@ -11,12 +13,14 @@ from jinja2 import Undefined
 from app.config import Settings
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 NAV = [
     ("/", "Dashboard"),
     ("/scrape/new", "Scrape"),
     ("/jobs", "Jobs"),
     ("/games", "Games"),
+    ("/gallery", "Gallery"),
     ("/quality", "Quality"),
     ("/export", "Export"),
 ]
@@ -30,6 +34,7 @@ def build(settings: Settings) -> Jinja2Templates:
     def localtime(value: datetime | None, fmt: str = "%Y-%m-%d %H:%M") -> str:
         return "" if value is None else value.astimezone(tz).strftime(fmt)
 
+    env.globals["static"] = static_url
     env.filters["localtime"] = localtime
     env.filters["num"] = format_number
     env.filters["duration"] = format_duration
@@ -38,6 +43,18 @@ def build(settings: Settings) -> Jinja2Templates:
     env.globals["settings"] = settings
     env.globals["tz_name"] = settings.ui.timezone
     return templates
+
+
+def static_url(name: str) -> str:
+    """URL with a content hash, so browsers fetch a file again whenever it changes instead of
+    reusing a stale cached copy after an update."""
+    path = STATIC_DIR / name
+    return f"/static/{name}?v={_content_hash(path, path.stat().st_mtime_ns)}"
+
+
+@lru_cache(maxsize=64)
+def _content_hash(path: Path, _mtime_ns: int) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
 
 
 def format_number(value: float | int | None) -> str:

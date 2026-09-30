@@ -12,7 +12,7 @@ from app.config import ConfigError, Settings, load_settings
 from app.db import Database
 from app.web import templating
 from app.web.auth import BasicAuthMiddleware
-from app.web.routes import dashboard, export, games, jobs, quality, scrape
+from app.web.routes import dashboard, export, gallery, games, jobs, quality, scrape
 
 STATIC_DIR = Path(__file__).resolve().parent / "web" / "static"
 
@@ -34,6 +34,7 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
     app.include_router(scrape.router)
     app.include_router(jobs.router)
     app.include_router(games.router)
+    app.include_router(gallery.router)
     app.include_router(quality.router)
     app.include_router(export.router)
 

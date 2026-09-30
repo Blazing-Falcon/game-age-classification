@@ -1,9 +1,12 @@
+import hashlib
 import logging
+import os
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.web import templating
 from app.worker import Worker
 
 
@@ -38,3 +41,20 @@ def test_worker_logs_idle_when_no_job_is_queued(settings, db, caplog):
         Worker(settings, db, sleep=sleep).run_forever()
 
     assert "idle, polling for jobs every 2s" in caplog.text
+
+
+def test_static_urls_carry_a_content_hash(client, tmp_path, monkeypatch):
+    css = (templating.STATIC_DIR / "app.css").read_bytes()
+    expected = hashlib.sha256(css).hexdigest()[:10]
+    html = client.get("/").text
+    assert f'href="/static/app.css?v={expected}"' in html
+    assert '"/static/htmx.min.js?v=' in html
+    assert client.get(f"/static/app.css?v={expected}").status_code == 200
+
+    monkeypatch.setattr(templating, "STATIC_DIR", tmp_path)
+    asset = tmp_path / "site.css"
+    asset.write_text("a { color: red }")
+    first = templating.static_url("site.css")
+    asset.write_text("a { color: blue }")
+    os.utime(asset, ns=(asset.stat().st_atime_ns, asset.stat().st_mtime_ns + 1_000_000))
+    assert templating.static_url("site.css") != first

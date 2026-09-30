@@ -1,0 +1,60 @@
+{% from "macros.html" import label_badge %}
+<div class="viewer-grid" data-current="{{ shot.id }}"
+     {% if prev_id %}data-prev="{{ prev_id }}"{% endif %} {% if next_id %}data-next="{{ next_id }}"{% endif %}>
+  <figure class="viewer-figure{% if game.is_blurred %} is-flagged{% endif %}"
+          :class="{ 'is-revealed': revealAll || revealed.includes({{ shot.id }}) }">
+    <div class="viewer-frame">
+      <img id="viewer-img" src="/media/{{ shot.local_path }}" data-full="{{ shot.url_full or '' }}"
+           alt="Screenshot {{ shot.order_idx }} of {{ game.name }}">
+      {% if game.is_blurred %}
+      <button type="button" class="viewer-reveal compact"
+              x-show="!(revealAll || revealed.includes({{ shot.id }}))" @click="reveal({{ shot.id }})">Show image</button>
+      {% endif %}
+    </div>
+    <figcaption class="viewer-nav">
+      <button type="button" class="secondary compact" @click="step('prev')" {% if not prev_id %}disabled{% endif %}>← Previous</button>
+      <span class="num muted">{% if position %}{{ position|num }} of {{ total|num }}{% else %}not in this selection{% endif %}</span>
+      <button type="button" class="secondary compact" @click="step('next')" {% if not next_id %}disabled{% endif %}>Next →</button>
+    </figcaption>
+  </figure>
+
+  <aside class="viewer-info">
+    <button type="button" class="viewer-close" @click="close()" aria-label="Close">×</button>
+    <p class="eyebrow">From the game</p>
+    <h2 class="viewer-title"><a href="/games/{{ game.appid }}">{{ game.name }}</a></h2>
+    <p class="viewer-meta">
+      <span class="mono">{{ game.appid }}</span>
+      · <a href="https://store.steampowered.com/app/{{ game.appid }}" target="_blank" rel="noopener noreferrer">Steam page</a>
+      {% if game.steamspy_rank %}· SteamSpy #{{ game.steamspy_rank|num }}{% endif %}
+    </p>
+    <p class="viewer-meta">Screenshot #{{ shot.order_idx }} of {{ game.n_screenshots_available }} in the store gallery · QA {{ (shot.qa_status or "").replace("_", " ") }}</p>
+
+    <section class="viewer-label">
+      <div class="viewer-label-row">
+        {{ label_badge(game.label) }}
+        {% if game.label_conflict %}<span class="conflict-mark">PEGI/ESRB conflict</span>{% endif %}
+      </div>
+      <p class="viewer-reason">{{ reasoning }}</p>
+      {% if game.label %}
+      <p class="viewer-note">The label comes from the game's age rating and describes the whole game, not this screenshot.</p>
+      {% endif %}
+    </section>
+
+    <dl class="kv viewer-kv">
+      {% if game.pegi_descriptors %}<dt>PEGI</dt><dd>{{ game.pegi_descriptors|join(", ") }}</dd>{% endif %}
+      {% if game.esrb_descriptors or game.esrb_interactive %}
+      <dt>ESRB</dt>
+      <dd>{{ game.esrb_descriptors|join(", ") }}{% if game.esrb_interactive %}<br><span class="muted">{{ game.esrb_interactive|join(", ") }}</span>{% endif %}</dd>
+      {% endif %}
+      <dt>Steam flags</dt>
+      <dd>{% for flag, name in flags %}<span class="flag">{{ name.replace("_", " ") }}</span>{% else %}none{% endfor %}</dd>
+      <dt>Genres</dt><dd>{{ game.genres|join(", ") or "–" }}</dd>
+      <dt>Developer</dt><dd>{{ game.developers|join(", ") or "–" }}</dd>
+      <dt>Publisher</dt><dd>{{ game.publishers|join(", ") or "–" }}</dd>
+      <dt>Released</dt><dd>{{ game.release_date_text or "–" }}</dd>
+      <dt>Dataset</dt>
+      <dd>{% if game.in_dataset %}in dataset · CV group <span class="mono">{{ game.cv_group }}</span>
+          {% else %}excluded: {{ (game.exclusion_reason or "awaiting finalize").replace("_", " ") }}{% endif %}</dd>
+    </dl>
+  </aside>
+</div>

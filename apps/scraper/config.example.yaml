@@ -68,3 +68,4 @@ ui:
   timezone: Asia/Jakarta
   page_size: 50
   progress_poll_s: 2
+  gallery_seed: 925688              # order the gallery opens with; Shuffle picks another

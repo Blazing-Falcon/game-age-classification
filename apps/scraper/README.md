@@ -94,6 +94,11 @@ that password). `/health` stays open for the Docker healthcheck.
   was collected; a later `skip` job continues. A restarted worker resumes interrupted jobs.
 - **Games**, **Quality**, **Export**: browse with filters (all in the URL), check problems, and
   write exports.
+- **Gallery** (`/gallery?seed=N`): the dataset's screenshots in a random order fixed by the seed.
+  It always opens with `ui.gallery_seed` from `config.yaml` (925688); Shuffle picks a new one. Clicking an image opens a viewer over the grid with the game it
+  comes from and the game's label, descriptors, and flags; ←/→ step through the order, Esc or
+  Back closes it, and the URL (`&image=ID`) reopens the same image. Labels on tiles are hidden
+  until you turn them on; flagged images stay blurred until revealed.
 
 The CLI does the same without the browser:
 

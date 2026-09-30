@@ -116,6 +116,7 @@ class UIConfig(_Section):
     timezone: str
     page_size: int = Field(ge=1)
     progress_poll_s: float = Field(gt=0)
+    gallery_seed: int = Field(ge=1, le=999_999)
 
     @field_validator("timezone")
     @classmethod

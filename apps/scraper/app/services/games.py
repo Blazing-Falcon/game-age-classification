@@ -103,7 +103,7 @@ class GameFilters:
         return bool(replace(self, sort="rank").query_string())
 
 
-def _apply(query: Select[Any], f: GameFilters) -> Select[Any]:
+def apply_filters(query: Select[Any], f: GameFilters) -> Select[Any]:
     if f.labels:
         named = [label for label in f.labels if label != NO_LABEL]
         conditions = [Game.label.in_(named)] if named else []
@@ -161,12 +161,12 @@ class GamePage:
 
 
 def list_games(session: Session, filters: GameFilters, page_size: int) -> GamePage:
-    total = session.scalar(_apply(select(func.count()).select_from(Game), filters)) or 0
+    total = session.scalar(apply_filters(select(func.count()).select_from(Game), filters)) or 0
     pages = max(1, -(-total // page_size))
     page = min(filters.page, pages)
     games = list(
         session.scalars(
-            _order(_apply(select(Game), filters), filters.sort)
+            _order(apply_filters(select(Game), filters), filters.sort)
             .limit(page_size)
             .offset((page - 1) * page_size)
         )

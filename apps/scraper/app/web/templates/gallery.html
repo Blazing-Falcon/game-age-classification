@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Gallery{% endblock %}
+{% block scripts %}<script src="{{ static('gallery.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="gallery-page" x-data="gallery({{ open_image if open_image else 'null' }})"
+     :class="{ 'show-labels': showLabels, 'reveal-all': revealAll }" @keydown.window="onKey($event)">
+  <header class="page-head">
+    <h1>Gallery</h1>
+    <p class="lede">
+      {{ total|num }} images from {{ games|num }} games in random order.
+      {% if filters.everything %}Every downloaded screenshot, excluded games included.
+      {% else %}The images an export with {{ settings.screenshots.cap_default }} per game contains.{% endif %}
+    </p>
+  </header>
+
+  <div class="gallery-bar">
+    <form class="gallery-filters" method="get" action="/gallery" @change="$el.requestSubmit()">
+      <label class="seed-field">Seed
+        <input type="number" name="seed" min="1" max="999999" value="{{ filters.seed }}" aria-label="Seed">
+      </label>
+      <button type="submit" name="shuffle" value="1" class="secondary compact">Shuffle</button>
+      <fieldset class="chip-group" aria-label="Label">
+        {% for value in label_options %}
+        <label class="chip-check">
+          <input type="checkbox" name="label" value="{{ value }}" {% if value in filters.labels %}checked{% endif %}>
+          <span class="age age-{{ value }}">{{ value }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <details class="dropdown genre-dropdown">
+        <summary>{% if filters.genres %}{{ filters.genres|join(", ") }}{% else %}Any genre{% endif %}</summary>
+        <ul>
+          {% for genre in genres %}
+          <li><label><input type="checkbox" name="genre" value="{{ genre }}" {% if genre in filters.genres %}checked{% endif %}>{{ genre }}</label></li>
+          {% endfor %}
+        </ul>
+      </details>
+      <select name="content_flag" aria-label="Content flag">
+        <option value="">Any content flag</option>
+        {% for flag, name in content_flags.items() %}
+        <option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag }} · {{ name.replace("_", " ") }}</option>
+        {% endfor %}
+      </select>
+      <label class="check"><input type="checkbox" name="all" value="1" {% if filters.everything %}checked{% endif %}> Include excluded games</label>
+      <noscript><button type="submit" class="compact">Apply</button></noscript>
+    </form>
+    <div class="gallery-toggles">
+      <label class="check"><input type="checkbox" role="switch" x-model="showLabels"> Show labels</label>
+      <label class="check"><input type="checkbox" role="switch" x-model="revealAll"> Reveal flagged</label>
+    </div>
+  </div>
+
+  {% if tiles %}
+  <div class="g-grid" id="gallery-grid">
+    {% include "partials/gallery_tiles.html" %}
+  </div>
+  {% else %}
+  <p class="empty-state">No images match. <a href="/gallery?seed={{ filters.seed }}">Clear filters</a>.</p>
+  {% endif %}
+
+  <dialog class="viewer" x-ref="dialog" @cancel.prevent="close()" @click="if ($event.target === $refs.dialog) close()">
+    <div id="viewer-body" class="viewer-body" aria-live="polite"></div>
+  </dialog>
+</div>
+{% endblock %}
