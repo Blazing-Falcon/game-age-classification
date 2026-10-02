@@ -86,8 +86,9 @@ annotation:
       about: "Tindakan menyerang atau melukai karakter, makhluk, atau orang."
       levels:
         none: {label: None, guide: "Tidak ada kekerasan yang terlihat."}
-        cartoon: {label: Cartoon, guide: "Kekerasan bergaya kartun atau fantasi, atau kekerasan tanpa detail dan tanpa luka yang terlihat. Contoh: menginjak musuh, serangan sihir, robot yang meledak."}
-        realistic: {label: Realistic, guide: "Kekerasan yang tampak seperti di dunia nyata terhadap manusia atau karakter mirip manusia. Contoh: tembak-menembak antarmanusia, perkelahian brutal, eksekusi."}
+        mild: {label: Mild, guide: "Kekerasan ringan: tersirat, tanpa detail, atau lucu, tanpa luka yang terlihat. Contoh: musuh yang lenyap dalam kepulan asap setelah diinjak, pukulan slapstick, kapal luar angkasa saling tembak, pertempuran di peta strategi."}
+        moderate: {label: Moderate, guide: "Serangan dengan dampak yang terlihat: kekerasan yang lebih grafis terhadap makhluk fantasi, kekerasan tidak realistis terhadap karakter mirip manusia, atau kekerasan yang tampak seperti di dunia nyata. Contoh: pedang yang melukai monster, tembak-menembak antarmanusia, perkelahian yang realistis."}
+        gross: {label: Gross, guide: "Kekerasan brutal: membunuh karakter yang tidak berdaya, penyiksaan, eksekusi, atau memotong tubuh."}
     blood:
       label: Blood
       key: b
@@ -109,7 +110,7 @@ annotation:
       label: Weapons
       key: w
       name: Senjata
-      about: "Senjata yang terlihat, sedang dipakai atau tidak."
+      about: "Senjata yang terlihat, sedang dipakai atau tidak. Aspek ini tidak menaikkan usia sendiri; kekerasan dinilai pada aspek Kekerasan."
       levels:
         none: {label: None, guide: "Tidak ada senjata."}
         fantasy: {label: Fantasy, guide: "Senjata fiksi atau bergaya kartun, seperti tongkat sihir, pistol laser, atau pedang kartun."}
@@ -121,9 +122,8 @@ annotation:
       about: "Konten seksual atau ketelanjangan."
       levels:
         none: {label: None, guide: "Tidak ada konten seksual."}
-        suggestive: {label: Suggestive, guide: "Pose, pakaian, atau gerak yang menonjolkan daya tarik seksual tanpa ketelanjangan, misalnya pakaian yang sangat terbuka."}
-        partial_nudity: {label: Partial, guide: "Ketelanjangan sebagian, misalnya bokong atau dada yang terlihat sebagian, atau pakaian dalam dalam konteks seksual."}
-        nudity_or_sexual: {label: Nudity, guide: "Ketelanjangan penuh atau aktivitas seksual."}
+        suggestive: {label: Suggestive, guide: "Pose, pakaian, atau gerak yang menonjolkan daya tarik seksual, termasuk ketelanjangan sebagian atau penuh yang erotis dan aktivitas seksual tanpa alat kelamin yang terlihat. Ketelanjangan yang tidak seksual, misalnya patung atau konteks medis, tidak dihitung."}
+        explicit: {label: Explicit, guide: "Aktivitas seksual yang eksplisit."}
     tobacco:
       label: Tobacco
       key: t
@@ -160,7 +160,8 @@ annotation:
       name: Perjudian
       levels:
         none: {label: None, guide: "Tidak ada perjudian."}
-        simulated: {label: Gambling, guide: "Simulasi judi dengan taruhan: kartu, mesin slot, rolet, atau kasino."}
+        theme: {label: Theme, guide: "Tema judi tanpa permainan judi yang sedang dimainkan, misalnya latar kasino, chip poker, atau mesin slot sebagai hiasan."}
+        simulated: {label: Simulated, guide: "Simulasi permainan judi dengan taruhan yang sedang dimainkan: kartu, mesin slot, rolet, atau permainan kasino lain."}
     discrimination:
       label: Discrimination
       key: x
@@ -191,25 +192,25 @@ annotation:
   # Visual age of one image, computed at export and never stored, so this rule can change
   # without re-annotating: dewasa if any dewasa condition matches, else remaja if any remaja
   # condition matches, else no visual age if a no_evidence condition matches, else anak.
-  # A game's visual age is the oldest visual age among its images.
+  # A game's visual age is the oldest visual age among its images. The conditions follow PEGI's
+  # criteria (PEGI 3 and 7 anak, 12 and 16 remaja, 18 dewasa); weapons, unrealistic blood, mild
+  # violence, and mild horror do not raise the age on their own.
   visual_age:
     dewasa:
-      violence: [realistic]
-      blood: [realistic]
+      violence: [gross]
       gore: [present]
-      sexual: [nudity_or_sexual]
-      drugs: [present]
-      horror: [strong]
+      sexual: [explicit]
+      gambling: [simulated]
       discrimination: [present]
     remaja:
-      violence: [cartoon]
-      blood: [unrealistic]
-      weapons: [fantasy, realistic]
-      sexual: [suggestive, partial_nudity]
+      violence: [moderate]
+      blood: [realistic]
+      horror: [strong]
+      sexual: [suggestive]
       tobacco: [present]
       alcohol: [present]
-      gambling: [simulated]
-      horror: [mild]
+      drugs: [present]
+      gambling: [theme]
     no_evidence:
       not_gameplay: [menu, logo, key_art, text]
   guide:

@@ -125,7 +125,7 @@ def test_saving_stores_every_image_and_the_call_then_moves_on(client, db, annota
         html,
         item,
         call="dewasa",
-        tags={first: {"blood": "realistic", "violence": "realistic"}, second: {"gore": "present"}},
+        tags={first: {"blood": "realistic", "violence": "moderate"}, second: {"gore": "present"}},
         uncertain="true",
         notes="  dark menu  ",
     )
@@ -263,7 +263,7 @@ def test_export_adds_annotation_files_with_the_rule_and_the_drift_marker(
     info = create_export(db, annotation_settings, include_images=False)
 
     games = {int(row["appid"]): row for row in _read_csv(info.path / "annotations_games.csv")}
-    assert games[before]["direct_call"] == "remaja" and games[before]["visual_age"] == "dewasa"
+    assert games[before]["direct_call"] == "remaja" and games[before]["visual_age"] == "remaja"
     assert games[before]["after_results_seen"] == "0" and games[before]["edited_at"] == ""
     assert games[after]["visual_age"] == "anak" and games[after]["after_results_seen"] == "1"
     assert games[before]["active_seconds"] == "12.0"
@@ -272,7 +272,7 @@ def test_export_adds_annotation_files_with_the_rule_and_the_drift_marker(
     aspects = list(annotation_settings.annotation.aspects)
     assert list(images[0])[4 : 4 + len(aspects)] == aspects
     by_id = {row["image_id"]: row for row in images}
-    assert by_id[tagged]["blood"] == "realistic" and by_id[tagged]["visual_age"] == "dewasa"
+    assert by_id[tagged]["blood"] == "realistic" and by_id[tagged]["visual_age"] == "remaja"
     assert by_id[menu]["visual_age"] == ""  # a menu screen with nothing else carries no evidence
     exported = {row["image_id"] for row in _read_csv(info.path / "images.csv")}
     assert set(by_id) <= exported
@@ -332,8 +332,12 @@ def test_relabel_round_is_due_after_a_week_blind_and_prefers_the_before_group(
 
 def test_visual_age_rule_and_statistics(annotation_settings):
     rule = annotation_settings.annotation.visual_age
-    assert visual_age({"violence": "cartoon", "gore": "present"}, rule) == "dewasa"
-    assert visual_age({"weapons": "fantasy"}, rule) == "remaja"
+    assert visual_age({"violence": "mild", "gore": "present"}, rule) == "dewasa"
+    mild = {"violence": "mild", "weapons": "realistic", "horror": "mild"}
+    assert visual_age(mild, rule) == "anak"
+    assert visual_age({"violence": "moderate", "blood": "realistic"}, rule) == "remaja"
+    assert visual_age({"gambling": "theme"}, rule) == "remaja"
+    assert visual_age({"gambling": "simulated"}, rule) == "dewasa"
     assert visual_age({"not_gameplay": "logo"}, rule) is None
     assert visual_age({"not_gameplay": "logo", "alcohol": "present"}, rule) == "remaja"
     assert visual_age({"human_realism": "realistic"}, rule) == "anak"

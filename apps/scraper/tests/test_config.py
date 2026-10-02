@@ -17,7 +17,7 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
     assert settings.content_flags.explicit_ids == [3, 4]
     assert settings.ui.tz.key == "Asia/Jakarta"
     assert settings.annotation.aspects["blood"].default == "none"
-    assert list(settings.annotation.aspects["sexual"].levels)[-1] == "nudity_or_sexual"
+    assert list(settings.annotation.aspects["sexual"].levels)[-1] == "explicit"
 
 
 @pytest.mark.parametrize(
