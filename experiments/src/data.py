@@ -1,4 +1,4 @@
-"""Working image table, target rule, game-level split and CV folds."""
+"""Working image table (dataset_v2 target), the reused Experiment 1 game split and CV folds."""
 import hashlib
 import subprocess
 
@@ -6,38 +6,38 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
-from common import ASPECTS, CLASSES, DATASET, RESULTS, SEED, SPLITS
+from common import ASPECTS, CLASSES, DATASET, DATASET_V2, RESULTS, SEED, SPLITS
 
 EXPECTED = {
     "games": 3056, "images": 15243, "annotations": 15243,
-    "anak": 3683, "remaja": 2806, "dewasa": 252, "targeted": 6741,
-    "targeted_games": 2185, "targeted_groups": 1149,
-    "excluded_anak_from_older": 6826, "excluded_empty": 1676,
+    "anak": 3332, "remaja": 2529, "dewasa": 366, "targeted": 6227,
+    "targeted_games": 2067, "targeted_groups": 1086,
+    "excluded_anak_from_older": 7177, "excluded_not_gameplay": 163, "excluded_empty": 1676,
 }
 
 
 def load_tables():
-    games = pd.read_csv(DATASET / "games.csv")
-    images = pd.read_csv(DATASET / "images.csv")
-    ann_i = pd.read_csv(DATASET / "annotations_images.csv")
-    ann_g = pd.read_csv(DATASET / "annotations_games.csv")
-    return games, images, ann_i, ann_g
+    games = pd.read_csv(DATASET_V2 / "games_v2.csv")
+    images = pd.read_csv(DATASET_V2 / "images_v2.csv")
+    return games, images
 
 
 def build_table():
-    """images.csv joined to round 1 annotations, game label and cv_group, with the target."""
-    games, images, ann_i, ann_g = load_tables()
-    ann1 = ann_i[ann_i["round"] == 1]
-    t = images[["image_id", "appid", "order_idx", "file"]].merge(
-        ann1[["image_id", "visual_age"] + ASPECTS], on="image_id", how="left")
-    t = t.merge(games[["appid", "label", "cv_group"]], on="appid", how="left")
+    """images_v2.csv with the v2 target. `label` is label_v2 and `visual_age` is visual_age_v2; the export
+    columns are kept as label_v1 and visual_age_v1."""
+    games, images = load_tables()
+    t = images[["image_id", "appid", "order_idx", "file", "visual_age", "visual_age_v2", "is_gameplay",
+                "in_target_v2"] + ASPECTS].rename(columns={"visual_age": "visual_age_v1", "visual_age_v2": "visual_age"})
+    t = t.merge(games[["appid", "label_v2", "label", "cv_group"]].rename(columns={"label": "label_v1", "label_v2": "label"}),
+                on="appid", how="left")
     t["status"] = "targeted"
-    empty = t["visual_age"].isna()
-    older_anak = (t["visual_age"] == "anak") & (t["label"] != "anak")
-    t.loc[empty, "status"] = "excluded_empty"
-    t.loc[older_anak, "status"] = "excluded_anak_from_older"
+    t.loc[(t["visual_age"] == "anak") & (t["label"] != "anak"), "status"] = "excluded_anak_from_older"
+    t.loc[t["visual_age"].notna() & (t["is_gameplay"] == 0), "status"] = "excluded_not_gameplay"
+    t.loc[t["visual_age"].isna(), "status"] = "excluded_empty"
+    assert ((t["status"] == "targeted") == (t["in_target_v2"] == 1)).all()
     t["target"] = np.where(t["status"] == "targeted", t["visual_age"], None)
-    return t, games, ann_g, {"images": len(images), "annotations": len(ann1)}
+    games = games.rename(columns={"label": "label_v1", "label_v2": "label"})
+    return t.drop(columns=["in_target_v2", "is_gameplay"]), games, None, {"images": len(images), "annotations": len(images)}
 
 
 def count_table(t, games, n):
@@ -50,6 +50,7 @@ def count_table(t, games, n):
         "targeted": len(tg), "targeted_games": tg["appid"].nunique(),
         "targeted_groups": tg["cv_group"].nunique(),
         "excluded_anak_from_older": int((t["status"] == "excluded_anak_from_older").sum()),
+        "excluded_not_gameplay": int((t["status"] == "excluded_not_gameplay").sum()),
         "excluded_empty": int((t["status"] == "excluded_empty").sum()),
     }
     bad = {k: (counts[k], EXPECTED[k]) for k in EXPECTED if counts[k] != EXPECTED[k]}
@@ -102,13 +103,20 @@ def make_cv_folds(train_t, train_games):
     return tg[["image_id", "appid", "cv_group", "target", "fold"]], group_fold
 
 
+def exp1_split(games):
+    """The Experiment 1 test games, reused unchanged; checked against exp1_split in games_v2.csv."""
+    test_ids = set(pd.read_csv(SPLITS / "test_appids.csv")["appid"])
+    assert test_ids == set(games.loc[games["exp1_split"] == "test", "appid"])
+    return test_ids
+
+
 def sha256(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
 def repo_commit():
     try:
-        return subprocess.check_output(["git", "-C", str(DATASET.parent), "log", "-1", "--format=%H", "--", "dataset"],
+        return subprocess.check_output(["git", "-C", str(DATASET.parent), "log", "-1", "--format=%H", "--", "dataset", "dataset_v2"],
                                        text=True).strip()
     except Exception:
         return "unknown"
@@ -117,5 +125,4 @@ def repo_commit():
 if __name__ == "__main__":
     t, games, ann_g, n = build_table()
     print(count_table(t, games, n))
-    test_ids, info, log = choose_split(games, t)
-    print(info, len(test_ids), log[:3])
+    print(len(exp1_split(games)))

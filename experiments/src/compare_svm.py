@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 
-from common import MODELS, RESULTS, SEED, SPLITS
+from common import DATASET_V2, MODELS, RESULTS, SEED, SPLITS
 from evaluate import confusion, game_predictions, metrics, under_rating
 from final import prob_pipeline, proba
 from train import CACHE, N_JOBS, SPEC, build_pipeline, full_grid, load, log_run, training_arrays
@@ -28,7 +28,7 @@ def main():
     X, y, g, fold, grp, is_hog, folds_df = training_arrays()
     folds, image_ids, X_all, idx, cols, grp_all, is_hog_all = load()
     table = pd.read_csv(RESULTS / "image_table.csv")
-    games = pd.read_csv(SPLITS.parent / "dataset" / "games.csv")
+    games = pd.read_csv(DATASET_V2 / "games_v2.csv")
     test_ids = set(pd.read_csv(SPLITS / "test_appids.csv")["appid"])
     rule = json.load(open(RESULTS / "checkpoint_2_choice.json"))["aggregation"]
 
@@ -58,10 +58,9 @@ def main():
     c, _ = confusion(img["target"], img["pred"])
     c.to_csv(RESULTS / "test_image_confusion_counts_svm_rbf.csv")
 
-    ann_g = pd.read_csv(SPLITS.parent / "dataset" / "annotations_games.csv")
-    ann_g = ann_g[ann_g["round"] == 1].set_index("appid")
     gp = game_predictions(te, rule["rule"], None if rule["k"] is None else int(rule["k"]), rule["t"])
-    gdf = pd.DataFrame({"pred": gp}).join(games.set_index("appid")["label"]).join(ann_g[["visual_age"]])
+    gdf = pd.DataFrame({"pred": gp}).join(games.set_index("appid")[["label_v2", "visual_age_v2"]]
+                                          .rename(columns={"label_v2": "label", "visual_age_v2": "visual_age"}))
     out = []
     for ref_name, ref_col in [("model vs visual_age", "visual_age"), ("model vs label", "label")]:
         d = gdf.dropna(subset=[ref_col, "pred"])

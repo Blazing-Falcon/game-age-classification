@@ -3,6 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "dataset"
+DATASET_V2 = ROOT / "dataset_v2"
 SPLITS = ROOT / "splits"
 FEATURES = ROOT / "features"
 RESULTS = ROOT / "results"

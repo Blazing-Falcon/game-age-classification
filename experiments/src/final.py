@@ -19,7 +19,7 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 from sklearn.svm import SVC
 
-from common import ASPECTS, CLASSES, FEATURES, MODELS, REPORTS, RESULTS, SEED, SPLITS
+from common import ASPECTS, CLASSES, DATASET_V2, FEATURES, MODELS, ORDER, REPORTS, RESULTS, SEED, SPLITS
 from evaluate import (confusion, corrected_ttest, game_predictions, metrics, select_aggregation,
                       under_rating, aggregate, rule_name)
 from train import (CACHE, CV_DIR, GROUPS, MODEL_SPECS, SPEC, N_JOBS, build_pipeline, full_grid, load, log_run,
@@ -148,7 +148,7 @@ def main():
     X, y, g, fold, grp, is_hog, folds_df = training_arrays()
     folds, image_ids, X_all, idx, cols, grp_all, is_hog_all = load()
     table = pd.read_csv(RESULTS / "image_table.csv")
-    games = pd.read_csv(SPLITS.parent / "dataset" / "games.csv")
+    games = pd.read_csv(DATASET_V2 / "games_v2.csv")
     test_ids = set(pd.read_csv(SPLITS / "test_appids.csv")["appid"])
     table["split"] = np.where(table["appid"].isin(test_ids), "test", "train")
 
@@ -159,8 +159,9 @@ def main():
     info = json.load(open(CV_DIR / f"main__{name}.json"))
     oof = oof_game_probs(name, info["best_params"], X_all, idx, table, grp, is_hog)
     oof.to_csv(RESULTS / "oof_game_probs.csv", index=False)
-    labels = games.set_index("appid")["label"]
-    agg_df, best = select_aggregation(oof, labels)
+    labels = games.set_index("appid")["label_v2"]
+    labelled = labels.dropna()
+    agg_df, best = select_aggregation(oof[oof["appid"].isin(labelled.index)], labelled)
     agg_df.to_csv(RESULTS / "aggregation_candidates.csv", index=False)
     best_rule = {k: (None if pd.isna(best[k]) else best[k]) for k in ("rule", "k", "t", "name")}
     json.dump({"final_model": name, "why": why, "aggregation": best_rule}, open(RESULTS / "checkpoint_2_choice.json", "w"), indent=1)
@@ -172,8 +173,8 @@ def main():
     show = cv[["model", "accuracy_mean", "accuracy_sd", "macro_precision_mean", "macro_recall_mean",
                "macro_f1_mean", "macro_f1_sd"]]
     ex_show = ex[["experiment", "model", "feature_set", "accuracy_mean", "macro_f1_mean", "macro_f1_sd"]]
-    note_seed = ("The main seed 20261017 gave a class-share gap of 2.35 points in the image-level test set, so seed "
-                 "20261018 was used (see splits/README.md).")
+    note_seed = ("Data: dataset_v2 (label_v2, visual_age_v2, in_target_v2). The Experiment 1 test games are reused "
+                 "unchanged (see splits/README.md); this is the third time that test set is opened.")
     (REPORTS / "checkpoint_2.md").write_text(f"""# Checkpoint 2
 
 Written before any test result was computed. {note_seed}
@@ -189,8 +190,8 @@ Written before any test result was computed. {note_seed}
 ## Choice
 
 - Final model: **{name}**. Rule: {why}
-- Aggregation rule for game level, chosen on out-of-fold training games by game-level macro-F1 against the PEGI/ESRB label:
-  **{best['name']}** (macro-F1 {best['macro_f1']:.4f}, accuracy {best['accuracy']:.4f}). All candidates: results/aggregation_candidates.csv.
+- Aggregation rule for game level, chosen on out-of-fold training games by game-level macro-F1 against label_v2:
+  **{best['name']}** ({len(labelled.index.intersection(oof['appid']))} training games with a label_v2; macro-F1 {best['macro_f1']:.4f}, accuracy {best['accuracy']:.4f}). All candidates: results/aggregation_candidates.csv.
 - Configurations tried: {n_cfg_main} hyperparameter configurations in the main table (x 3 inner folds x 5 outer folds),
   {n_cfg_all} across all experiments including additional ones, plus one grid search on all training images for the final fit.
 """)
@@ -231,31 +232,40 @@ Written before any test result was computed. {note_seed}
     c, n = confusion(img["target"], img["pred"])
     c.to_csv(RESULTS / "test_image_confusion_counts.csv"); n.to_csv(RESULTS / "test_image_confusion_norm.csv")
 
-    # game level
-    ann_g = pd.read_csv(SPLITS.parent / "dataset" / "annotations_games.csv")
-    ann_g = ann_g[ann_g["round"] == 1].set_index("appid")
+    # game level, against label_v2; label_visible strata from games_v2.csv (against the export label) and recomputed against label_v2
     rule = best_rule
     gp = game_predictions(te, rule["rule"], None if rule["k"] is None else int(rule["k"]), rule["t"])
-    gdf = pd.DataFrame({"pred": gp}).join(labels.rename("label")).join(ann_g[["visual_age", "direct_call"]])
+    gv = games.set_index("appid")
+    gdf = pd.DataFrame({"pred": gp}).join(labels.rename("label")).join(
+        gv[["visual_age_v2", "direct_call", "label_visible"]]).rename(columns={"visual_age_v2": "visual_age"})
+    gdf["label_visible_v2"] = (gdf["visual_age"].fillna("anak").map(ORDER) >= gdf["label"].map(ORDER)).astype(int)
+    gdf.loc[gdf["label"].isna(), "label_visible_v2"] = np.nan
     gdf.to_csv(RESULTS / "test_game_predictions.csv")
     out = []
-    for ref_name, ref_col, pred_col in [("model vs visual_age", "visual_age", "pred"),
-                                        ("model vs label", "label", "pred"),
-                                        ("annotator direct_call vs label", "label", "direct_call"),
-                                        ("annotator visual_age vs label", "label", "visual_age")]:
+    for ref_name, ref_col, pred_col, sub in [("model vs visual_age", "visual_age", "pred", None),
+                                             ("model vs label", "label", "pred", None),
+                                             ("model vs label, label_visible_v2 1", "label", "pred", ("label_visible_v2", 1)),
+                                             ("model vs label, label_visible_v2 0", "label", "pred", ("label_visible_v2", 0)),
+                                             ("model vs label, label_visible 1", "label", "pred", ("label_visible", 1)),
+                                             ("model vs label, label_visible 0", "label", "pred", ("label_visible", 0)),
+                                             ("annotator direct_call vs label", "label", "direct_call", None),
+                                             ("annotator visual_age vs label", "label", "visual_age", None)]:
         d = gdf.dropna(subset=[ref_col, pred_col])
+        if sub:
+            d = d[d[sub[0]] == sub[1]]
         mm = metrics(d[ref_col], d[pred_col])
         mm.update(under_rating(d[ref_col], d[pred_col]))
         mm["comparison"] = ref_name
         out.append(mm)
         c, n = confusion(d[ref_col], d[pred_col])
-        tag = ref_name.replace(" ", "_")
+        tag = ref_name.replace(", ", "_").replace(" ", "_")
         c.to_csv(RESULTS / f"test_game_confusion_counts_{tag}.csv"); n.to_csv(RESULTS / f"test_game_confusion_norm_{tag}.csv")
     pd.DataFrame(out).to_csv(RESULTS / "test_game_metrics.csv", index=False)
 
     # style diagnostic on excluded anak images (all games, split by source label)
     ex_img = table[table["status"] == "excluded_anak_from_older"].copy()
     ex_img["pred"] = final.predict(X_all[idx.loc[ex_img["image_id"]].to_numpy()])
+    ex_img["label"] = ex_img["label"].fillna("tanpa_label")
     sd = pd.crosstab(ex_img["label"], ex_img["pred"]).reindex(columns=CLASSES, fill_value=0)
     sd_share = sd.div(sd.sum(axis=1), axis=0)
     sd_share["n"] = sd.sum(axis=1)
