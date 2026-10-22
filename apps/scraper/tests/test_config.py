@@ -13,7 +13,7 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
     assert settings.paths.images_dir == tmp_path / "data" / "images"
     assert settings.rate_limits.appdetails_interval_s == 1.6
     assert settings.screenshots.cap_default == 5
-    assert settings.labels.esrb["e10+"] == "remaja"
+    assert settings.labels.esrb["e10+"] is None  # a known rating without an age group
     assert settings.content_flags.explicit_ids == [3, 4]
     assert settings.ui.tz.key == "Asia/Jakarta"
     assert settings.annotation.aspects["blood"].default == "none"
@@ -28,6 +28,7 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
         ({"screenshots": {"cap_default": 9, "cap_max": 8}}, "cap_default must not exceed cap_max"),
         ({"screenshots": {"download_scope_default": "everything"}}, "download_scope_default"),
         ({"labels": {"pegi": {"3": "kids"}}}, "labels.pegi.3"),
+        ({"labels": {"esrb": {"e10": "none"}}}, "labels.esrb.e10"),
         ({"ui": {"timezone": "Mars/Olympus"}}, "unknown time zone"),
         ({"rate_limits": {"interval_ceiling_s": 1.0}}, "interval_ceiling_s"),
         ({"surprise": {"key": 1}}, "surprise"),

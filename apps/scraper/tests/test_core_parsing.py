@@ -29,7 +29,7 @@ TABLE = [
     ("730_no_rating", "game", "no_rating", None, None, False),
     ("1599340_steam_cd_1_rated", "game", "labeled", "dewasa", "PEGI", False),
     ("1245620_conflict_pegi_esrb", "game", "labeled", "remaja", "PEGI", True),
-    ("291550_esrb_e10", "game", "labeled", "anak", "PEGI", True),
+    ("291550_esrb_e10", "game", "labeled", "anak", "PEGI", False),
     ("252490_pegi_invalid", "game", "invalid_rating", None, None, False),
     ("252950_agree_anak", "game", "labeled", "anak", "PEGI", False),
     ("240_esrb_only", "game", "labeled", "dewasa", "ESRB", False),
@@ -101,10 +101,11 @@ def test_elden_ring_conflict_and_string_required_age(settings):
     assert details.genres == ["Action", "RPG"]
 
 
-def test_brawlhalla_pegi_7_against_esrb_e10(settings):
+def test_brawlhalla_pegi_7_with_esrb_e10_keeps_pegi_without_conflict(settings):
     details = load("291550_esrb_e10")
     result = map_label(details.boards["pegi"], details.boards["esrb"], settings.labels)
-    assert (result.pegi_label, result.esrb_label) == ("anak", "remaja")
+    assert (result.pegi_label, result.esrb_label) == ("anak", None)
+    assert (result.label, result.label_source, result.label_conflict) == ("anak", "PEGI", False)
 
 
 def test_rust_boards_without_rating_key_are_invalid_and_blurred(settings):

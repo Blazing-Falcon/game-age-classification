@@ -82,6 +82,8 @@ def label_reasoning(game: Game, labels: LabelsConfig) -> str:
         parts.append("conflict, PEGI used")
     elif game.label_source:
         parts.append(f"{game.label_source} used")
+    elif game.label_status == "unmapped_rating":
+        parts.append("no rating with an age group")
     elif game.label_status == "invalid_rating":
         parts.append("no usable rating")
     elif game.fetch_status == "ok":

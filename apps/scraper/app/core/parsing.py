@@ -130,16 +130,20 @@ def parse_appdetails(requested_appid: int, payload: Any) -> AppDetails:
         release_date=parse_release_date(release_text),
         required_age=parse_required_age(data.get("required_age")),
         ratings_raw=ratings,
-        # A board that is present but empty carries no information (PoC rule).
-        boards={
-            name: parse_board(name, raw)
-            for name, raw in ratings.items()
-            if isinstance(raw, dict) and raw
-        },
+        boards=parse_boards(ratings),
         content_ids=[i for i in map(_to_int, content.get("ids") or []) if i is not None],
         content_notes=_clean_text(content.get("notes")),
         screenshots=_parse_screenshots(data.get("screenshots")),
     )
+
+
+def parse_boards(ratings: dict[str, Any]) -> dict[str, RatingBoard]:
+    # A board that is present but empty carries no information (PoC rule).
+    return {
+        name: parse_board(name, raw)
+        for name, raw in ratings.items()
+        if isinstance(raw, dict) and raw
+    }
 
 
 def parse_board(name: str, raw: dict[str, Any]) -> RatingBoard:

@@ -30,8 +30,14 @@ def poc_board(name: str, raw: dict | None) -> RatingBoard | None:
     )
 
 
+# The SPEC mapping the PoC used; config.yaml has since moved ESRB E10+ and M.
+SPEC_ESRB = {"ec": "anak", "e": "anak", "e10": "remaja", "e10+": "remaja", "t": "remaja",
+             "m": "dewasa", "ao": "dewasa"}  # fmt: skip
+
+
 @requires_reference
-def test_poc_reproduction_matches_every_count(settings):
+def test_poc_reproduction_matches_every_count(make_settings):
+    settings = make_settings({"labels": {"esrb": SPEC_ESRB}})
     counts = Counter()
     labels = Counter()
     sources = Counter()
@@ -92,6 +98,7 @@ def state(**overrides) -> GameState:
         (state(type="dlc", is_explicit=True), 5, None, "not_game"),
         (state(label_status="no_rating", is_explicit=True), 5, None, "no_rating"),
         (state(label_status="invalid_rating"), 5, None, "invalid_rating"),
+        (state(label_status="unmapped_rating", is_explicit=True), 5, None, "unmapped_rating"),
         (state(is_explicit=True), 5, None, "explicit_content"),
         (state(), 2, 10, "too_few_screenshots"),
         (state(), 3, 10, "duplicate_edition"),
@@ -115,3 +122,41 @@ def test_download_scope_all_adds_unrated_games_but_never_explicit_ones():
     assert not should_download(labeled_explicit, "all")
     assert not should_download(state(type="dlc"), "all")
     assert not should_download(state(fetch_status="unavailable"), "all")
+
+
+def board(name: str, rating: str) -> RatingBoard:
+    return RatingBoard(board=name, rating=rating, descriptors=[], generated=False)
+
+
+@pytest.mark.parametrize(
+    ("pegi", "esrb", "status", "label", "source", "conflict"),
+    [
+        (None, "M", "labeled", "dewasa", "ESRB", False),
+        (None, "E10+", "unmapped_rating", None, None, False),
+        (None, "e10", "unmapped_rating", None, None, False),
+        ("4", "E10+", "unmapped_rating", None, None, False),  # PEGI off the scale
+        ("7", "E10+", "labeled", "anak", "PEGI", False),
+        ("12", "E10+", "labeled", "remaja", "PEGI", False),
+        ("16", "M", "labeled", "remaja", "PEGI", True),
+        ("4", None, "invalid_rating", None, None, False),
+    ],
+)
+def test_esrb_mapping_option_e(settings, pegi, esrb, status, label, source, conflict):
+    result = map_label(
+        board("pegi", pegi) if pegi else None,
+        board("esrb", esrb) if esrb else None,
+        settings.labels,
+    )
+    assert (result.label_status, result.label, result.label_source, result.label_conflict) == (
+        status,
+        label,
+        source,
+        conflict,
+    )
+
+
+def test_unmapped_rating_is_still_downloaded_with_scope_all():
+    unmapped = state(label_status="unmapped_rating")
+    assert not eligible_for_download(unmapped)
+    assert should_download(unmapped, "all")
+    assert not should_download(unmapped, "rated_only")

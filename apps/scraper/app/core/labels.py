@@ -13,7 +13,9 @@ ESRB_PENDING = "rp"
 
 # Checked in this order; the first failing rule is the game's exclusion reason.
 FETCH_REASONS = ("unavailable", "fetch_failed", "not_fetched", "alias")
-RULE_REASONS = ("not_game", "no_rating", "invalid_rating", "explicit_content")
+RULE_REASONS = ("not_game", "no_rating", "invalid_rating", "unmapped_rating", "explicit_content")
+# Rated games without a label; download scope `all` still downloads them.
+UNLABELED_REASONS = ("no_rating", "invalid_rating", "unmapped_rating")
 IMAGE_REASONS = ("too_few_screenshots", "duplicate_edition")
 EXCLUSION_REASONS = FETCH_REASONS + RULE_REASONS + IMAGE_REASONS
 
@@ -23,7 +25,7 @@ class LabelResult:
     label: str | None
     label_source: str | None  # PEGI | ESRB
     label_conflict: bool
-    label_status: str  # labeled | invalid_rating | no_rating
+    label_status: str  # labeled | unmapped_rating | invalid_rating | no_rating
     esrb_pending: bool
     pegi_label: str | None
     esrb_label: str | None
@@ -34,14 +36,16 @@ def map_label(
 ) -> LabelResult:
     pegi_rating = _normalized_rating(pegi_board)
     esrb_rating = _normalized_rating(esrb_board)
+    if esrb_rating == ESRB_PENDING:
+        esrb_rating = None
     pegi_label = labels.pegi.get(pegi_rating) if pegi_rating else None
-    esrb_label = (
-        labels.esrb.get(esrb_rating) if esrb_rating and esrb_rating != ESRB_PENDING else None
-    )
+    esrb_label = labels.esrb.get(esrb_rating) if esrb_rating else None
 
     label = pegi_label or esrb_label
     if label:
         status = "labeled"
+    elif pegi_rating in labels.pegi or esrb_rating in labels.esrb:
+        status = "unmapped_rating"  # a known rating that the config maps to no age group
     elif pegi_board is not None or esrb_board is not None:
         status = "invalid_rating"
     else:
@@ -51,7 +55,7 @@ def map_label(
         label_source="PEGI" if pegi_label else "ESRB" if esrb_label else None,
         label_conflict=bool(pegi_label and esrb_label and pegi_label != esrb_label),
         label_status=status,
-        esrb_pending=esrb_rating == ESRB_PENDING,
+        esrb_pending=_normalized_rating(esrb_board) == ESRB_PENDING,
         pegi_label=pegi_label,
         esrb_label=esrb_label,
     )
@@ -92,8 +96,8 @@ def pre_image_exclusion(state: GameState) -> str | None:
         return "alias"
     if state.type != "game":
         return "not_game"
-    if state.label_status == "invalid_rating":
-        return "invalid_rating"
+    if state.label_status in ("invalid_rating", "unmapped_rating"):
+        return state.label_status
     if state.label_status != "labeled":
         return "no_rating"
     if state.is_explicit:
@@ -124,7 +128,5 @@ def should_download(state: GameState, scope: DownloadScope) -> bool:
     if eligible_for_download(state):
         return True
     return (
-        scope == "all"
-        and pre_image_exclusion(state) in ("no_rating", "invalid_rating")
-        and not state.is_explicit
+        scope == "all" and pre_image_exclusion(state) in UNLABELED_REASONS and not state.is_explicit
     )

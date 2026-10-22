@@ -1,8 +1,8 @@
 """Finalize: recompute derived columns across the whole database.
 
-Duplicate editions can span jobs, so every finalize looks at all games: screenshot QA against the
-current thresholds, within-game duplicates, edition groups, CV groups, exclusion reasons, and
-`in_dataset`.
+Duplicate editions can span jobs, so every finalize looks at all games: labels from the stored
+ratings under the current mapping, screenshot QA against the current thresholds, within-game
+duplicates, edition groups, CV groups, exclusion reasons, and `in_dataset`.
 """
 
 from __future__ import annotations
@@ -20,8 +20,10 @@ from app.core.labels import (
     GameState,
     eligible_for_download,
     exclusion_reason,
+    map_label,
     pre_image_exclusion,
 )
+from app.core.parsing import parse_boards
 from app.db import Database
 from app.models import Game, Screenshot
 
@@ -75,6 +77,22 @@ def recheck_game(session: Session, appid: int, settings: Settings) -> None:
         game.n_screenshots_valid = n_ok
 
 
+def relabel(game: Game, settings: Settings) -> bool:
+    """Map a fetched game's stored ratings with the current config; return whether it changed.
+    Aliases keep no label."""
+    if game.fetch_status != "ok" or is_alias(game):
+        return False
+    boards = parse_boards(game.ratings_raw or {})
+    result = map_label(boards.get("pegi"), boards.get("esrb"), settings.labels)
+    changed = False
+    for name in ("label", "label_source", "label_conflict", "label_status", "esrb_pending"):
+        value = getattr(result, name)
+        if getattr(game, name) != value:
+            setattr(game, name, value)
+            changed = True
+    return changed
+
+
 def finalize_database(db: Database, settings: Settings) -> dict[str, Any]:
     min_valid = settings.screenshots.min_valid_for_dataset
     stopwords = settings.groups.developer_stopwords
@@ -86,6 +104,7 @@ def finalize_database(db: Database, settings: Settings) -> dict[str, Any]:
         ):
             by_game[shot.appid].append(shot)
         n_ok = {appid: recheck_screenshots(shots, settings) for appid, shots in by_game.items()}
+        relabeled = sum(relabel(game, settings) for game in games)
 
         states = {game.appid: game_state(game) for game in games}
         for game in games:
@@ -132,6 +151,7 @@ def finalize_database(db: Database, settings: Settings) -> dict[str, Any]:
         return {
             "games_total": len(games),
             "in_dataset": len(in_dataset),
+            "labels_changed": relabeled,
             "labels": dict(labels),
             "exclusions": dict(reasons),
             "edition_pairs": len(pairs),

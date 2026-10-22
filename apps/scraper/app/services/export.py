@@ -110,7 +110,8 @@ COLUMN_DICTIONARY: dict[str, dict[str, str]] = {
         "appid": "Every app ID ever scraped",
         "type": "Steam type (game, dlc, demo, ...)",
         "fetch_status": "pending, ok, unavailable, or failed",
-        "label_status": "labeled, invalid_rating, or no_rating",
+        "label_status": "labeled, unmapped_rating (a rating the mapping gives no age group), "
+        "invalid_rating, or no_rating",
         "is_explicit": "1 when content IDs include an explicit category (never downloaded)",
         "eligible_for_download": "1 when the game passes the rules before image checks",
         "in_dataset": "1 when the game is in games.csv",
@@ -458,17 +459,21 @@ def _readme(manifest: dict[str, Any], settings: Settings) -> str:
         lines.append(
             f"| {step['step']} | {step['remaining']:,} | {step['removed'] or ''} | {reasons} |"
         )
-    pegi = ", ".join(f"{k} → {v}" for k, v in settings.labels.pegi.items())
-    esrb = ", ".join(f"{k} → {v}" for k, v in settings.labels.esrb.items())
+    pegi = ", ".join(f"{k} → {v or 'no group'}" for k, v in settings.labels.pegi.items())
+    esrb = ", ".join(f"{k} → {v or 'no group'}" for k, v in settings.labels.esrb.items())
     lines += [
         "",
         "## Rules",
         "",
         f"- Labels: PEGI first ({pegi}); ESRB fallback ({esrb}). ESRB `rp` (rating pending) and",
-        "  boards without a valid rating are not labels. When both exist and differ, the label",
-        "  follows PEGI and `label_conflict` is 1.",
+        "  boards without a valid rating are not labels. A rating mapped to no group gives no",
+        "  label; when it is the game's only usable rating, the game is excluded as",
+        "  unmapped_rating. When both ratings have a group and they differ, the label follows",
+        "  PEGI and `label_conflict` is 1. Labels are recomputed from the stored ratings at every",
+        "  finalize, so they always follow the mapping in `manifest.json` (settings.labels).",
         "- A game is excluded by the first failing rule, in order: unavailable, fetch_failed,",
-        "  not_fetched, alias, not_game, no_rating, invalid_rating, explicit_content (Steam",
+        "  not_fetched, alias, not_game, no_rating, invalid_rating, unmapped_rating,",
+        "  explicit_content (Steam",
         f"  content IDs {settings.content_flags.explicit_ids}), too_few_screenshots (fewer than",
         f"  {settings.screenshots.min_valid_for_dataset} valid screenshots), duplicate_edition.",
         f"- Image QA: grayscale standard deviation below {qa.blank_gray_std_below} is blank;",

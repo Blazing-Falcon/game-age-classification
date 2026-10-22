@@ -36,7 +36,9 @@ image_qa:
 
 labels:
   pegi: {"3": anak, "7": anak, "12": remaja, "16": remaja, "18": dewasa}
-  esrb: {"ec": anak, "e": anak, "e10": remaja, "e10+": remaja, "t": remaja, "m": dewasa, "ao": dewasa}
+  # ESRB is used only without a usable PEGI rating. M (17+) is PEGI 18 in 62% of games with both
+  # ratings; E10+ splits between PEGI anak and remaja, so it gives no label (null).
+  esrb: {"ec": anak, "e": anak, "e10": null, "e10+": null, "t": remaja, "m": dewasa, "ao": dewasa}
 
 groups:
   # Words removed from the first developer's name before grouping (PoC rule).

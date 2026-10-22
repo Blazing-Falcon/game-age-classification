@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import Game, Job, JobEvent, JobItem, Screenshot, SettingKV
+from app.scraper.finalize import finalize_database
 from app.scraper.jobs import (
     SECONDS_PER_DETAIL_KEY,
     InvalidAction,
@@ -18,6 +19,7 @@ from app.scraper.jobs import (
     request_action,
     validate_params,
 )
+from app.services import stats
 from app.worker import Worker
 from tests.conftest import APPDETAILS_DIR, requires_reference
 from tests.fake_steam import FakeClock, FakeSteam
@@ -154,6 +156,7 @@ def test_steamspy_job_on_fixtures_labels_downloads_and_finalizes(settings, db, w
     assert games[2138330].exclusion_reason == "not_game"
     assert games[1599340].is_blurred and not games[1599340].is_explicit
     assert games[1245620].label_conflict and games[1245620].label == "remaja"
+    assert games[291550].label == "anak" and not games[291550].label_conflict  # PEGI 7, ESRB E10+
     assert games[214950].esrb_pending
     assert games[1091500].igrs_steam_rating == "BANNED"
     assert games[1245620].dev_group == "fromsoftware"
@@ -198,7 +201,7 @@ def test_steamspy_job_on_fixtures_labels_downloads_and_finalizes(settings, db, w
         "dewasa": 3,
         "source_pegi": 6,
         "source_esrb": 2,
-        "conflicts": 2,
+        "conflicts": 1,
     }
     assert progress["screenshots"] == {
         "total": 40,
@@ -455,6 +458,49 @@ def test_download_scope_all_adds_unrated_games_but_never_explicit_ones(settings,
     assert not games[10].eligible_for_download
     assert games[30].exclusion_reason == "explicit_content"
     assert not any("/20/" in url or "/30/" in url for url in steam.image_calls)
+
+
+def test_esrb_mapping_is_applied_at_scrape_and_recomputed_by_finalize(
+    settings, make_settings, db, worker, steam
+):
+    steam.add_game(10, esrb="m")
+    steam.add_game(20, esrb="e10")
+    steam.add_game(30, pegi="7", esrb="e10")
+    steam.add_game(40, pegi="4", esrb="e10")  # PEGI off the scale: ESRB is the only rating
+    queue_job(db, settings, source="appids", preset="appids", appids=[10, 20, 30, 40])
+    run_all(worker)
+
+    games = games_by_id(db)
+    assert (games[10].label, games[10].label_source, games[10].in_dataset) == (
+        "dewasa",
+        "ESRB",
+        True,
+    )
+    for appid in (20, 40):
+        assert games[appid].label is None
+        assert games[appid].label_status == "unmapped_rating"
+        assert games[appid].exclusion_reason == "unmapped_rating"
+    assert (games[30].label, games[30].label_conflict, games[30].in_dataset) == (
+        "anak",
+        False,
+        True,
+    )
+    with db.read() as session:
+        steps = {step.step: step for step in stats.funnel(session)}
+    assert steps["age group"].reasons == {"unmapped_rating": 2}
+    assert steps["age group"].remaining == steps["labeled"].remaining - 2
+
+    # A changed mapping reaches stored games at the next finalize, without fetching again.
+    calls = sum(steam.calls.values())
+    changed = make_settings({"labels": {"esrb": {"e10": "anak", "m": "remaja"}}})
+    result = finalize_database(db, changed)
+    games = games_by_id(db)
+    assert result["labels_changed"] == 3
+    assert (games[10].label, games[20].label, games[40].label) == ("remaja", "anak", "anak")
+    # Games 20 and 40 had no label at scrape time, so they have no screenshots, and finalize
+    # downloads nothing.
+    assert games[20].exclusion_reason == games[40].exclusion_reason == "too_few_screenshots"
+    assert sum(steam.calls.values()) == calls
 
 
 def test_duplicate_editions_keep_one_representative_and_merge_cv_groups(

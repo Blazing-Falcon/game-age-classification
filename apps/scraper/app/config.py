@@ -93,12 +93,13 @@ class ImageQAConfig(_Section):
 
 
 class LabelsConfig(_Section):
-    pegi: dict[str, AgeGroup]
-    esrb: dict[str, AgeGroup]
+    # A rating mapped to null is a known rating without an age group: the game gets no label.
+    pegi: dict[str, AgeGroup | None]
+    esrb: dict[str, AgeGroup | None]
 
     @field_validator("pegi", "esrb")
     @classmethod
-    def _normalize_keys(cls, mapping: dict[str, AgeGroup]) -> dict[str, AgeGroup]:
+    def _normalize_keys(cls, mapping: dict[str, AgeGroup | None]) -> dict[str, AgeGroup | None]:
         return {str(key).strip().lower(): group for key, group in mapping.items()}
 
 

@@ -17,6 +17,7 @@ FUNNEL_STEPS: list[tuple[str, tuple[str, ...]]] = [
     ("fetched", ("unavailable", "fetch_failed", "not_fetched", "alias")),
     ("games", ("not_game",)),
     ("labeled", ("no_rating", "invalid_rating")),
+    ("age group", ("unmapped_rating",)),
     ("eligible", ("explicit_content",)),
     ("in dataset", ("too_few_screenshots", "duplicate_edition", AWAITING_FINALIZE)),
 ]
