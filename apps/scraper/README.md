@@ -107,7 +107,9 @@ that password). `/health` stays open for the Docker healthcheck.
   (`annotation.queue_seed`), so wherever you stop, the games done so far are a random sample. The
   first `annotation.pilot_games` (20) games are a pilot, after which the app shows your pace.
   Skip moves a game to the end. About 10% of annotated games come back for a blind re-label at
-  least 7 days later.
+  least 7 days later; `annotation.relabel_queue` (a CSV with an `appid` column) replaces that
+  sample with a fixed list in file order. Every saved annotation stores
+  `annotation.codebook_version`, so tags made under different guide texts can be told apart.
 - **Annotations** (`/annotations`): progress, pace, the re-label round, and every annotated game
   with its tags, filters, and Edit. Official labels and agreement stay hidden until you press
   Show results; the first time is recorded, and exports mark annotations saved after it

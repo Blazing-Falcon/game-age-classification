@@ -37,9 +37,13 @@ def _matches(tags: Tags, conditions: Mapping[str, Sequence[str]]) -> bool:
     return any(tags.get(aspect) in levels for aspect, levels in conditions.items())
 
 
+def _matches_all(tags: Tags, conditions: Mapping[str, Sequence[str]]) -> bool:
+    return all(tags.get(aspect) in levels for aspect, levels in conditions.items())
+
+
 def visual_age(tags: Tags, rule: VisualAgeRule) -> str | None:
     """The age group an image's tags point to, or None when the image carries no evidence."""
-    if _matches(tags, rule.dewasa):
+    if _matches(tags, rule.dewasa) or any(_matches_all(tags, g) for g in rule.dewasa_all_of):
         return "dewasa"
     if _matches(tags, rule.remaja):
         return "remaja"

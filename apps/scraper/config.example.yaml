@@ -73,10 +73,12 @@ ui:
   gallery_seed: 925688              # order the gallery opens with; Shuffle picks another
 
 annotation:
+  codebook_version: 2               # raise when guide texts change; stored with every annotation
   queue_seed: 20260930              # fixed random order of the annotation queue
   pilot_games: 20                   # after this many games the app stops for a pilot review
   relabel_fraction: 0.10            # share of annotated games offered again in round 2
   relabel_after_days: 7             # earliest re-label, counted from the game's last change
+  relabel_queue: null               # CSV with an appid column: round 2 serves these games instead
   # Aspects in form order. The first level of each is the default: nothing visible. IDs become
   # CSV columns and values. Keys are single letters (j, k, l, u, i belong to the game controls).
   # label: English button text; name, about, guide: the Indonesian guide.
@@ -90,7 +92,7 @@ annotation:
         none: {label: None, guide: "Tidak ada kekerasan yang terlihat."}
         mild: {label: Mild, guide: "Kekerasan ringan: tersirat, tanpa detail, atau lucu, tanpa luka yang terlihat. Contoh: musuh yang lenyap dalam kepulan asap setelah diinjak, pukulan slapstick, kapal luar angkasa saling tembak, pertempuran di peta strategi."}
         moderate: {label: Moderate, guide: "Serangan dengan dampak yang terlihat: kekerasan yang lebih grafis terhadap makhluk fantasi, kekerasan tidak realistis terhadap karakter mirip manusia, atau kekerasan yang tampak seperti di dunia nyata. Contoh: pedang yang melukai monster, tembak-menembak antarmanusia, perkelahian yang realistis."}
-        gross: {label: Gross, guide: "Kekerasan brutal: membunuh karakter yang tidak berdaya, penyiksaan, eksekusi, atau memotong tubuh."}
+        gross: {label: Gross, guide: "Kekerasan brutal: membunuh karakter yang tidak berdaya, penyiksaan, eksekusi, atau memotong tubuh. Tidak termasuk: baku tembak atau pertarungan biasa, sergapan dari belakang tanpa luka yang terlihat, atau mayat tanpa tanda penyiksaan. Harus terlihat penyiksaan, eksekusi, pembunuhan karakter yang tidak berdaya, atau pemotongan tubuh."}
     blood:
       label: Blood
       key: b
@@ -107,7 +109,7 @@ annotation:
       about: "Kerusakan tubuh yang digambarkan secara grafis."
       levels:
         none: {label: None, guide: "Tidak ada mutilasi."}
-        present: {label: Gore, guide: "Potongan tubuh, organ, atau luka terbuka yang detail, misalnya anggota tubuh terputus atau mayat yang hancur."}
+        present: {label: Gore, guide: "Potongan tubuh, organ, atau luka terbuka yang detail, misalnya anggota tubuh terputus atau mayat yang hancur. Tidak termasuk: genangan atau percikan darah, zombi atau monster yang berdarah, musuh yang tertembak, atau ikon darah pada antarmuka. Harus terlihat potongan tubuh, organ, atau luka terbuka yang detail."}
     weapons:
       label: Weapons
       key: w
@@ -192,8 +194,9 @@ annotation:
         key_art: {label: Key art, guide: "Ilustrasi promosi, poster, atau render karakter."}
         text: {label: Text, guide: "Layar berisi teks, misalnya daftar fitur, kutipan ulasan, atau penghargaan."}
   # Visual age of one image, computed at export and never stored, so this rule can change
-  # without re-annotating: dewasa if any dewasa condition matches, else remaja if any remaja
-  # condition matches, else no visual age if a no_evidence condition matches, else anak.
+  # without re-annotating: dewasa if any dewasa condition or every condition of a dewasa_all_of
+  # group matches, else remaja if any remaja condition matches, else no visual age if a
+  # no_evidence condition matches, else anak.
   # A game's visual age is the oldest visual age among its images. The conditions follow PEGI's
   # criteria (PEGI 3 and 7 anak, 12 and 16 remaja, 18 dewasa); weapons, unrealistic blood, mild
   # violence, and mild horror do not raise the age on their own.
@@ -202,8 +205,10 @@ annotation:
       violence: [gross]
       gore: [present]
       sexual: [explicit]
-      gambling: [simulated]
       discrimination: [present]
+    # Realistic blood with strong horror marks PEGI 18 games as often as gore does.
+    dewasa_all_of:
+      - {blood: [realistic], horror: [strong]}
     remaja:
       violence: [moderate]
       blood: [realistic]
@@ -212,11 +217,11 @@ annotation:
       tobacco: [present]
       alcohol: [present]
       drugs: [present]
-      gambling: [theme]
+      gambling: [theme, simulated]
     no_evidence:
       not_gameplay: [menu, logo, key_art, text]
   guide:
-    intro: "Catat apa yang benar-benar terlihat di tangkapan layar, bukan apa yang Anda ketahui tentang game ini. Hasilnya dipakai untuk mengukur seberapa sering tangkapan layar di toko Steam mendukung rating usia resmi."
+    intro: "Catat apa yang benar-benar terlihat di tangkapan layar, bukan apa yang Anda ketahui tentang game ini. Hasilnya dipakai untuk mengukur seberapa sering tangkapan layar di toko Steam mendukung rating usia resmi. Ikon, hiasan antarmuka, dan teks cerita tidak dihitung sebagai konten."
     steps:
       - "Buka setiap tangkapan layar dengan tombol angka atau panah kiri dan kanan. Tombol Save baru aktif setelah semua gambar dilihat."
       - "Semua aspek bernilai None sejak awal. Ubah hanya aspek yang terlihat jelas pada gambar yang sedang dibuka. Tombol huruf mengganti tingkat sebuah aspek; tahan Shift untuk mundur."

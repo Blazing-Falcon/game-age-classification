@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import csv
 import statistics
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
@@ -135,6 +137,7 @@ class Queue:
     available: set[int]  # round 2: re-label picks that are due (or already re-labeled)
     next_due_at: datetime | None = None  # round 2: when the next waiting pick becomes due
     last_saved: int | None = None  # the game annotated most recently in this round
+    dropped: int = 0  # round 2 custom queue: listed games not in the dataset or not annotated
 
     def position(self, appid: int) -> int | None:
         return self.order.index(appid) + 1 if appid in self.order else None
@@ -169,11 +172,19 @@ def _last_saved(rows: Mapping[int, Annotation]) -> int | None:
     return max(rows.values(), key=lambda row: row.created_at).appid if rows else None
 
 
+def read_relabel_queue(path: Path) -> list[int]:
+    """App IDs from the `appid` column of a CSV file, in file order, without repeats."""
+    with path.open(encoding="utf-8", newline="") as handle:
+        appids = [int(row["appid"]) for row in csv.DictReader(handle)]
+    return list(dict.fromkeys(appids))
+
+
 def build_queue(
     session: Session, config: AnnotationConfig, round_: int, now: datetime | None = None
 ) -> Queue:
     """Round 1: every game in the dataset in a seeded random order, so wherever annotation stops,
-    the games done so far are a random sample. Round 2: the re-label picks."""
+    the games done so far are a random sample. Round 2: the re-label picks, or the games listed
+    in `relabel_queue`."""
     dataset = _dataset_appids(session)
     first = _game_rows(session, 1)
     if round_ == 1:
@@ -196,7 +207,14 @@ def build_queue(
         for appid, row in sorted(first.items())
         if appid in in_dataset
     ]
-    picks = relabel_picks(candidates, set(second), config.relabel_fraction, config.queue_seed)
+    dropped = 0
+    if config.relabel_queue is not None:
+        listed = read_relabel_queue(config.relabel_queue)
+        annotated = {candidate.appid for candidate in candidates}
+        picks = [appid for appid in listed if appid in annotated]
+        dropped = len(listed) - len(picks)
+    else:
+        picks = relabel_picks(candidates, set(second), config.relabel_fraction, config.queue_seed)
     wait = timedelta(days=config.relabel_after_days)
     due_at = {appid: first[appid].updated_at + wait for appid in picks}
     waiting = [due_at[a] for a in picks if a not in second and due_at[a] > now]
@@ -208,6 +226,7 @@ def build_queue(
         available={a for a in picks if a in second or due_at[a] <= now},
         next_due_at=min(waiting) if waiting else None,
         last_saved=_last_saved({appid: row for appid, row in second.items() if appid in picks}),
+        dropped=dropped,
     )
 
 
@@ -274,8 +293,9 @@ class Saved:
 def save(
     db: Database, settings: Settings, submission: Submission, now: datetime | None = None
 ) -> Saved:
-    """Store a game's annotation. A save that changes an existing annotation counts as an edit
-    and moves its `updated_at`; a save that changes nothing leaves it untouched."""
+    """Store a game's annotation. A save that changes an existing annotation counts as an edit,
+    moves its `updated_at`, and stamps the current codebook version on the changed rows; a save
+    that changes nothing leaves it untouched."""
     config = settings.annotation
     round_, appid = submission.round, submission.appid
     if round_ not in ROUNDS:
@@ -309,7 +329,8 @@ def save(
             "notes": notes,
         }
         existing = load_annotations(session, round_, [appid]).get((round_, appid))
-        stamp = {"created_at": now, "updated_at": now}
+        version = config.codebook_version
+        stamp = {"created_at": now, "updated_at": now, "codebook_version": version}
         if existing is None:
             session.add(
                 Annotation(
@@ -348,10 +369,12 @@ def save(
                 image.attributes = attributes
                 image.edits += 1
                 image.updated_at = now
+                image.codebook_version = version
                 changed = True
         if existing is not None and changed:
             existing.row.edits += 1
             existing.row.updated_at = now
+            existing.row.codebook_version = version
         session.execute(
             delete(AnnotationSkip).where(
                 AnnotationSkip.annotator == ANNOTATOR,
@@ -418,6 +441,7 @@ class Progress:
     relabel_done: int
     relabel_due: int
     relabel_next_due_at: datetime | None
+    relabel_dropped: int
     opened_at: datetime | None
 
     @property
@@ -457,6 +481,7 @@ def progress(session: Session, settings: Settings, now: datetime | None = None) 
         relabel_done=len(second_queue.done),
         relabel_due=len(second_queue.pending),
         relabel_next_due_at=second_queue.next_due_at,
+        relabel_dropped=second_queue.dropped,
         opened_at=results_opened_at(session),
     )
 
@@ -764,6 +789,7 @@ def _consistency(
 GAME_COLUMNS = [
     "appid",
     "round",
+    "codebook_version",
     "direct_call",
     "visual_age",
     "uncertain",
@@ -782,6 +808,7 @@ def image_columns(config: AnnotationConfig) -> list[str]:
         "image_id",
         "appid",
         "round",
+        "codebook_version",
         "order_idx",
         *config.aspects,
         "visual_age",
@@ -796,6 +823,7 @@ class ExportRows:
     games: list[list[Any]]
     images: list[list[Any]]
     rounds: dict[int, int]  # round → games annotated
+    versions: dict[int, int]  # codebook version → game rows
     opened_at: datetime | None
 
 
@@ -834,6 +862,7 @@ def export_rows(session: Session, settings: Settings, appids: Sequence[int]) -> 
                     shot_id,
                     appid,
                     round_,
+                    image.codebook_version,
                     order_idx.get(shot_id, ""),
                     *(image.attributes.get(aspect, "") for aspect in config.aspects),
                     age or "",
@@ -845,6 +874,7 @@ def export_rows(session: Session, settings: Settings, appids: Sequence[int]) -> 
             [
                 appid,
                 round_,
+                row.codebook_version,
                 row.visual_age_direct,
                 oldest(ages) or "",
                 int(row.uncertain),
@@ -860,5 +890,8 @@ def export_rows(session: Session, settings: Settings, appids: Sequence[int]) -> 
         games=games,
         images=images,
         rounds=dict(Counter(round_ for round_, _ in annotations)),
+        versions=dict(
+            sorted(Counter(a.row.codebook_version for a in annotations.values()).items())
+        ),
         opened_at=opened,
     )

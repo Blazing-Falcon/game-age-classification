@@ -164,12 +164,17 @@ class Aspect(_Section):
         return next(iter(self.levels))
 
 
+Conditions = dict[str, list[str]]  # aspect → levels; any one matching aspect is enough
+
+
 class VisualAgeRule(_Section):
     """Aspect → levels that make an image dewasa or remaja, or leave it without a visual age."""
 
-    dewasa: dict[str, list[str]]
-    remaja: dict[str, list[str]]
-    no_evidence: dict[str, list[str]] = Field(default_factory=dict)
+    dewasa: Conditions
+    # Each group makes an image dewasa only when every aspect in it matches.
+    dewasa_all_of: list[Conditions] = Field(default_factory=list)
+    remaja: Conditions
+    no_evidence: Conditions = Field(default_factory=dict)
 
 
 class AnnotationGuide(_Section):
@@ -188,10 +193,15 @@ class AnnotationGuide(_Section):
 
 
 class AnnotationConfig(_Section):
+    # Stored with every saved annotation; raise it whenever the guide texts change.
+    codebook_version: int = Field(ge=1)
     queue_seed: int
     pilot_games: int = Field(ge=1)
     relabel_fraction: float = Field(gt=0, le=1)
     relabel_after_days: float = Field(ge=0)
+    # CSV with an appid column: round 2 serves these games in file order instead of the
+    # relabel_fraction sample.
+    relabel_queue: Path | None = None
     aspects: dict[Identifier, Aspect] = Field(min_length=1)
     visual_age: VisualAgeRule
     guide: AnnotationGuide
@@ -205,16 +215,21 @@ class AnnotationConfig(_Section):
         taken = sorted(set(keys) & GAME_CONTROL_KEYS)
         if taken:
             raise ValueError(f"aspect keys {', '.join(taken)} are used by the game controls")
-        for group in ("dewasa", "remaja", "no_evidence"):
-            for aspect_id, levels in getattr(self.visual_age, group).items():
+        rule = self.visual_age
+        groups = [(name, getattr(rule, name)) for name in ("dewasa", "remaja", "no_evidence")]
+        groups += [(f"dewasa_all_of.{i}", group) for i, group in enumerate(rule.dewasa_all_of)]
+        for name, conditions in groups:
+            for aspect_id, levels in conditions.items():
                 aspect = self.aspects.get(aspect_id)
                 if aspect is None:
-                    raise ValueError(f"visual_age.{group} names unknown aspect {aspect_id!r}")
+                    raise ValueError(f"visual_age.{name} names unknown aspect {aspect_id!r}")
                 unknown = [level for level in levels if level not in aspect.levels]
                 if unknown:
                     raise ValueError(
-                        f"visual_age.{group}.{aspect_id} names unknown levels {unknown}"
+                        f"visual_age.{name}.{aspect_id} names unknown levels {unknown}"
                     )
+        if any(len(group) < 2 for group in rule.dewasa_all_of):
+            raise ValueError("each visual_age.dewasa_all_of group needs at least two aspects")
         return self
 
 
@@ -275,8 +290,14 @@ def load_settings(path: Path | None = None) -> Settings:
 
 
 def _resolve_paths(settings: Settings, base: Path) -> Settings:
-    resolved = {
-        name: (value if value.is_absolute() else (base / value)).resolve()
-        for name, value in settings.paths.model_dump().items()
-    }
-    return settings.model_copy(update={"paths": PathsConfig(**resolved)})
+    def resolve(value: Path) -> Path:
+        return (value if value.is_absolute() else (base / value)).resolve()
+
+    resolved = {name: resolve(value) for name, value in settings.paths.model_dump().items()}
+    annotation = settings.annotation
+    if annotation.relabel_queue is not None:
+        queue = resolve(annotation.relabel_queue)
+        if not queue.is_file():
+            raise ConfigError(f"annotation.relabel_queue: file not found: {queue}")
+        annotation = annotation.model_copy(update={"relabel_queue": queue})
+    return settings.model_copy(update={"paths": PathsConfig(**resolved), "annotation": annotation})

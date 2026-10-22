@@ -270,7 +270,7 @@ def test_export_adds_annotation_files_with_the_rule_and_the_drift_marker(
 
     images = _read_csv(info.path / "annotations_images.csv")
     aspects = list(annotation_settings.annotation.aspects)
-    assert list(images[0])[4 : 4 + len(aspects)] == aspects
+    assert list(images[0])[5 : 5 + len(aspects)] == aspects
     by_id = {row["image_id"]: row for row in images}
     assert by_id[tagged]["blood"] == "realistic" and by_id[tagged]["visual_age"] == "remaja"
     assert by_id[menu]["visual_age"] == ""  # a menu screen with nothing else carries no evidence
@@ -280,6 +280,11 @@ def test_export_adds_annotation_files_with_the_rule_and_the_drift_marker(
     readme = (info.path / "README.md").read_text(encoding="utf-8")
     assert "## Annotation" in readme and "### Codebook" in readme
     assert "darah sungguhan" in readme and "`after_results_seen`" in readme
+    assert (
+        "dewasa when any of: violence = gross, gore = present, sexual = explicit, "
+        "discrimination = present; or all of: blood = realistic and horror = strong" in readme
+    )
+    assert "gambling = theme or simulated" in readme
     manifest = json.loads((info.path / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["annotation"]["games_round_1"] == 2
     assert manifest["annotation"]["agreement"]["games"] == 2
@@ -337,7 +342,20 @@ def test_visual_age_rule_and_statistics(annotation_settings):
     assert visual_age(mild, rule) == "anak"
     assert visual_age({"violence": "moderate", "blood": "realistic"}, rule) == "remaja"
     assert visual_age({"gambling": "theme"}, rule) == "remaja"
-    assert visual_age({"gambling": "simulated"}, rule) == "dewasa"
+    assert visual_age({"gambling": "simulated"}, rule) == "remaja"
+    assert visual_age({"violence": "gross"}, rule) == "dewasa"
+    assert visual_age({"sexual": "explicit"}, rule) == "dewasa"
+    assert visual_age({"discrimination": "present"}, rule) == "dewasa"
+    assert visual_age({"blood": "realistic"}, rule) == "remaja"
+    assert visual_age({"horror": "strong"}, rule) == "remaja"
+    assert visual_age({"blood": "realistic", "horror": "strong"}, rule) == "dewasa"
+    assert visual_age({"blood": "unrealistic", "horror": "strong"}, rule) == "remaja"
+    for remaja in ("sexual: suggestive", "tobacco: present", "drugs: present", "gambling: theme"):
+        aspect, level = remaja.split(": ")
+        assert visual_age({aspect: level}, rule) == "remaja"
+    assert visual_age({"not_gameplay": "menu", "blood": "realistic", "horror": "strong"}, rule) == (
+        "dewasa"
+    )
     assert visual_age({"not_gameplay": "logo"}, rule) is None
     assert visual_age({"not_gameplay": "logo", "alcohol": "present"}, rule) == "remaja"
     assert visual_age({"human_realism": "realistic"}, rule) == "anak"
@@ -365,3 +383,68 @@ def test_saving_a_game_outside_the_dataset_is_refused(client, db):
         session.execute(update(Game).where(Game.appid == appid_of(html)).values(in_dataset=False))
     response = submit(client, html, item)
     assert response.status_code == 400 and "not in the dataset" in response.text
+
+
+def test_codebook_version_is_stored_and_an_edit_takes_the_current_version(
+    client, db, annotation_settings
+):
+    html, item = open_next(client)
+    appid = appid_of(html)
+    first, second = (image["id"] for image in page_data(html)["images"][:2])
+    submit(client, html, item, call="anak", tags={first: {"weapons": "fantasy"}})
+    with db.write() as session:  # pretend the game was annotated with the round-1 codebook
+        session.execute(update(Annotation).values(codebook_version=1))
+
+    submit(client, html, item, call="anak", tags={first: {"weapons": "realistic"}})
+
+    with db.read() as session:
+        rows = {
+            row.target_id: row
+            for row in session.scalars(select(Annotation).where(Annotation.appid == appid))
+        }
+    assert (rows[appid].codebook_version, rows[appid].round, rows[appid].edits) == (2, 1, 1)
+    assert (rows[int(first)].codebook_version, rows[int(second)].codebook_version) == (2, 1)
+
+    info = create_export(db, annotation_settings, include_images=False)
+    games = _read_csv(info.path / "annotations_games.csv")
+    assert games[0]["codebook_version"] == "2" and games[0]["edited_at"] != ""
+    images = {row["image_id"]: row for row in _read_csv(info.path / "annotations_images.csv")}
+    assert (images[first]["codebook_version"], images[second]["codebook_version"]) == ("2", "1")
+    manifest = json.loads((info.path / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["annotation"]["codebook_version"] == 2
+    assert manifest["annotation"]["games_by_codebook_version"] == {"2": 1}
+    assert manifest["settings"]["labels"]["esrb"]["m"] == "dewasa"
+    assert manifest["settings"]["labels"]["esrb"]["e10+"] is None
+    readme = (info.path / "README.md").read_text(encoding="utf-8")
+    assert "Codebook version 2 is current" in readme and "ikon darah pada antarmuka" in readme
+
+
+def test_a_custom_relabel_queue_replaces_the_sample(make_settings, db, tmp_path):
+    settings = make_settings({"annotation": {"pilot_games": 2, "relabel_fraction": 0.4}})
+    seed_database(settings, db)
+    with TestClient(create_app(settings)) as client:
+        annotated = [annotate_next(client, call="anak") for _ in range(4)]
+    _shift_back(db, 8)
+    listed = [annotated[2], 999, annotated[0], annotated[2]]  # 999 is not in the dataset
+    queue_file = tmp_path / "queue.csv"
+    queue_file.write_text(
+        "queue_position,appid,reason\n"
+        + "".join(f"{i},{appid},test\n" for i, appid in enumerate(listed, 1)),
+        encoding="utf-8",
+    )
+    custom = make_settings({"annotation": {"pilot_games": 2, "relabel_queue": str(queue_file)}})
+
+    with TestClient(create_app(custom)) as client:
+        html, item = open_next(client, round_=2)
+        assert (appid_of(html), item) == (annotated[2], 1)
+        assert page_data(html)["call"] == ""  # earlier answers stay hidden
+        submit(client, html, item, call="remaja")
+        html, item = open_next(client, round_=2)
+        assert (appid_of(html), item) == (annotated[0], 2)
+        review = client.get("/annotations").text
+    assert '1 <span class="stat-sep">/</span> 2' in review
+    assert "1 listed games not in the dataset or not annotated" in review
+
+    info = create_export(db, custom, include_images=False)
+    readme = (info.path / "README.md").read_text(encoding="utf-8")
+    assert "the games listed in `queue.csv`" in readme

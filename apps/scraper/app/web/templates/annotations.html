@@ -37,7 +37,8 @@
       <span class="stat-foot">
         {% if progress.relabel_due %}<a href="/annotate?round=2">{{ progress.relabel_due|num }} due now</a>
         {% elif progress.relabel_next_due_at %}next due {{ progress.relabel_next_due_at|localtime("%d %b, %H:%M") }}
-        {% else %}{{ "%.0f"|format(settings.annotation.relabel_fraction * 100) }}% of games, {{ settings.annotation.relabel_after_days|num }} days later{% endif %}
+        {% elif not settings.annotation.relabel_queue %}{{ "%.0f"|format(settings.annotation.relabel_fraction * 100) }}% of games, {{ settings.annotation.relabel_after_days|num }} days later{% endif %}
+        {% if settings.annotation.relabel_queue %}<br>custom queue{% if progress.relabel_dropped %}; {{ progress.relabel_dropped|num }} listed games not in the dataset or not annotated{% endif %}{% endif %}
       </span>
     </div>
     <div class="stat">

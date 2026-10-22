@@ -16,7 +16,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.config import PROJECT_ROOT, Settings
+from app.config import PROJECT_ROOT, AnnotationConfig, Settings
 from app.core.labels import AGE_GROUPS
 from app.db import Database, utcnow
 from app.models import Game, Job, Screenshot
@@ -128,6 +128,8 @@ COLUMN_DICTIONARY: dict[str, dict[str, str]] = {
     "annotations_games.csv": {
         "appid": "Game app ID (joins games.csv)",
         "round": "1 for the main pass, 2 for the re-label of the same game",
+        "codebook_version": "Codebook (guide text) version at the first save, or at the last save "
+        "that changed the annotation",
         "direct_call": "The annotator's age group for the game, judged from its screenshots only",
         "visual_age": "Oldest visual age among the game's screenshots (rule below); empty when "
         "no screenshot carries evidence",
@@ -144,6 +146,8 @@ COLUMN_DICTIONARY: dict[str, dict[str, str]] = {
         "image_id": "Screenshot row ID (joins images.csv)",
         "appid": "Game app ID",
         "round": "1 for the main pass, 2 for the re-label",
+        "codebook_version": "Codebook version at the first save, or at the last save that "
+        "changed this screenshot's tags",
         "order_idx": "0-based position in the store gallery",
         "<aspect>": "One column per codebook aspect, holding the level ID; empty when the aspect "
         "was not in the codebook when the screenshot was annotated",
@@ -280,9 +284,11 @@ def create_export(
             "content_flags": settings.content_flags.model_dump(),
             "store_country": settings.steam.store_country,
             "store_language": settings.steam.store_language,
-            "annotation": settings.annotation.model_dump(),
+            "annotation": settings.annotation.model_dump(mode="json"),
         },
-        "annotation": _annotation_summary(annotations, agreement),
+        "annotation": _annotation_summary(
+            annotations, agreement, settings.annotation.codebook_version
+        ),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (out / "README.md").write_text(_readme(manifest, settings), encoding="utf-8")
@@ -508,10 +514,14 @@ def _readme(manifest: dict[str, Any], settings: Settings) -> str:
     return "\n".join(lines)
 
 
-def _annotation_summary(rows: ExportRows, agreement: Results | None) -> dict[str, Any]:
+def _annotation_summary(
+    rows: ExportRows, agreement: Results | None, settings_version: int
+) -> dict[str, Any]:
     summary: dict[str, Any] = {
         "games_round_1": rows.rounds.get(1, 0),
         "games_round_2": rows.rounds.get(2, 0),
+        "codebook_version": settings_version,
+        "games_by_codebook_version": {str(v): n for v, n in rows.versions.items()},
         "images": len(rows.images),
         "results_first_opened_at": rows.opened_at.isoformat() if rows.opened_at else None,
     }
@@ -538,6 +548,20 @@ def _annotation_summary(rows: ExportRows, agreement: Results | None) -> dict[str
     return summary
 
 
+def _relabel_lines(config: AnnotationConfig) -> list[str]:
+    if config.relabel_queue is not None:
+        return [
+            f"- Re-label (round 2): the games listed in `{config.relabel_queue.name}`, in that",
+            f"  order, at least {config.relabel_after_days:g} days after their last change, with",
+            "  the earlier answers hidden.",
+        ]
+    return [
+        f"- Re-label (round 2): {config.relabel_fraction:.0%} of annotated games came back at",
+        f"  least {config.relabel_after_days:g} days after their last change, with the earlier",
+        "  answers hidden. Games annotated before the results were first opened come first.",
+    ]
+
+
 def _annotation_lines(summary: dict[str, Any], settings: Settings) -> list[str]:
     config = settings.annotation
     rule = config.visual_age
@@ -546,6 +570,12 @@ def _annotation_lines(summary: dict[str, Any], settings: Settings) -> list[str]:
         return ", ".join(
             f"{aspect} = {' or '.join(levels)}" for aspect, levels in getattr(rule, group).items()
         )
+
+    all_of = "".join(
+        "; or all of: "
+        + " and ".join(f"{aspect} = {' or '.join(levels)}" for aspect, levels in group.items())
+        for group in rule.dewasa_all_of
+    )
 
     opened = summary["results_first_opened_at"]
     lines = [
@@ -561,13 +591,19 @@ def _annotation_lines(summary: dict[str, Any], settings: Settings) -> list[str]:
         f"- Games came in a fixed random order (seed {config.queue_seed}), so the games",
         "  annotated so far are a random sample of the dataset wherever annotation stopped.",
         f"  The first {config.pilot_games} games are the pilot.",
-        f"- Re-label (round 2): {config.relabel_fraction:.0%} of annotated games came back at",
-        f"  least {config.relabel_after_days:g} days after their last change, with the earlier",
-        "  answers hidden. Games annotated before the results were first opened come first.",
+        *_relabel_lines(config),
+        f"- Codebook version {config.codebook_version} is current (the definitions below).",
+        "  `codebook_version` on every annotation row tells which guide text it was made with;",
+        "  game rows by version: "
+        + ", ".join(
+            f"v{version} {count:,}"
+            for version, count in summary["games_by_codebook_version"].items()
+        )
+        + ".",
         f"- Results first opened in the app: {opened or 'not yet'}. `after_results_seen` marks",
         "  annotations saved or edited after that moment.",
         "- `visual_age` of a screenshot follows the rule in config.yaml, checked in this order:",
-        f"  - dewasa when any of: {conditions('dewasa')}",
+        f"  - dewasa when any of: {conditions('dewasa')}{all_of}",
         f"  - remaja when any of: {conditions('remaja')}",
         f"  - empty (no evidence) when any of: {conditions('no_evidence')}",
         "  - anak otherwise",

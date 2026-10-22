@@ -43,6 +43,14 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
             "visual_age.remaja.blood names unknown levels",
         ),
         ({"annotation": {"guide": {"age_groups": {"anak": None}}}}, "age_groups.anak"),
+        (
+            {"annotation": {"visual_age": {"dewasa_all_of": [{"blood": ["purple"], "gore": []}]}}},
+            "visual_age.dewasa_all_of.0.blood names unknown levels",
+        ),
+        (
+            {"annotation": {"visual_age": {"dewasa_all_of": [{"blood": ["realistic"]}]}}},
+            "needs at least two aspects",
+        ),
     ],
 )
 def test_invalid_values_fail_with_a_clear_message(tmp_path: Path, overrides, message):
@@ -51,6 +59,14 @@ def test_invalid_values_fail_with_a_clear_message(tmp_path: Path, overrides, mes
 
     assert "Invalid config file" in str(excinfo.value)
     assert message in str(excinfo.value)
+
+
+def test_a_missing_relabel_queue_file_is_rejected(tmp_path: Path):
+    path = write_config(tmp_path, {"annotation": {"relabel_queue": "queue.csv"}})
+    with pytest.raises(ConfigError, match="relabel_queue: file not found"):
+        load_settings(path)
+    (tmp_path / "queue.csv").write_text("appid\n10\n", encoding="utf-8")
+    assert load_settings(path).annotation.relabel_queue == tmp_path.resolve() / "queue.csv"
 
 
 def test_missing_config_file_explains_how_to_create_it(tmp_path: Path):

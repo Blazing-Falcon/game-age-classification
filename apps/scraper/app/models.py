@@ -222,6 +222,8 @@ class Annotation(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     duration_ms: Mapped[int | None] = mapped_column(Integer)  # game rows: active time, first save
     edits: Mapped[int] = mapped_column(server_default=ZERO, default=0)  # saves that changed it
+    # annotation.codebook_version at the first save, or at the last save that changed the row.
+    codebook_version: Mapped[int] = mapped_column(server_default=text("1"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
