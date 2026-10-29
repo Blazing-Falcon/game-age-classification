@@ -1,0 +1,8 @@
+step,remaining,removed,reason
+scraped app IDs,9959,0,
+fetched,9905,54,unavailable:20|alias:34
+games,9901,4,not_game:4
+labeled,3071,6830,no_rating:6667|invalid_rating:163
+age group,2983,88,unmapped_rating:88
+eligible,2981,2,explicit_content:2
+in dataset,2966,15,too_few_screenshots:2|duplicate_edition:13

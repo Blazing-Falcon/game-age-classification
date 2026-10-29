@@ -17,7 +17,7 @@ dims = pd.Series(groups).value_counts()
 sp = s["split"]
 (REPORTS / "checkpoint_1.md").write_text(f"""# Checkpoint 1
 
-Repository commit of dataset/: `{s['repo_commit']}` (export dataset_20261017_040113). All count assertions passed.
+Repository commit of dataset/, dataset_v2/ and dataset_v3/: `{s["repo_commit"]}` (export dataset_20261017_040113 plus the extra training screenshots of export dataset_20261029_150141). All count assertions passed.
 
 ## Counts
 

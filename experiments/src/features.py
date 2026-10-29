@@ -10,7 +10,7 @@ from scipy.stats import skew
 from skimage.feature import graycomatrix, graycoprops, hog, local_binary_pattern
 from skimage.filters import gabor_kernel
 
-from common import DATASET, FEATURES
+from common import DATASET_V3, FEATURES, ROOT
 
 cv2.setNumThreads(1)
 GABOR_THETAS = [0, np.pi / 4, np.pi / 2, 3 * np.pi / 4]
@@ -115,8 +115,8 @@ def _work(path):
 
 
 def run(workers=4):
-    images = pd.read_csv(DATASET / "images.csv")
-    paths = [DATASET / p for p in images["file"]]
+    images = pd.read_csv(DATASET_V3 / "images_v3.csv")
+    paths = [ROOT / p for p in images["file"]]
     with ProcessPoolExecutor(workers) as ex:
         rows = list(ex.map(_work, paths, chunksize=64))
     df = pd.DataFrame(np.vstack(rows), columns=COLUMNS)
@@ -125,16 +125,26 @@ def run(workers=4):
     df.to_parquet(FEATURES / "handcrafted.parquet", index=False)
     groups = {c: g for g, cols in NAMES.items() for c in cols}
     json.dump(groups, open(FEATURES / "feature_groups.json", "w"), indent=1)
+    write_checks(df)
     return df
+
+
+def write_checks(df):
+    X = df[COLUMNS].to_numpy(np.float64)
+    checks = {"n_rows": len(df), "n_features": len(COLUMNS),
+              "nan_columns": [c for c, v in zip(COLUMNS, np.isnan(X).any(axis=0)) if v],
+              "constant_columns": [c for c, v in zip(COLUMNS, np.nanstd(X, axis=0) == 0) if v],
+              "inf_values": int(np.isinf(X).sum())}
+    json.dump(checks, open(FEATURES.parent / "results" / "feature_checks.json", "w"), indent=1)
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "time":
         import time
-        images = pd.read_csv(DATASET / "images.csv").head(20)
+        images = pd.read_csv(DATASET_V3 / "images_v3.csv").head(20)
         t0 = time.time()
         for p in images["file"]:
-            x = extract(DATASET / p)
+            x = extract(ROOT / p)
         print((time.time() - t0) / 20, "s/img", x.shape, len(COLUMNS), {g: len(c) for g, c in NAMES.items()})
         print(np.isnan(x).sum())
     else:

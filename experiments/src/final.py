@@ -173,8 +173,9 @@ def main():
     show = cv[["model", "accuracy_mean", "accuracy_sd", "macro_precision_mean", "macro_recall_mean",
                "macro_f1_mean", "macro_f1_sd"]]
     ex_show = ex[["experiment", "model", "feature_set", "accuracy_mean", "macro_f1_mean", "macro_f1_sd"]]
-    note_seed = ("Data: dataset_v2 (label_v2, visual_age_v2, in_target_v2). The Experiment 1 test games are reused "
-                 "unchanged (see splits/README.md); this is the third time that test set is opened.")
+    note_seed = ("Data: dataset_v3 (dataset_v2 labels and target rule, plus the extra screenshots of dewasa training games). "
+                 "The Experiment 1 test games and their original screenshots are reused unchanged (see splits/README.md); "
+                 "this is the fourth time that test set is opened.")
     (REPORTS / "checkpoint_2.md").write_text(f"""# Checkpoint 2
 
 Written before any test result was computed. {note_seed}

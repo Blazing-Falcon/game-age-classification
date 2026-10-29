@@ -9,7 +9,7 @@ import re
 
 import pandas as pd
 
-from common import CLASSES, DATASET, FEATURES, RESULTS
+from common import CLASSES, DATASET, DATASET_V3, FEATURES, RESULTS
 
 OUT = RESULTS / "contoh_data"
 
@@ -40,7 +40,8 @@ def examples():
 def main():
     ids = examples()
     table = pd.read_csv(RESULTS / "image_table.csv").set_index("image_id")
-    images = pd.read_csv(DATASET / "images.csv").set_index("image_id")
+    images = pd.concat([pd.read_csv(DATASET / "images.csv"), pd.read_csv(DATASET_V3 / "export_20261029" / "images.csv")])
+    images = images.drop_duplicates("image_id").set_index("image_id")
     before = table.loc[ids, ["appid", "cv_group", "file", "target"]].join(images[["width", "height"]])
     before = before[["appid", "cv_group", "file", "width", "height", "target"]].reset_index()
     feats = pd.read_parquet(FEATURES / "handcrafted.parquet").set_index("image_id").loc[ids]

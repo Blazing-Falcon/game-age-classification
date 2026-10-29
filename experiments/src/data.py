@@ -1,4 +1,5 @@
-"""Working image table (dataset_v2 target), the reused Experiment 1 game split and CV folds."""
+"""Working image table (dataset_v3: dataset_v2 target plus extra dewasa-game screenshots in training),
+the reused Experiment 1 game split and CV folds."""
 import hashlib
 import subprocess
 
@@ -6,28 +7,28 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
-from common import ASPECTS, CLASSES, DATASET, DATASET_V2, RESULTS, SEED, SPLITS
+from common import ASPECTS, CLASSES, DATASET, DATASET_V2, DATASET_V3, RESULTS, SEED, SPLITS
 
 EXPECTED = {
-    "games": 3056, "images": 15243, "annotations": 15243,
-    "anak": 3332, "remaja": 2529, "dewasa": 366, "targeted": 6227,
-    "targeted_games": 2067, "targeted_groups": 1086,
-    "excluded_anak_from_older": 7177, "excluded_not_gameplay": 163, "excluded_empty": 1676,
+    "games": 3056, "images": 17152, "annotations": 17152,
+    "anak": 3332, "remaja": 3074, "dewasa": 549, "targeted": 6955,
+    "targeted_games": 2107, "targeted_groups": 1104,
+    "excluded_anak_from_older": 8188, "excluded_not_gameplay": 187, "excluded_empty": 1822,
 }
 
 
 def load_tables():
     games = pd.read_csv(DATASET_V2 / "games_v2.csv")
-    images = pd.read_csv(DATASET_V2 / "images_v2.csv")
+    images = pd.read_csv(DATASET_V3 / "images_v3.csv")
     return games, images
 
 
 def build_table():
-    """images_v2.csv with the v2 target. `label` is label_v2 and `visual_age` is visual_age_v2; the export
+    """images_v3.csv with the v2 target. `label` is label_v2 and `visual_age` is visual_age_v2; the export
     columns are kept as label_v1 and visual_age_v1."""
     games, images = load_tables()
     t = images[["image_id", "appid", "order_idx", "file", "visual_age", "visual_age_v2", "is_gameplay",
-                "in_target_v2"] + ASPECTS].rename(columns={"visual_age": "visual_age_v1", "visual_age_v2": "visual_age"})
+                "in_target_v2", "extra"] + ASPECTS].rename(columns={"visual_age": "visual_age_v1", "visual_age_v2": "visual_age"})
     t = t.merge(games[["appid", "label_v2", "label", "cv_group"]].rename(columns={"label": "label_v1", "label_v2": "label"}),
                 on="appid", how="left")
     t["status"] = "targeted"
@@ -116,7 +117,7 @@ def sha256(path):
 
 def repo_commit():
     try:
-        return subprocess.check_output(["git", "-C", str(DATASET.parent), "log", "-1", "--format=%H", "--", "dataset", "dataset_v2"],
+        return subprocess.check_output(["git", "-C", str(DATASET.parent), "log", "-1", "--format=%H", "--", "dataset", "dataset_v2", "dataset_v3"],
                                        text=True).strip()
     except Exception:
         return "unknown"
