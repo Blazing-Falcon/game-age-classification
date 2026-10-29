@@ -34,8 +34,9 @@ document.addEventListener("alpine:init", () => {
       editing: data.editing,
       flagged: data.flagged,
       index: 0,
-      // A saved annotation was already checked image by image; a new one needs every image seen.
-      seen: data.images.map(() => data.editing),
+      // Saved images were already checked one by one; new ones (a new game, or screenshots
+      // downloaded after the game was annotated) must each be seen before saving.
+      seen: data.images.map((image) => image.saved),
       revealed: data.images.map(() => false),
       revealAll: false,
       activeMs: 0,
@@ -197,7 +198,7 @@ document.addEventListener("alpine:init", () => {
         const key = event.key;
         let handled = true;
         if (key === "?") this.openGuide();
-        else if (/^[1-9]$/.test(key)) this.select(Number(key) - 1);
+        else if (/^[0-9]$/.test(key)) this.select(key === "0" ? 9 : Number(key) - 1);
         else if (key === "ArrowRight") this.select(this.index + 1);
         else if (key === "ArrowLeft") this.select(this.index - 1);
         else if (key === "Enter") this.save();

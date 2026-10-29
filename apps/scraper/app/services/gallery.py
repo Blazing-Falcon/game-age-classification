@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 from urllib.parse import urlencode
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.labels import AGE_GROUPS
@@ -61,14 +61,12 @@ class GalleryFilters:
         )
 
 
-def gallery_order(
-    session: Session, filters: GalleryFilters, per_game: int
-) -> list[tuple[int, int]]:
+def gallery_order(session: Session, filters: GalleryFilters) -> list[tuple[int, int]]:
     """(screenshot ID, app ID) for every image in the pool, in the seed's order.
 
-    The dataset pool is what an export with `per_game` screenshots contains: the first valid
-    screenshots in store order of each game in the dataset. `everything` adds every downloaded
-    screenshot that can be shown (blank and duplicate ones included, broken ones not)."""
+    The dataset pool is every valid downloaded screenshot of each game in the dataset.
+    `everything` adds every downloaded screenshot that can be shown (blank and duplicate ones
+    included, broken ones not)."""
     games = apply_filters(select(Game.appid), filters.game_filters()).subquery()
     if filters.everything:
         query = select(Screenshot.id, Screenshot.appid).where(
@@ -77,21 +75,11 @@ def gallery_order(
             Screenshot.qa_status != "broken",
         )
     else:
-        position = (
-            func.row_number()
-            .over(partition_by=Screenshot.appid, order_by=Screenshot.order_idx)
-            .label("position")
+        query = select(Screenshot.id, Screenshot.appid).where(
+            Screenshot.appid.in_(select(games.c.appid)),
+            Screenshot.download_status == "downloaded",
+            Screenshot.qa_status == "ok",
         )
-        valid = (
-            select(Screenshot.id, Screenshot.appid, position)
-            .where(
-                Screenshot.appid.in_(select(games.c.appid)),
-                Screenshot.download_status == "downloaded",
-                Screenshot.qa_status == "ok",
-            )
-            .subquery()
-        )
-        query = select(valid.c.id, valid.c.appid).where(valid.c.position <= per_game)
     rows = [(screenshot_id, appid) for screenshot_id, appid in session.execute(query)]
     return sorted(rows, key=lambda row: seeded_key(filters.seed, row[0]))
 

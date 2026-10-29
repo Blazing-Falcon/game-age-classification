@@ -40,7 +40,7 @@
   <section class="guide-section">
     <h3>Tombol pintas</h3>
     <dl class="guide-keys">
-      <dt><kbd>1</kbd> sampai <kbd>{{ space.shots|length }}</kbd>, <kbd>←</kbd> <kbd>→</kbd></dt><dd>Pilih tangkapan layar</dd>
+      <dt><kbd>1</kbd> sampai <kbd>{{ [space.shots|length, 9]|min }}</kbd>{% if space.shots|length >= 10 %}, <kbd>0</kbd> untuk ke-10{% endif %}, <kbd>←</kbd> <kbd>→</kbd></dt><dd>Pilih tangkapan layar</dd>
       <dt>Huruf aspek</dt><dd>Ganti tingkat aspek pada gambar yang sedang dibuka; tahan <kbd>Shift</kbd> untuk mundur</dd>
       <dt>{% for key in call_keys.values() %}<kbd>{{ key }}</kbd> {% endfor %}</dt><dd>Pilih anak, remaja, atau dewasa untuk game ini</dd>
       <dt><kbd>U</kbd> <kbd>I</kbd></dt><dd>Uncertain dan I recognize this game</dd>

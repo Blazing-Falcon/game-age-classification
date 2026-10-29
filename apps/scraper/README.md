@@ -90,17 +90,27 @@ that password). `/health` stays open for the Docker healthcheck.
   custom top N or page range) or paste app IDs. The estimate updates as you change the form.
   `Skip` (default) does not re-fetch games already fetched but still downloads missing
   screenshots; `Refresh details` re-fetches; `Refresh details and screenshots` also re-downloads.
+- **Enrich** (`/scrape/enrich`, linked from Scrape): download more screenshots for the dataset
+  games of chosen age groups (defaults `screenshots.enrich_labels_default` and
+  `enrich_cap_default`). The page shows valid images per age group now and after, the downloads,
+  and the disk space, then starts a plain app ID job with `skip` and that cap: no detail requests,
+  only the missing screenshots below the cap. Export with a matching screenshots-per-game value;
+  games with fewer screenshots give what they have, and the export page previews images per age
+  group as you change it.
 - **Jobs** (`/jobs/{id}`): live progress, pause/resume/cancel. Cancel keeps and finalizes what
   was collected; a later `skip` job continues. A restarted worker resumes interrupted jobs.
 - **Games**, **Quality**, **Export**: browse with filters (all in the URL), check problems, and
   write exports.
-- **Gallery** (`/gallery?seed=N`): the dataset's screenshots in a random order fixed by the seed.
+- **Gallery** (`/gallery?seed=N`): every valid downloaded screenshot of the dataset games, in a
+  random order fixed by the seed.
   It always opens with `ui.gallery_seed` from `config.yaml` (925688); Shuffle picks a new one. Clicking an image opens a viewer over the grid with the game it
   comes from and the game's label, descriptors, and flags; ←/→ step through the order, Esc or
   Back closes it, and the URL (`&image=ID`) reopens the same image. Labels on tiles are hidden
   until you turn them on; flagged images stay blurred until revealed.
 - **Annotate** (`/annotate`): one dataset game at a time, without its name, genres, rank, or
-  rating. Tag what each screenshot shows (violence, blood, gore, weapons, sexual content,
+  rating. It shows every valid downloaded screenshot of the game; screenshots added after a game
+  was saved (by an enrichment) must be viewed before it can be saved again. Tag what each
+  screenshot shows (violence, blood, gore, weapons, sexual content,
   substances, horror, gambling, discrimination, how realistic the humans look, and whether it is
   gameplay at all), then choose the age group the screenshots alone suggest. Every control has a
   key; `?` opens the guide (in Indonesian). Games come in a fixed random order

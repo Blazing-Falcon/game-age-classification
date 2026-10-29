@@ -67,7 +67,12 @@ def _page_data(space: Workspace, settings: Settings, state: dict[str, Any]) -> d
     row = space.saved.row if space.saved else None
     return {
         "images": [
-            {"id": str(shot.id), "src": f"/media/{shot.local_path}", "full": shot.url_full}
+            {
+                "id": str(shot.id),
+                "src": f"/media/{shot.local_path}",
+                "full": shot.url_full,
+                "saved": shot.id in saved_images,
+            }
             for shot in space.shots
         ],
         "aspects": [

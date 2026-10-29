@@ -34,7 +34,7 @@ def _batch(request: Request, filters: GalleryFilters, page: int) -> dict[str, An
     settings = settings_of(request)
     size = settings.ui.page_size
     with db_of(request).read() as session:
-        order = gallery_order(session, filters, settings.screenshots.cap_default)
+        order = gallery_order(session, filters)
         batch = tiles(session, [shot for shot, _ in order[(page - 1) * size : page * size]])
     return {
         "filters": filters,
@@ -100,9 +100,7 @@ def gallery_view(request: Request, screenshot_id: int) -> HTMLResponse:
         ).first()
         if row is None:
             raise HTTPException(status_code=404, detail=f"screenshot {screenshot_id} not found")
-        order = [
-            shot for shot, _ in gallery_order(session, filters, settings.screenshots.cap_default)
-        ]
+        order = [shot for shot, _ in gallery_order(session, filters)]
     shot, game = row
     index = order.index(screenshot_id) if screenshot_id in order else None
     names = settings.content_flags.names

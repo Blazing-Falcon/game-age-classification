@@ -28,6 +28,8 @@ screenshots:
   cap_max: 15
   min_valid_for_dataset: 3
   download_scope_default: rated_only  # rated_only | all (explicit games are never downloaded)
+  enrich_labels_default: [dewasa]   # age groups ticked on the enrichment page
+  enrich_cap_default: 10            # screenshots per game the enrichment page suggests
 
 image_qa:
   blank_gray_std_below: 8.0         # grayscale standard deviation (0–255 scale)

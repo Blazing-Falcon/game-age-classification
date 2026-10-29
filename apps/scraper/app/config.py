@@ -75,11 +75,15 @@ class ScreenshotsConfig(_Section):
     cap_max: int = Field(ge=1, le=15)
     min_valid_for_dataset: int = Field(ge=1)
     download_scope_default: DownloadScope
+    enrich_labels_default: tuple[AgeGroup, ...] = Field(min_length=1)
+    enrich_cap_default: int = Field(ge=1)
 
     @model_validator(mode="after")
     def _within_cap(self) -> ScreenshotsConfig:
         if self.cap_default > self.cap_max:
             raise ValueError("cap_default must not exceed cap_max")
+        if self.enrich_cap_default > self.cap_max:
+            raise ValueError("enrich_cap_default must not exceed cap_max")
         if self.min_valid_for_dataset > self.cap_max:
             raise ValueError("min_valid_for_dataset must not exceed cap_max")
         return self

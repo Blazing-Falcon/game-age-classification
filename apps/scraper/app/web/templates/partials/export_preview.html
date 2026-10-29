@@ -1,0 +1,30 @@
+{% if error %}
+<p class="estimate-error">{{ error }}</p>
+{% else %}
+{% set total = by_label|sum(attribute="images") %}
+<table class="share-table export-preview-table">
+  <thead>
+    <tr>
+      <th>Age group</th>
+      <th class="num">Games</th>
+      <th class="num">Images</th>
+      <th class="num">Share</th>
+      <th class="num">Per game</th>
+      <th class="num">Left out</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in by_label %}
+    <tr>
+      <td><span class="swatch seg-{{ row.label }}"></span>{{ row.label }}</td>
+      <td class="num">{{ row.games|num }}</td>
+      <td class="num">{{ row.images|num }}</td>
+      <td class="num muted">{{ row.images|pct(total) }}</td>
+      <td class="num">{{ "%.1f"|format(row.images / row.games) if row.games else "–" }}</td>
+      <td class="num {% if row.left_out %}left-out{% else %}muted{% endif %}">{{ row.left_out|num }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="small muted">At {{ per_game }} per game, from the data as it stands now. "Left out" counts valid screenshots beyond {{ per_game }}.</p>
+{% endif %}

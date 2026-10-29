@@ -8,6 +8,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
+from app.core.labels import AGE_GROUPS
 from app.db import utcnow
 from app.scraper.jobs import (
     PRESETS,
@@ -18,6 +19,8 @@ from app.scraper.jobs import (
     parse_page_range,
     validate_params,
 )
+from app.services.enrich import dataset_appids
+from app.services.enrich import preview as enrich_preview
 from app.services.estimate import estimate
 from app.web.deps import db_of, render, settings_of
 
@@ -131,6 +134,95 @@ def start_scrape(request: Request, form: Annotated[ScrapeForm, Form()]) -> Respo
             form_error=str(exc),
             **_form_context(request, form),
             **_estimate_context(request, form),
+        )
+    job_id = create_job(db_of(request), params)
+    return RedirectResponse(f"/jobs/{job_id}", status_code=303)
+
+
+# ---------- Enrichment ----------
+
+
+class EnrichForm(BaseModel):
+    labels: list[str] = []
+    screenshot_cap: str = ""
+
+
+def _enrich_cap(request: Request, form: EnrichForm) -> int:
+    screenshots = settings_of(request).screenshots
+    cap = _int_or_none(form.screenshot_cap, "screenshots per game")
+    if cap is None:
+        cap = screenshots.enrich_cap_default
+    if not 1 <= cap <= screenshots.cap_max:
+        raise JobParamsError(f"screenshots per game must be 1 to {screenshots.cap_max}")
+    return cap
+
+
+def _enrich_context(request: Request, form: EnrichForm) -> dict[str, Any]:
+    context: dict[str, Any] = {"form": form, "age_groups": AGE_GROUPS}
+    try:
+        cap = _enrich_cap(request, form)
+    except JobParamsError as exc:
+        return context | {"error": str(exc)}
+    with db_of(request).read() as session:
+        return context | {"preview": enrich_preview(session, form.labels, cap)}
+
+
+@router.get("/scrape/enrich", response_class=HTMLResponse)
+def enrich_page(request: Request) -> HTMLResponse:
+    screenshots = settings_of(request).screenshots
+    form = EnrichForm(
+        labels=list(screenshots.enrich_labels_default),
+        screenshot_cap=str(screenshots.enrich_cap_default),
+    )
+    return render(
+        request,
+        "enrich.html",
+        active="Scrape",
+        cap_max=screenshots.cap_max,
+        **_enrich_context(request, form),
+    )
+
+
+@router.post("/scrape/enrich/preview", response_class=HTMLResponse)
+def enrich_preview_partial(request: Request, form: Annotated[EnrichForm, Form()]) -> HTMLResponse:
+    return render(
+        request, "partials/enrich_preview.html", oob=True, **_enrich_context(request, form)
+    )
+
+
+@router.post("/scrape/enrich", response_model=None)
+def start_enrichment(request: Request, form: Annotated[EnrichForm, Form()]) -> Response:
+    settings = settings_of(request)
+    try:
+        cap = _enrich_cap(request, form)
+        if not form.labels:
+            raise JobParamsError("choose at least one age group")
+        with db_of(request).read() as session:
+            appids = dataset_appids(session, form.labels)
+            planned = enrich_preview(session, form.labels, cap)
+        if not planned.downloads:
+            raise JobParamsError(
+                f"nothing to download: these games already have their first {cap} screenshots"
+            )
+        params = validate_params(
+            {
+                "source": "appids",
+                "preset": "appids",
+                "appids": appids,
+                "existing_policy": "skip",
+                "screenshot_cap": cap,
+            },
+            settings,
+        )
+    except JobParamsError as exc:
+        return render(
+            request,
+            "enrich.html",
+            status_code=400,
+            active="Scrape",
+            cap_max=settings.screenshots.cap_max,
+            form_error=str(exc),
+            **_enrich_context(request, form),
         )
     job_id = create_job(db_of(request), params)
     return RedirectResponse(f"/jobs/{job_id}", status_code=303)

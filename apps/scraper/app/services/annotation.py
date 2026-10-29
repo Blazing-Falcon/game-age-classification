@@ -115,12 +115,10 @@ def _dataset_appids(session: Session) -> list[int]:
     return list(session.scalars(select(Game.appid).where(Game.in_dataset.is_(True))))
 
 
-def shots_by_game(
-    session: Session, appids: Sequence[int], per_game: int
-) -> dict[int, list[Screenshot]]:
-    """The screenshots shown for annotation: those an export with `per_game` contains."""
+def shots_by_game(session: Session, appids: Sequence[int]) -> dict[int, list[Screenshot]]:
+    """The screenshots shown for annotation: every valid downloaded one, in store order."""
     grouped: dict[int, list[Screenshot]] = defaultdict(list)
-    for shot in first_valid_shots(session, appids, per_game):
+    for shot in first_valid_shots(session, appids):
         grouped[shot.appid].append(shot)
     return grouped
 
@@ -262,7 +260,7 @@ def workspace(
         queue=queue,
         position=position,
         game=game,
-        shots=shots_by_game(session, [appid], settings.screenshots.cap_default).get(appid, []),
+        shots=shots_by_game(session, [appid]).get(appid, []),
         saved=saved,
         pilot_game=pilot_game,
     )
@@ -309,7 +307,7 @@ def save(
             raise AnnotationError(f"Game {appid} is not in the dataset.")
         if round_ == 2 and appid not in _game_rows(session, 1):
             raise AnnotationError(f"Game {appid} has no round 1 annotation to re-label.")
-        shots = shots_by_game(session, [appid], settings.screenshots.cap_default).get(appid, [])
+        shots = shots_by_game(session, [appid]).get(appid, [])
         foreign = sorted(set(submission.tags) - {shot.id for shot in shots})
         if foreign:
             raise AnnotationError(f"Screenshots {foreign} are not shown for this game.")
@@ -612,7 +610,7 @@ def review_page(
     pages = max(1, -(-len(matched) // page_size))
     page = min(filters.page, pages)
     chunk = matched[(page - 1) * page_size : page * page_size]
-    shots = shots_by_game(session, [a.appid for a in chunk], settings.screenshots.cap_default)
+    shots = shots_by_game(session, [a.appid for a in chunk])
     rows = []
     for annotation in chunk:
         images = annotation.images

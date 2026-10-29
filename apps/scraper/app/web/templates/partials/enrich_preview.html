@@ -1,0 +1,50 @@
+{% if error %}
+<p class="estimate-error">{{ error }}</p>
+{% else %}
+<h2 class="panel-title">Valid images by age group</h2>
+<table class="data-table plain enrich-table">
+  <thead>
+    <tr>
+      <th>Age group</th>
+      <th class="num">Games</th>
+      <th class="num">Images now</th>
+      <th class="num">Per game</th>
+      <th class="num">Downloads</th>
+      <th class="num">After, up to</th>
+      <th class="num">Per game</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in preview.rows %}
+    <tr class="{% if not row.selected %}is-idle{% endif %}">
+      <td><span class="swatch seg-{{ row.label }}"></span>{{ row.label }}</td>
+      <td class="num">{{ row.games|num }}</td>
+      <td class="num">{{ row.images|num }} <span class="muted">{{ preview.share_now(row)|pct(1) }}</span></td>
+      <td class="num">{{ "%.1f"|format(row.per_game_now) }}</td>
+      <td class="num">{% if row.selected %}{{ row.downloads|num }}{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td class="num">{{ row.images_after|num }} <span class="muted">{{ preview.share_after(row)|pct(1) }}</span></td>
+      <td class="num">{{ "%.1f"|format(row.per_game_after) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% for title, share in (("Now", preview.share_now), ("After", preview.share_after)) %}
+<div class="enrich-share">
+  <span class="enrich-share-label">{{ title }}</span>
+  <div class="share-bar" role="img"
+       aria-label="{{ title }}: {% for row in preview.rows %}{{ row.label }} {{ share(row)|pct(1) }}{% if not loop.last %}, {% endif %}{% endfor %}">
+    {% for row in preview.rows if (row.images if title == "Now" else row.images_after) %}
+    <span class="share-seg seg-{{ row.label }}" style="flex-grow: {{ row.images if title == 'Now' else row.images_after }}"
+          title="{{ row.label }}: {{ share(row)|pct(1) }}"></span>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+<p class="panel-foot">
+  Counts are valid screenshots of games in the dataset. "After" assumes every download passes
+  the quality check; blank and duplicate screenshots are found once they are downloaded.
+</p>
+{% endif %}
+{% if oob %}
+<div id="enrich-summary" hx-swap-oob="true">{% include "partials/enrich_summary.html" %}</div>
+{% endif %}

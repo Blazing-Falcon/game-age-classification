@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Resp
 from sqlalchemy import select
 
 from app.models import Job
-from app.services.export import ExportError, create_export, list_exports
+from app.services.export import ExportError, create_export, images_by_label, list_exports
 from app.web.deps import db_of, render, settings_of
 
 router = APIRouter()
@@ -23,6 +23,7 @@ def _page(request: Request, **extra: object) -> HTMLResponse:
         running = session.scalar(
             select(Job.id).where(Job.status.in_(("running", "cancelling"))).limit(1)
         )
+        by_label = images_by_label(session, settings.screenshots.cap_default)
     return render(
         request,
         "export.html",
@@ -31,6 +32,8 @@ def _page(request: Request, **extra: object) -> HTMLResponse:
         cap_default=settings.screenshots.cap_default,
         cap_max=settings.screenshots.cap_max,
         running_job=running,
+        per_game=settings.screenshots.cap_default,
+        by_label=by_label,
         created=request.query_params.get("created"),
         **extra,
     )
@@ -39,6 +42,25 @@ def _page(request: Request, **extra: object) -> HTMLResponse:
 @router.get("/export", response_class=HTMLResponse)
 def export_page(request: Request) -> HTMLResponse:
     return _page(request)
+
+
+@router.get("/export/preview", response_class=HTMLResponse)
+def export_preview(request: Request, per_game: str = "") -> HTMLResponse:
+    settings = settings_of(request)
+    cap_max = settings.screenshots.cap_max
+    try:
+        value = int(per_game)
+    except ValueError:
+        value = 0
+    if not 1 <= value <= cap_max:
+        return render(
+            request,
+            "partials/export_preview.html",
+            error=f"Screenshots per game must be 1 to {cap_max}.",
+        )
+    with db_of(request).read() as session:
+        by_label = images_by_label(session, value)
+    return render(request, "partials/export_preview.html", per_game=value, by_label=by_label)
 
 
 @router.post("/export", response_model=None)

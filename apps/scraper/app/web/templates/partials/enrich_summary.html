@@ -1,0 +1,19 @@
+<p class="eyebrow">Job</p>
+{% if error %}
+<p class="estimate-error">Fix the form to see the plan.</p>
+{% else %}
+<p class="estimate-time num">{{ preview.downloads|num }} <span class="estimate-qualifier">downloads</span></p>
+<dl class="estimate-list">
+  <dt>Games topped up</dt>
+  <dd class="num">{{ preview.games_topped_up|num }}</dd>
+  <dt>Detail requests</dt>
+  <dd class="num">0</dd>
+  <dt>Disk space, about</dt>
+  <dd class="num">{{ "%.0f"|format(preview.bytes / 1048576) }} MB</dd>
+</dl>
+<p class="estimate-note">
+  {% if not preview.downloads %}Nothing to download for these age groups at {{ preview.cap }} per game.
+  {% else %}An app ID job with "skip games already fetched" and a cap of {{ preview.cap }}.
+  Screenshots download in parallel; finalize runs at the end.{% endif %}
+</p>
+{% endif %}

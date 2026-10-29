@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <p class="eyebrow"><a href="/scrape/new">Scrape</a></p>
+  <h1>Enrich dataset games</h1>
+  <p class="lede">
+    Download more screenshots for the games of chosen age groups. The job skips game details and
+    fills each game up to the cap in store order, from the screenshots already known.
+  </p>
+</header>
+
+{% if form_error %}<p class="notice notice-error" role="alert">{{ form_error }}</p>{% endif %}
+
+<form class="scrape-form" method="post" action="/scrape/enrich"
+      hx-post="/scrape/enrich/preview" hx-trigger="change, input delay:400ms"
+      hx-target="#enrich-preview" hx-swap="innerHTML">
+  <div class="scrape-grid">
+    <div class="scrape-fields">
+      <div class="option-grid">
+        <fieldset class="field-block">
+          <legend>Age groups</legend>
+          <div class="chip-group">
+            {% for value in age_groups %}
+            <label class="chip-check">
+              <input type="checkbox" name="labels" value="{{ value }}" {% if value in form.labels %}checked{% endif %}>
+              <span class="age age-{{ value }}">{{ value }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="field-block">
+          <legend>Screenshots per game</legend>
+          <input type="number" name="screenshot_cap" min="1" max="{{ cap_max }}" value="{{ form.screenshot_cap }}"
+                 aria-describedby="cap-hint">
+          <small id="cap-hint" class="muted">First N in store order, up to {{ cap_max }}. Games already at N keep what they have.</small>
+        </fieldset>
+      </div>
+      <section id="enrich-preview" class="panel enrich-preview" aria-live="polite">
+        {% include "partials/enrich_preview.html" %}
+      </section>
+    </div>
+
+    <aside class="estimate-panel">
+      <div id="enrich-summary">{% include "partials/enrich_summary.html" %}</div>
+      <button type="submit" class="start-button">Start enrichment</button>
+    </aside>
+  </div>
+</form>
+{% endblock %}

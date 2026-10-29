@@ -14,7 +14,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.config import PROJECT_ROOT, AnnotationConfig, Settings
 from app.core.labels import AGE_GROUPS
@@ -164,6 +165,34 @@ class ExportError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class LabelImages:
+    label: str
+    games: int
+    images: int  # valid screenshots an export with `per_game` takes
+    left_out: int  # valid screenshots beyond `per_game`
+
+
+def images_by_label(session: Session, per_game: int) -> list[LabelImages]:
+    """What an export with `per_game` takes from each age group, as the data stands now."""
+    rows = session.execute(
+        select(Game.label, func.count())
+        .join(Screenshot, Screenshot.appid == Game.appid)
+        .where(
+            Game.in_dataset.is_(True),
+            Screenshot.download_status == "downloaded",
+            Screenshot.qa_status == "ok",
+        )
+        .group_by(Game.appid)
+    ).all()
+    result = []
+    for group in AGE_GROUPS:
+        counts = [n for label, n in rows if label == group]
+        taken = sum(min(n, per_game) for n in counts)
+        result.append(LabelImages(group, len(counts), taken, sum(counts) - taken))
+    return result
+
+
+@dataclass(frozen=True)
 class ExportInfo:
     name: str
     path: Path
@@ -255,6 +284,8 @@ def create_export(
         linked, copied = _place_images(shots, settings.paths.images_dir, out / "images")
 
     labels = Counter(game.label for game in games)
+    label_of = {game.appid: game.label for game in games}
+    image_labels = Counter(label_of[shot.appid] for shot in shots)
     manifest = {
         "name": name,
         "created_at": now.isoformat(),
@@ -264,6 +295,7 @@ def create_export(
             "games": len(games),
             "images": len(shots),
             "labels": {group: labels.get(group, 0) for group in AGE_GROUPS},
+            "images_by_label": {group: image_labels.get(group, 0) for group in AGE_GROUPS},
             "label_source": dict(Counter(game.label_source for game in games)),
             "label_conflicts": sum(game.label_conflict for game in games),
             "cv_groups": len({game.cv_group for game in games}),
@@ -446,6 +478,10 @@ def _readme(manifest: dict[str, Any], settings: Settings) -> str:
         f"| Images (images.csv, up to {per_game} per game) | {counts['images']:,} |",
     ]
     lines += [f"| Label {group} | {counts['labels'][group]:,} |" for group in AGE_GROUPS]
+    lines += [
+        f"| Images labelled {group} | {counts['images_by_label'][group]:,} |"
+        for group in AGE_GROUPS
+    ]
     lines += [
         f"| Label source {source} | {count:,} |"
         for source, count in sorted(counts["label_source"].items())

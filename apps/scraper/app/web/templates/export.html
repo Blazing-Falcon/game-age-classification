@@ -13,13 +13,16 @@
   <h2 class="panel-title">Create export</h2>
   <div class="export-fields">
     <label>Screenshots per game
-      <input type="number" name="per_game" min="1" max="{{ cap_max }}" value="{{ cap_default }}">
+      <input type="number" name="per_game" min="1" max="{{ cap_max }}" value="{{ cap_default }}"
+             hx-get="/export/preview" hx-trigger="input changed delay:300ms"
+             hx-target="#export-preview" hx-swap="innerHTML">
       <small>First N valid screenshots in store order.</small>
     </label>
     <label class="check"><input type="checkbox" name="include_images" value="true" checked> Include images</label>
     <label class="check"><input type="checkbox" name="make_zip" value="true"> Create zip</label>
     <button type="submit" class="compact">Create export</button>
   </div>
+  <div id="export-preview" class="export-preview" aria-live="polite">{% include "partials/export_preview.html" %}</div>
   <p class="panel-foot">Finalize runs first so the export matches the current rules. Images are hard-linked when the export folder is on the same file system, otherwise copied.</p>
 </form>
 
