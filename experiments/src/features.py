@@ -41,7 +41,10 @@ NAMES = _names()
 
 
 def extract(path):
-    bgr = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    return extract_bgr(cv2.imread(str(path), cv2.IMREAD_COLOR))
+
+
+def extract_bgr(bgr):
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
     f = {}

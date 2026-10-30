@@ -116,9 +116,22 @@ def log_run(step, target, feature_set, model, params, mean, sd, notes):
     row.to_csv(path, mode="a", header=not path.exists(), index=False)
 
 
+def with_extra(X, y, g, extra, keep):
+    """Training rows plus the extra rows (augmented copies) whose source is in the training part.
+    Inner CV splits are made on the original rows as without extras; each extra row joins the inner training
+    part that holds its cv_group, so inner and outer validation parts only hold original screenshots."""
+    Xe, ye, ge = (a[keep] for a in extra[:3])
+    n = len(y)
+    splits = []
+    for itr, ite in inner_cv().split(X, y, groups=g):
+        splits.append((np.concatenate([itr, n + np.where(np.isin(ge, g[itr]))[0]]), ite))
+    return np.vstack([X, Xe]), np.concatenate([y, ye]), splits
+
+
 def nested_cv(name, X, y, grp_ids, fold, grp, is_hog, feature_set="all", labels=CLASSES,
-              undersample=False):
-    """Outer loop over the development folds; GridSearchCV with grouped 3-fold CV inside."""
+              undersample=False, extra=None):
+    """Outer loop over the development folds; GridSearchCV with grouped 3-fold CV inside.
+    extra: optional (X, y, cv_group, fold) of rows that are only ever added to training parts."""
     pipe0, has_hog = build_pipeline(SPEC[name][2](), grp, is_hog, feature_set)
     grid = full_grid(name, has_hog)
     fold_rows, preds, best_params = [], [], []
@@ -132,16 +145,20 @@ def nested_cv(name, X, y, grp_ids, fold, grp, is_hog, feature_set="all", labels=
             keep = np.concatenate([tr[y[tr] != "anak"], rng.choice(anak, n_min, replace=False)])
             tr = np.sort(keep)
         pipe, _ = build_pipeline(SPEC[name][2](), grp, is_hog, feature_set)
+        if extra is not None:
+            X_tr, y_tr, splits = with_extra(X[tr], y[tr], grp_ids[tr], extra, extra[3] != k)
+        else:
+            X_tr, y_tr, splits = X[tr], y[tr], inner_cv()
         if grid:
-            gs = GridSearchCV(pipe, grid, scoring="f1_macro", cv=inner_cv(), n_jobs=N_JOBS, refit=True)
-            gs.fit(X[tr], y[tr], groups=grp_ids[tr])
+            gs = GridSearchCV(pipe, grid, scoring="f1_macro", cv=splits, n_jobs=N_JOBS, refit=True)
+            gs.fit(X_tr, y_tr, groups=None if extra is not None else grp_ids[tr])
             model, bp = gs.best_estimator_, gs.best_params_
         else:
-            model = pipe.fit(X[tr], y[tr])
+            model = pipe.fit(X_tr, y_tr)
             bp = {}
         yp = model.predict(X[te])
         m = metrics(y[te], yp, labels)
-        m.update(fold=k, n_train=len(tr), n_test=len(te))
+        m.update(fold=k, n_train=len(tr), n_test=len(te), n_train_extra=len(y_tr) - len(tr))
         fold_rows.append(m)
         best_params.append({kk: (None if v is None else (v if isinstance(v, str) else float(v) if isinstance(v, float) else int(v)))
                             for kk, v in bp.items()})
@@ -150,14 +167,14 @@ def nested_cv(name, X, y, grp_ids, fold, grp, is_hog, feature_set="all", labels=
 
 
 def run_experiment(exp, name, target, feature_set, X, y, grp_ids, fold, grp, is_hog,
-                   labels=CLASSES, undersample=False, step="cv"):
-    out = CV_DIR / f"{exp}__{name}"
+                   labels=CLASSES, undersample=False, step="cv", extra=None, cv_dir=CV_DIR):
+    out = cv_dir / f"{exp}__{name}"
     if (out.with_suffix(".json")).exists():
         print("skip (done)", exp, name, flush=True)
         return
     t0 = time.time()
     try:
-        folds_df, preds, bp, grid = nested_cv(name, X, y, grp_ids, fold, grp, is_hog, feature_set, labels, undersample)
+        folds_df, preds, bp, grid = nested_cv(name, X, y, grp_ids, fold, grp, is_hog, feature_set, labels, undersample, extra)
     except Exception as e:  # failures are logged as runs too
         log_run(step, target, feature_set, name, {}, np.nan, np.nan, f"FAILED: {e!r}")
         raise
