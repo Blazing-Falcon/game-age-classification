@@ -1,0 +1,14 @@
+{
+  "inputs": {
+    "cv_folds.csv": "dac3bf092bc54326b47b35f697159742ff871dd607b81060caede2c422fdf543",
+    "target_col": "visual_age_v2"
+  },
+  "params": {
+    "n_splits": 5,
+    "seed": 20261109,
+    "selection": "first split is val"
+  },
+  "code_version": "077c9101-dirty",
+  "content_hash": "91601019c08b01f404201505da69b207eef732675393747267361a8965e8e408",
+  "created": "2026-11-09T17:37:58.925219+00:00"
+}
