@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader, Dataset, Sampler
 from torchvision.transforms import v2
 
 from dl.common import (CACHE, CLASSES, H, W, IMAGENET_MEAN, IMAGENET_STD,
-                       RESULTS_DL, RUNS, atomic_to_csv, atomic_write_json, atomic_write_text,
+                       RESULTS_DL, RUNS, SPLITS, atomic_to_csv, atomic_write_json, atomic_write_text,
                        git_commit, inner_split, load_cache, train_table)
 from dl.models import FineTuneNet, StockCNN
 from evaluate import metrics
@@ -84,6 +84,8 @@ def config_id(cfg):
 
 
 def unit_dir(cfg, fold):
+    if "final_epochs" in cfg:
+        return RUNS / "final" / cfg["backbone"] / config_id(cfg) / str(fold)
     root = RUNS / "_timing" if cfg.get("timing") else RUNS
     return root / cfg["arm"] / cfg["backbone"] / config_id(cfg) / f"fold{fold}"
 
@@ -132,6 +134,8 @@ def append_experiment(cfg, fold, notes, **values):
     row = dict.fromkeys(EXPERIMENT_COLUMNS, "")
     row.update(timestamp=datetime.now(timezone.utc).isoformat(), arm=cfg["arm"],
                backbone=cfg["backbone"], config_id=config_id(cfg), fold=fold, notes=notes)
+    if "final_epochs" in cfg:
+        row["arm"] = "final"
     row.update(values)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Append instead of rewrite: several processes (GPU runs, the T1 head) may log at the same time.
@@ -207,6 +211,8 @@ def run_epoch(model, train_loader, val_loader, criterion, optimizer, scheduler,
         torch.cuda.synchronize()
         timing["train_seconds"] = time.monotonic() - started
         started = time.monotonic()
+    if val_loader is None:
+        return loss_sum / count, "", {"macro_f1": "", "accuracy": ""}
     val_loss, probabilities, labels = predict(model, val_loader, mean, std, criterion)
     if timing is not None:
         torch.cuda.synchronize()
@@ -250,9 +256,16 @@ def train_unit(cfg, fold, runtime):
 def _train_unit(cfg, fold, runtime, directory):
     directory.mkdir(parents=True, exist_ok=True)
     atomic_write_json(directory / "config.json", {**cfg, "config_id": config_id(cfg)})
-    train_ids, val_ids = inner_split(fold, cfg["target_col"])
-    table = train_table(cfg["target_col"]).set_index("image_id")
-    outer_ids = table.index[table.fold == fold].to_numpy()
+    final = "final_epochs" in cfg
+    if final:
+        table = pd.read_csv(SPLITS / "cv_folds.csv").set_index("image_id")
+        train_ids = table.index[table.fold != 0].to_numpy() if fold == "dryrun" else table.index.to_numpy()
+        val_ids = np.array([], dtype=train_ids.dtype)
+        outer_ids = np.asarray(runtime["evaluation_ids"])
+    else:
+        train_ids, val_ids = inner_split(fold, cfg["target_col"])
+        table = train_table(cfg["target_col"]).set_index("image_id")
+        outer_ids = table.index[table.fold == fold].to_numpy()
     if cfg.get("subset"):
         n = int(0.8 * cfg["subset"])
         train_ids, val_ids = train_ids[:n], val_ids[:cfg["subset"] - n]
@@ -262,7 +275,9 @@ def _train_unit(cfg, fold, runtime, directory):
     cache_rows = index.set_index("image_id")["row"]
     datasets = []
     for ids, training in ((train_ids, True), (val_ids, False), (outer_ids, False)):
-        labels = pd.Categorical(table.loc[ids, "target"], categories=CLASSES).codes
+        labels = (np.zeros(len(ids), dtype=np.int64) if final and not training and
+                  not runtime.get("evaluation_has_labels", False) else
+                  pd.Categorical(table.loc[ids, "target"], categories=CLASSES).codes)
         if (labels < 0).any():
             raise ValueError("unknown target label")
         datasets.append(CacheDataset(cache_rows.loc[ids].to_numpy(), labels, training,
@@ -270,7 +285,7 @@ def _train_unit(cfg, fold, runtime, directory):
     steps = len(datasets[0]) // cfg["batch_size"]
     if steps == 0:
         raise ValueError("inner training split is smaller than one effective batch")
-    seed = cfg["seed"] + fold
+    seed = cfg["seed"] if final else cfg["seed"] + fold
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -292,7 +307,7 @@ def _train_unit(cfg, fold, runtime, directory):
     initial = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     initial_rng = rng_state()
     checkpoint = load_checkpoint(directory)
-    micro = min(cfg["batch_size"], MAX_MICRO_BATCH)
+    micro = min(cfg["batch_size"], MAX_MICRO_BATCH, runtime.get("micro_batch", MAX_MICRO_BATCH))
     batch = {"micro_batch": micro, "accum": cfg["batch_size"] // micro}
     if checkpoint:
         batch.update({key: checkpoint[key] for key in batch})
@@ -302,6 +317,8 @@ def _train_unit(cfg, fold, runtime, directory):
     sampler = EpochSampler(len(datasets[0]), seed)
     train_loader = val_loader = None
     max_epoch = cfg["max_epochs"] + (cfg["phase1_epochs"] if cfg["arm"] == "t4" else 0)
+    if final:
+        max_epoch = cfg["final_epochs"]
     while True:
         epoch = checkpoint["epoch"] + 1 if checkpoint else 1
         best_score = checkpoint["best_score"] if checkpoint else -1.0
@@ -330,10 +347,10 @@ def _train_unit(cfg, fold, runtime, directory):
             save_weights(directory / "best.pt", best_model)
             print(f"resuming {directory} at epoch {epoch}", flush=True)
         train_loader = make_loader(datasets[0], batch["micro_batch"], workers, sampler)
-        val_loader = make_loader(datasets[1], batch["micro_batch"], workers)
+        val_loader = None if final else make_loader(datasets[1], batch["micro_batch"], workers)
         oom_message = None
         try:
-            while epoch <= max_epoch and bad_epochs < cfg["patience"]:
+            while epoch <= max_epoch and (final or bad_epochs < cfg["patience"]):
                 next_phase = phase_for(cfg, epoch)
                 if phase != next_phase:
                     phase = next_phase
@@ -348,9 +365,9 @@ def _train_unit(cfg, fold, runtime, directory):
                     timing=timing)
                 seconds = time.monotonic() - started
                 minutes += seconds / 60
-                improved = scores["macro_f1"] > best_score
+                improved = final or scores["macro_f1"] > best_score
                 if improved:
-                    best_score, best_epoch = scores["macro_f1"], epoch
+                    best_score, best_epoch = (0.0 if final else scores["macro_f1"]), epoch
                     best_model = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
                     save_weights(directory / "best.pt", best_model)
                 if cfg["arm"] != "t4" or phase == 2:
@@ -378,7 +395,7 @@ def _train_unit(cfg, fold, runtime, directory):
                     "epoch": epoch, "best_epoch": best_epoch, "best_score": best_score,
                     "minutes": minutes, "max_epoch_total": max_epoch})
                 print(f"{directory} epoch {epoch} phase {phase} train {train_loss:.4f} "
-                      f"val_f1 {scores['macro_f1']:.4f} best {best_score:.4f} {seconds:.1f}s", flush=True)
+                      f"val_f1 {scores['macro_f1']} best {best_score:.4f} {seconds:.1f}s", flush=True)
                 if os.environ.get("DL_STOP_AFTER_EPOCH") == str(epoch):
                     os._exit(3)
                 epoch += 1
@@ -391,7 +408,8 @@ def _train_unit(cfg, fold, runtime, directory):
             raise torch.cuda.OutOfMemoryError(f"micro-batch below 4: {oom_message}")
         batch = {"micro_batch": old // 2, "accum": batch["accum"] * 2}
         atomic_write_json(directory / "batch.json", batch)
-        append_experiment(cfg, fold, f"oom: micro_batch {old} -> {batch['micro_batch']}", **batch)
+        if not final:
+            append_experiment(cfg, fold, f"oom: micro_batch {old} -> {batch['micro_batch']}", **batch)
         del optimizer, scheduler, scaler, train_loader, val_loader
         model.zero_grad(set_to_none=True)
         torch.cuda.empty_cache()
@@ -400,22 +418,34 @@ def _train_unit(cfg, fold, runtime, directory):
     if cfg.get("timing"):
         return log.to_dict("records")
     model.load_state_dict(torch.load(directory / "best.pt", map_location="cpu", weights_only=True))
-    outer_loader = make_loader(datasets[2], 64, workers)
-    _, probabilities, labels = predict(model, outer_loader, mean, std)
-    true = np.asarray(CLASSES)[labels]
-    pred = np.asarray(CLASSES)[probabilities.argmax(1)]
-    predictions = pd.DataFrame({"image_id": outer_ids, "true": true, "pred": pred})
-    predictions[[f"p_{c}" for c in CLASSES]] = probabilities
+    outer_loader = make_loader(datasets[2], batch["micro_batch"] if final else 64, workers)
+    if final and (directory / "preds.csv").exists():
+        predictions = pd.read_csv(directory / "preds.csv")
+        assert np.array_equal(predictions.image_id, outer_ids), "saved evaluation ids differ"
+    else:
+        _, probabilities, labels = predict(model, outer_loader, mean, std)
+        true = np.asarray(CLASSES)[labels]
+        pred = np.asarray(CLASSES)[probabilities.argmax(1)]
+        predictions = pd.DataFrame({"image_id": outer_ids, "pred": pred})
+        if not final:
+            predictions.insert(1, "true", true)
+        predictions[[f"p_{c}" for c in CLASSES]] = probabilities
     atomic_to_csv(predictions, directory / "preds.csv")
     done = {"config_id": config_id(cfg), "cfg": cfg, "fold": fold,
-            "outer": metrics(true, pred), "best_epoch": best_epoch,
+            "outer": None if final else metrics(true, pred), "best_epoch": best_epoch,
             "best_val_macro_f1": best_score, "epochs_run": epoch - 1, **batch,
             "minutes": minutes, "finished": datetime.now(timezone.utc).isoformat(),
             "git_commit": git_commit()}
+    if final:
+        for key in ("outer", "best_val_macro_f1"):
+            done.pop(key)
+    if final:
+        append_experiment(cfg, fold, str(fold), epochs=done["epochs_run"],
+                          best_epoch=best_epoch, minutes=minutes, **batch)
     atomic_write_json(directory / "done.json", done)
     for name in ("last.pt", "last_prev.pt", "best.pt"):
         (directory / name).unlink(missing_ok=True)
-    if cfg["arm"] != "selftest":
+    if not final and cfg["arm"] != "selftest":
         destination = RESULTS_DL / "runs" / directory.relative_to(RUNS)
         for name in ("config.json", "log.csv", "preds.csv", "done.json"):
             atomic_write_text(destination / name, (directory / name).read_text(encoding="utf-8"))
