@@ -22,6 +22,12 @@ from evaluate import metrics
 
 AUGMENTATION = {"scale": [0.8, 1.0], "ratio": [0.9 * W / H, 1.1 * W / H],
                 "flip": 0.5, "brightness": 0.1, "contrast": 0.1}
+# channels_last makes BatchNorm models 7 to 9 times slower with this torch build on Windows;
+# only VGG16 (no BatchNorm) gains from it.
+CHANNELS_LAST = {"vgg16"}
+# Larger batches reach their effective size by accumulation: past about 6.5 GB the Windows driver
+# spills GPU memory to system RAM (10 times slower) instead of raising out-of-memory.
+MAX_MICRO_BATCH = 32
 EXPERIMENT_COLUMNS = ["timestamp", "arm", "backbone", "config_id", "fold", "epochs",
                       "best_epoch", "inner_val_macro_f1", "outer_macro_f1", "minutes",
                       "micro_batch", "accum", "notes"]
@@ -167,8 +173,7 @@ def make_loader(dataset, batch, workers, sampler=None):
 
 
 def normalize(images, mean, std):
-    return images.cuda(non_blocking=True).to(dtype=torch.float32,
-                                           memory_format=torch.channels_last).div_(255).sub_(mean).div_(std)
+    return images.cuda(non_blocking=True).to(dtype=torch.float32).div_(255).sub_(mean).div_(std)
 
 
 def run_epoch(model, train_loader, val_loader, criterion, optimizer, scheduler,
@@ -273,7 +278,10 @@ def _train_unit(cfg, fold, runtime, directory):
     torch.backends.cudnn.benchmark = True
     model = (FineTuneNet(cfg["backbone"]) if cfg["arm"] == "t4" else
              StockCNN(cfg["width_mult"], cfg["dropout"]))
-    model = model.cuda().to(memory_format=torch.channels_last)
+    model = model.cuda()
+    if cfg["backbone"] in CHANNELS_LAST:
+        # A channels_last model makes conv outputs channels_last even for NCHW input.
+        model = model.to(memory_format=torch.channels_last)
     counts = np.bincount(datasets[0].labels, minlength=3)
     if (counts == 0).any():
         raise ValueError("inner training split must contain all three classes")
@@ -284,7 +292,8 @@ def _train_unit(cfg, fold, runtime, directory):
     initial = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     initial_rng = rng_state()
     checkpoint = load_checkpoint(directory)
-    batch = {"micro_batch": cfg["batch_size"], "accum": 1}
+    micro = min(cfg["batch_size"], MAX_MICRO_BATCH)
+    batch = {"micro_batch": micro, "accum": cfg["batch_size"] // micro}
     if checkpoint:
         batch.update({key: checkpoint[key] for key in batch})
     if (directory / "batch.json").exists():
