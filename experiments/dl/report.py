@@ -24,7 +24,7 @@ LINEAR_PREDS = ROOT / "results/cv/main__linear_svc.preds.csv"
 FOLDS = list(range(5))
 BACKBONES = ["mobilenet_v3_large", "resnet50", "vgg16"]
 CANDIDATES = ([f"t1_{b}" for b in BACKBONES] + ["t1_vgg16_fc7", "t2", "t3"]
-              + [f"t4_{b}" for b in BACKBONES])
+              + [f"t4_{b}" for b in BACKBONES] + ["t5_pe_core_b16", "t5_pe_core_l14_336"])
 REFERENCE = "r_clip_vitb16"
 NAMES = CANDIDATES + [REFERENCE, "linear_svc"]
 METRICS = (["accuracy", "macro_precision", "macro_recall", "macro_f1"]
@@ -39,7 +39,7 @@ def load_units():
         arm = name.split("_", 1)[0]
         backbone = name.split("_", 1)[1] if "_" in name else "stock"
         root = RUNS_DIR / arm / backbone
-        if arm in ("t1", "r"):
+        if arm in ("t1", "r", "t5"):
             directories = sorted(p for p in root.iterdir() if p.is_dir()) if root.exists() else []
             assert len(directories) <= 1, f"{name}: expected one config_id directory, found {directories}"
             configs = [(p, None) for p in directories]
@@ -58,10 +58,10 @@ def load_units():
                 assert done["cfg"]["arm"] == arm and done["cfg"]["backbone"] == backbone, path
                 if cfg is not None:
                     assert done["cfg"] == cfg, f"config mismatch: {path}"
-                inner = float(done["inner_macro_f1"] if arm in ("t1", "r")
+                inner = float(done["inner_macro_f1"] if arm in ("t1", "r", "t5")
                               else done["best_val_macro_f1"])
                 assert np.isfinite(inner), f"non-finite inner score: {path}"
-                choice = (done["best_C"] if arm in ("t1", "r") else
+                choice = (done["best_C"] if arm in ("t1", "r", "t5") else
                           done["cfg"]["config_index"] if arm == "t3" else
                           done["cfg"]["lr"] if arm == "t4" else 0)
                 units[name][fold].append({"path": path, "done": done,

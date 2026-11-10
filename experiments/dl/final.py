@@ -30,9 +30,9 @@ import train
 
 def saved_config(candidate):
     arm, _, backbone = candidate.partition("_")
-    if arm not in ("t1", "t2", "t3", "t4"):
+    if arm not in ("t1", "t2", "t3", "t4", "t5"):
         raise ValueError(f"unsupported final model: {candidate}")
-    backbone = backbone if arm in ("t1", "t4") else "stock"
+    backbone = backbone if arm in ("t1", "t4", "t5") else "stock"
     scores = pd.read_csv(RESULTS_DL / "fold_scores.csv")
     scores = scores.loc[scores.candidate == candidate].sort_values("fold")
     if scores.fold.tolist() != list(range(5)):
@@ -43,7 +43,7 @@ def saved_config(candidate):
         for path in (RESULTS_DL / "runs" / arm / backbone).glob(f"*/fold{row.fold}/done.json"):
             done = json.loads(path.read_text(encoding="utf-8"))
             cfg = done["cfg"]
-            choice = (done["best_C"] if arm == "t1" else cfg["config_index"] if arm == "t3"
+            choice = (done["best_C"] if arm in ("t1", "t5") else cfg["config_index"] if arm == "t3"
                       else cfg["lr"] if arm == "t4" else 0)
             if choice == row.selected:
                 assert done["fold"] == row.fold and cfg["arm"] == arm and cfg["backbone"] == backbone
@@ -56,7 +56,7 @@ def saved_config(candidate):
     chosen = min(counts, key=lambda choice: (-counts[choice], choice))
     cfg = dict(units[scores.selected.tolist().index(chosen)]["cfg"])
     assert cfg["target_col"] == TARGET_COL
-    if arm != "t1":
+    if arm not in ("t1", "t5"):
         epochs = [max(0, u["best_epoch"] - 3) if arm == "t4" else u["best_epoch"] for u in units]
         cfg["final_epochs"] = int(np.median(epochs)) + (3 if arm == "t4" else 0)
         if cfg["final_epochs"] < 1:
@@ -227,7 +227,7 @@ def main():
             raise SystemExit("No started test opening to resume")
     cfg = saved_config(gate["final_model"])
     if args.dry_epochs is not None:
-        if cfg["arm"] == "t1":
+        if cfg["arm"] in ("t1", "t5"):
             parser.error("--dry-epochs applies to T2, T3 and T4")
         cfg["final_epochs"] = args.dry_epochs
     mode = "dryrun" if args.dry_run else "test"
@@ -244,7 +244,7 @@ def main():
     evaluation = folds.loc[folds.fold == 0].copy() if args.dry_run else test_table()
     if not args.dry_run:
         assert len(evaluation) == 1274
-    if cfg["arm"] == "t1":
+    if cfg["arm"] in ("t1", "t5"):
         pred, details = final_head(cfg, mode, training, evaluation)
     else:
         directory = unit_dir(cfg, mode)

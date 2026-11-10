@@ -16,8 +16,12 @@ from dl.common import (CACHE, CLASSES, IMAGENET_MEAN, IMAGENET_STD, RESULTS_DL,
                        git_commit, load_cache, manifest_check, sha256_file,
                        test_table, train_table, write_manifest)
 
-BACKBONE_NAMES = ("mobilenet_v3_large", "resnet50", "vgg16", "vgg16_fc7", "clip_vitb16")
-DIMS = dict(zip(BACKBONE_NAMES, (960, 2048, 512, 4096, 512)))
+BACKBONE_NAMES = ("mobilenet_v3_large", "resnet50", "vgg16", "vgg16_fc7", "clip_vitb16",
+                  "pe_core_b16", "pe_core_l14_336")
+DIMS = dict(zip(BACKBONE_NAMES, (960, 2048, 512, 4096, 512, 1024, 1024)))
+OPEN_CLIP_MODELS = {"clip_vitb16": ("ViT-B-16", "laion2b_s34b_b88k"),
+                    "pe_core_b16": ("PE-Core-B-16", "meta"),
+                    "pe_core_l14_336": ("PE-Core-L-14-336", "meta")}
 C_GRID = [0.001, 0.01, 0.1, 1]
 N_ROWS = 6955
 
@@ -52,16 +56,30 @@ def embedding_spec(name):
     from dl.models import BACKBONES
 
     cache_manifest = json.loads((CACHE / "images_224x400.manifest.json").read_text(encoding="utf-8"))
-    clip = name == "clip_vitb16"
+    clip = name in OPEN_CLIP_MODELS
     inputs = {"n_rows": N_ROWS}
     if clip:
         inputs["file_list_sha256"] = cache_manifest["inputs"]["file_list_sha256"]
     else:
         inputs["cache_content_hash"] = cache_manifest["content_hash"]
     params = {"backbone": name,
-              "weights": "laion2b_s34b_b88k" if clip else BACKBONES[name.removesuffix("_fc7")][0],
+              "weights": OPEN_CLIP_MODELS[name][1] if clip else BACKBONES[name.removesuffix("_fc7")][0],
               "pooling": "clip_image" if clip else "fc7" if name == "vgg16_fc7" else "gap",
               "normalization": "clip" if clip else "imagenet", "dtype": "float32"}
+    if name.startswith("pe_core_"):
+        from huggingface_hub import try_to_load_from_cache
+
+        model, _ = OPEN_CLIP_MODELS[name]
+        cache_dir = Path(os.environ["HF_HOME"]) / "hub"
+        weights = try_to_load_from_cache(f"timm/{model}", "open_clip_model.safetensors",
+                                         cache_dir=cache_dir)
+        if not isinstance(weights, str) or not Path(weights).is_file():
+            raise FileNotFoundError(
+                f"offline PE-Core weights missing: timm/{model}/open_clip_model.safetensors "
+                f"under {cache_dir}; populate the local Hugging Face cache before embedding")
+        params.update(open_clip_model=model, normalization="open_clip",
+                      batch_size=16 if name == "pe_core_l14_336" else 32,
+                      weights_sha256=sha256_file(weights))
     return inputs, params
 
 
@@ -99,14 +117,14 @@ def embed(name):
     assert len(index) == len(cache) == N_ROWS
     assert np.array_equal(index.row, np.arange(N_ROWS)), "cache index is not in row order"
     del cache
-    clip = name == "clip_vitb16"
+    clip = name in OPEN_CLIP_MODELS
     if clip:
         # Hugging Face must resolve the supplied weights entirely from its local cache.
         os.environ["HF_HUB_OFFLINE"] = "1"
         import open_clip
 
-        model, _, preprocess = open_clip.create_model_and_transforms(
-            "ViT-B-16", pretrained="laion2b_s34b_b88k")
+        model_name, tag = OPEN_CLIP_MODELS[name]
+        model, _, preprocess = open_clip.create_model_and_transforms(model_name, pretrained=tag)
         files = pd.concat([train_table(), test_table()]).set_index("image_id").loc[index.image_id, "file"]
         dataset = EmbeddingDataset(N_ROWS, files.to_list(), preprocess)
     else:
@@ -120,7 +138,7 @@ def embed(name):
         model = EmbedNet(name)
         dataset = EmbeddingDataset(N_ROWS)
     model = model.float().eval().cuda()
-    loader = DataLoader(dataset, batch_size=32, shuffle=False, num_workers=2,
+    loader = DataLoader(dataset, batch_size=params.get("batch_size", 32), shuffle=False, num_workers=2,
                         persistent_workers=True, pin_memory=True)
     mean = torch.tensor(IMAGENET_MEAN, device="cuda").view(1, 3, 1, 1)
     std = torch.tensor(IMAGENET_STD, device="cuda").view(1, 3, 1, 1)
@@ -179,7 +197,8 @@ def head(name, target_col=TARGET_COL):
     y = table.target.to_numpy()
     assert np.isin(y, CLASSES).all(), "unknown target label"
     groups, folds = table.cv_group.to_numpy(), table.fold.to_numpy()
-    cfg = {"arm": "r" if name == "clip_vitb16" else "t1", "backbone": name,
+    cfg = {"arm": "t5" if name.startswith("pe_core_") else "r" if name in OPEN_CLIP_MODELS else "t1",
+           "backbone": name,
            "target_col": target_col, "C_grid": C_GRID, "scaler": "standard",
            "max_iter": 5000, "class_weight": "balanced", "inner_cv": "train.inner_cv()",
            "embedding_hash": manifest["content_hash"]}
