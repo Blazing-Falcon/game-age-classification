@@ -1,0 +1,439 @@
+C | dummy_most_frequent | arm none
+              precision    recall  f1-score   support
+
+        anak     0.4792    1.0000    0.6479       667
+      remaja     0.0000    0.0000    0.0000       615
+      dewasa     0.0000    0.0000    0.0000       110
+
+    accuracy                         0.4792      1392
+   macro avg     0.1597    0.3333    0.2160      1392
+weighted avg     0.2296    0.4792    0.3104      1392
+
+C | dummy_stratified | arm none
+              precision    recall  f1-score   support
+
+        anak     0.4766    0.4588    0.4675       667
+      remaja     0.4344    0.4472    0.4407       615
+      dewasa     0.0855    0.0909    0.0881       110
+
+    accuracy                         0.4246      1392
+   macro avg     0.3322    0.3323    0.3321      1392
+weighted avg     0.4271    0.4246    0.4257      1392
+
+C | linear_svc | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7451    0.6837    0.7131       667
+      remaja     0.6411    0.6797    0.6598       615
+      dewasa     0.1719    0.2000    0.1849       110
+
+    accuracy                         0.6437      1392
+   macro avg     0.5194    0.5211    0.5193      1392
+weighted avg     0.6539    0.6437    0.6478      1392
+
+C | linear_svc | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7434    0.6777    0.7090       667
+      remaja     0.6463    0.6358    0.6410       615
+      dewasa     0.1620    0.2636    0.2007       110
+
+    accuracy                         0.6264      1392
+   macro avg     0.5172    0.5257    0.5169      1392
+weighted avg     0.6546    0.6264    0.6388      1392
+
+C | svc_rbf | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7351    0.7196    0.7273       667
+      remaja     0.6407    0.5740    0.6055       615
+      dewasa     0.1489    0.2545    0.1879       110
+
+    accuracy                         0.6185      1392
+   macro avg     0.5082    0.5161    0.5069      1392
+weighted avg     0.6470    0.6185    0.6308      1392
+
+C | svc_rbf | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7124    0.6612    0.6858       667
+      remaja     0.6122    0.6211    0.6166       615
+      dewasa     0.1611    0.2182    0.1853       110
+
+    accuracy                         0.6085      1392
+   macro avg     0.4952    0.5002    0.4959      1392
+weighted avg     0.6246    0.6085    0.6157      1392
+
+C | logreg | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7420    0.6597    0.6984       667
+      remaja     0.6084    0.4927    0.5445       615
+      dewasa     0.1561    0.4273    0.2287       110
+
+    accuracy                         0.5675      1392
+   macro avg     0.5022    0.5265    0.4905      1392
+weighted avg     0.6367    0.5675    0.5933      1392
+
+C | logreg | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7577    0.6657    0.7087       667
+      remaja     0.6408    0.6179    0.6291       615
+      dewasa     0.1643    0.3182    0.2167       110
+
+    accuracy                         0.6171      1392
+   macro avg     0.5209    0.5339    0.5182      1392
+weighted avg     0.6592    0.6171    0.6347      1392
+
+C | random_forest | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7209    0.6582    0.6881       667
+      remaja     0.6095    0.6878    0.6463       615
+      dewasa     0.1573    0.1273    0.1407       110
+
+    accuracy                         0.6293      1392
+   macro avg     0.4959    0.4911    0.4917      1392
+weighted avg     0.6271    0.6293    0.6264      1392
+
+C | random_forest | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7134    0.6792    0.6959       667
+      remaja     0.6144    0.6374    0.6257       615
+      dewasa     0.1513    0.1636    0.1572       110
+
+    accuracy                         0.6200      1392
+   macro avg     0.4930    0.4934    0.4929      1392
+weighted avg     0.6252    0.6200    0.6223      1392
+
+C | hist_gb | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7243    0.6657    0.6937       667
+      remaja     0.6195    0.7333    0.6716       615
+      dewasa     0.1961    0.0909    0.1242       110
+
+    accuracy                         0.6501      1392
+   macro avg     0.5133    0.4966    0.4965      1392
+weighted avg     0.6363    0.6501    0.6390      1392
+
+C | hist_gb | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7342    0.6957    0.7144       667
+      remaja     0.6191    0.6846    0.6502       615
+      dewasa     0.1625    0.1182    0.1368       110
+
+    accuracy                         0.6451      1392
+   macro avg     0.5053    0.4995    0.5005      1392
+weighted avg     0.6382    0.6451    0.6404      1392
+
+C | knn | arm none
+              precision    recall  f1-score   support
+
+        anak     0.6787    0.4528    0.5432       667
+      remaja     0.5251    0.7642    0.6225       615
+      dewasa     0.1538    0.0727    0.0988       110
+
+    accuracy                         0.5603      1392
+   macro avg     0.4525    0.4299    0.4215      1392
+weighted avg     0.5694    0.5603    0.5431      1392
+
+C | knn | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.6798    0.4393    0.5337       667
+      remaja     0.5171    0.6650    0.5818       615
+      dewasa     0.0882    0.1364    0.1071       110
+
+    accuracy                         0.5151      1392
+   macro avg     0.4284    0.4136    0.4075      1392
+weighted avg     0.5612    0.5151    0.5212      1392
+
+C | gaussian_nb | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7344    0.4603    0.5659       667
+      remaja     0.5279    0.5236    0.5257       615
+      dewasa     0.1429    0.4727    0.2194       110
+
+    accuracy                         0.4892      1392
+   macro avg     0.4684    0.4855    0.4370      1392
+weighted avg     0.5964    0.4892    0.5208      1392
+
+C | gaussian_nb | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7432    0.4513    0.5616       667
+      remaja     0.5311    0.5268    0.5290       615
+      dewasa     0.1353    0.4636    0.2094       110
+
+    accuracy                         0.4856      1392
+   macro avg     0.4699    0.4806    0.4333      1392
+weighted avg     0.6015    0.4856    0.5193      1392
+
+D | t2_stock | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7723    0.6762    0.7210       667
+      remaja     0.6278    0.6472    0.6373       615
+      dewasa     0.2356    0.3727    0.2887       110
+
+    accuracy                         0.6394      1392
+   macro avg     0.5452    0.5653    0.5490      1392
+weighted avg     0.6660    0.6394    0.6499      1392
+
+D | t2_stock | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7657    0.7301    0.7475       667
+      remaja     0.6646    0.6829    0.6736       615
+      dewasa     0.2500    0.2818    0.2650       110
+
+    accuracy                         0.6739      1392
+   macro avg     0.5601    0.5650    0.5620      1392
+weighted avg     0.6803    0.6739    0.6767      1392
+
+H | t3_stock | arm none
+              precision    recall  f1-score   support
+
+        anak     0.7658    0.6912    0.7266       667
+      remaja     0.6415    0.6488    0.6451       615
+      dewasa     0.1786    0.2727    0.2158       110
+
+    accuracy                         0.6394      1392
+   macro avg     0.5286    0.5376    0.5292      1392
+weighted avg     0.6645    0.6394    0.6502      1392
+
+H | t3_stock | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.7685    0.7316    0.7496       667
+      remaja     0.6762    0.6927    0.6843       615
+      dewasa     0.2283    0.2636    0.2447       110
+
+    accuracy                         0.6774      1392
+   macro avg     0.5577    0.5627    0.5596      1392
+weighted avg     0.6850    0.6774    0.6809      1392
+
+TL | t1_mobilenet_v3_large | arm none
+              precision    recall  f1-score   support
+
+        anak     0.8141    0.8336    0.8237       667
+      remaja     0.7540    0.6130    0.6762       615
+      dewasa     0.3062    0.5818    0.4013       110
+
+    accuracy                         0.7162      1392
+   macro avg     0.6248    0.6761    0.6337      1392
+weighted avg     0.7474    0.7162    0.7252      1392
+
+TL | t1_mobilenet_v3_large | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.8381    0.8306    0.8343       667
+      remaja     0.7439    0.6992    0.7209       615
+      dewasa     0.3203    0.4455    0.3726       110
+
+    accuracy                         0.7421      1392
+   macro avg     0.6341    0.6584    0.6426      1392
+weighted avg     0.7556    0.7421    0.7477      1392
+
+TL | t1_resnet50 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.8554    0.8426    0.8489       667
+      remaja     0.7631    0.7805    0.7717       615
+      dewasa     0.3774    0.3636    0.3704       110
+
+    accuracy                         0.7773      1392
+   macro avg     0.6653    0.6622    0.6637      1392
+weighted avg     0.7769    0.7773    0.7770      1392
+
+TL | t1_resnet50 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.8659    0.8426    0.8541       667
+      remaja     0.7630    0.7854    0.7740       615
+      dewasa     0.3727    0.3727    0.3727       110
+
+    accuracy                         0.7802      1392
+   macro avg     0.6672    0.6669    0.6670      1392
+weighted avg     0.7815    0.7802    0.7807      1392
+
+TL | t1_vgg16 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.8364    0.8126    0.8243       667
+      remaja     0.7562    0.6455    0.6965       615
+      dewasa     0.2740    0.5455    0.3647       110
+
+    accuracy                         0.7177      1392
+   macro avg     0.6222    0.6679    0.6285      1392
+weighted avg     0.7565    0.7177    0.7315      1392
+
+TL | t1_vgg16 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.8391    0.8051    0.8217       667
+      remaja     0.7328    0.6911    0.7113       615
+      dewasa     0.2616    0.4091    0.3191       110
+
+    accuracy                         0.7234      1392
+   macro avg     0.6111    0.6351    0.6174      1392
+weighted avg     0.7465    0.7234    0.7332      1392
+
+TL | t1_vgg16_fc7 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.8478    0.8186    0.8330       667
+      remaja     0.7382    0.7610    0.7494       615
+      dewasa     0.3421    0.3545    0.3482       110
+
+    accuracy                         0.7565      1392
+   macro avg     0.6427    0.6447    0.6435      1392
+weighted avg     0.7594    0.7565    0.7577      1392
+
+TL | t1_vgg16_fc7 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.8460    0.8156    0.8305       667
+      remaja     0.7344    0.7642    0.7490       615
+      dewasa     0.3211    0.3182    0.3196       110
+
+    accuracy                         0.7536      1392
+   macro avg     0.6338    0.6327    0.6331      1392
+weighted avg     0.7552    0.7536    0.7541      1392
+
+TL | t5_pe_core_b16 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.9272    0.8981    0.9124       667
+      remaja     0.8474    0.8309    0.8391       615
+      dewasa     0.5385    0.7000    0.6087       110
+
+    accuracy                         0.8527      1392
+   macro avg     0.7710    0.8096    0.7867      1392
+weighted avg     0.8613    0.8527    0.8560      1392
+
+TL | t5_pe_core_b16 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.9346    0.8996    0.9167       667
+      remaja     0.8297    0.8715    0.8501       615
+      dewasa     0.5962    0.5636    0.5794       110
+
+    accuracy                         0.8606      1392
+   macro avg     0.7868    0.7782    0.7821      1392
+weighted avg     0.8615    0.8606    0.8606      1392
+
+TL | t5_pe_core_l14_336 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.9620    0.9100    0.9353       667
+      remaja     0.8583    0.8472    0.8527       615
+      dewasa     0.5195    0.7273    0.6061       110
+
+    accuracy                         0.8678      1392
+   macro avg     0.7799    0.8282    0.7980      1392
+weighted avg     0.8812    0.8678    0.8728      1392
+
+TL | t5_pe_core_l14_336 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.9661    0.8981    0.9308       667
+      remaja     0.8298    0.8878    0.8578       615
+      dewasa     0.5351    0.5545    0.5446       110
+
+    accuracy                         0.8664      1392
+   macro avg     0.7770    0.7801    0.7778      1392
+weighted avg     0.8718    0.8664    0.8681      1392
+
+TL | r_clip_vitb16 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.9159    0.8981    0.9069       667
+      remaja     0.8405    0.8228    0.8316       615
+      dewasa     0.5294    0.6545    0.5854       110
+
+    accuracy                         0.8455      1392
+   macro avg     0.7619    0.7918    0.7746      1392
+weighted avg     0.8521    0.8455    0.8482      1392
+
+TL | r_clip_vitb16 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.9112    0.8921    0.9015       667
+      remaja     0.8223    0.8504    0.8361       615
+      dewasa     0.5631    0.5273    0.5446       110
+
+    accuracy                         0.8448      1392
+   macro avg     0.7655    0.7566    0.7607      1392
+weighted avg     0.8444    0.8448    0.8444      1392
+
+TL | t4_mobilenet_v3_large | arm none
+              precision    recall  f1-score   support
+
+        anak     0.8161    0.8981    0.8551       667
+      remaja     0.8067    0.7398    0.7718       615
+      dewasa     0.5106    0.4364    0.4706       110
+
+    accuracy                         0.7917      1392
+   macro avg     0.7112    0.6914    0.6992      1392
+weighted avg     0.7878    0.7917    0.7879      1392
+
+TL | t4_mobilenet_v3_large | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.8425    0.8501    0.8463       667
+      remaja     0.7484    0.7837    0.7657       615
+      dewasa     0.4000    0.2727    0.3243       110
+
+    accuracy                         0.7751      1392
+   macro avg     0.6636    0.6355    0.6454      1392
+weighted avg     0.7660    0.7751    0.7694      1392
+
+TL | t4_resnet50 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.8685    0.8816    0.8750       667
+      remaja     0.7930    0.8098    0.8013       615
+      dewasa     0.4943    0.3909    0.4365       110
+
+    accuracy                         0.8111      1392
+   macro avg     0.7186    0.6941    0.7043      1392
+weighted avg     0.8056    0.8111    0.8078      1392
+
+TL | t4_resnet50 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.8477    0.9010    0.8735       667
+      remaja     0.7980    0.7967    0.7974       615
+      dewasa     0.4638    0.2909    0.3575       110
+
+    accuracy                         0.8068      1392
+   macro avg     0.7032    0.6629    0.6762      1392
+weighted avg     0.7954    0.8068    0.7991      1392
+
+TL | t4_vgg16 | arm none
+              precision    recall  f1-score   support
+
+        anak     0.8730    0.8036    0.8368       667
+      remaja     0.7409    0.8276    0.7819       615
+      dewasa     0.4725    0.3909    0.4279       110
+
+    accuracy                         0.7816      1392
+   macro avg     0.6955    0.6740    0.6822      1392
+weighted avg     0.7830    0.7816    0.7802      1392
+
+TL | t4_vgg16 | arm aug
+              precision    recall  f1-score   support
+
+        anak     0.8463    0.8501    0.8482       667
+      remaja     0.7634    0.8081    0.7852       615
+      dewasa     0.5211    0.3364    0.4088       110
+
+    accuracy                         0.7909      1392
+   macro avg     0.7103    0.6649    0.6807      1392
+weighted avg     0.7840    0.7909    0.7856      1392
