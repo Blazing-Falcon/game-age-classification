@@ -1,0 +1,63 @@
+{
+  "run": "C__gaussian_nb__aug",
+  "family": "C",
+  "model": "gaussian_nb",
+  "arm": "aug",
+  "chosen": {
+    "prep__hog__pca__n_components": 100
+  },
+  "val_macro_f1": 0.419928084105198,
+  "configs": [
+    {
+      "config": {
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.4157650343165073,
+      "val_accuracy": 0.4490566037735849,
+      "minutes": 0.012486435000027996
+    },
+    {
+      "config": {
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.419928084105198,
+      "val_accuracy": 0.4540880503144654,
+      "minutes": 0.01778943000002376
+    },
+    {
+      "config": {
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.41352487291212775,
+      "val_accuracy": 0.4477987421383648,
+      "minutes": 0.02604725166662926
+    }
+  ],
+  "minutes": 0.044934691666700624,
+  "test_preds": "results/holdout/test_preds/C__gaussian_nb__aug.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:25:29.121443+00:00",
+  "git_commit": "c1b66017",
+  "score_kind": "proba",
+  "n_train": 5522,
+  "val_metrics": {
+    "accuracy": 0.4540880503144654,
+    "macro_precision": 0.4696387841549132,
+    "macro_recall": 0.4982071637123073,
+    "macro_f1": 0.419928084105198,
+    "balanced_accuracy": 0.4982071637123073,
+    "precision_anak": 0.7649769585253456,
+    "recall_anak": 0.4356955380577428,
+    "f1_anak": 0.5551839464882943,
+    "support_anak": 381,
+    "precision_remaja": 0.5,
+    "recall_remaja": 0.4460227272727273,
+    "f1_remaja": 0.47147147147147145,
+    "support_remaja": 352,
+    "precision_dewasa": 0.14393939393939395,
+    "recall_dewasa": 0.6129032258064516,
+    "f1_dewasa": 0.2331288343558282,
+    "support_dewasa": 62,
+    "n": 795
+  }
+}

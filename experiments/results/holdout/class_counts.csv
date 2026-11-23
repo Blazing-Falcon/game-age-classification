@@ -1,0 +1,5 @@
+role,anak,remaja,dewasa
+train none,2284,2107,377
+train aug,2284,2107,1131
+val,381,352,62
+test,667,615,110

@@ -1,0 +1,69 @@
+{
+  "run": "D__t2_stock__none",
+  "family": "D",
+  "model": "t2_stock",
+  "arm": "none",
+  "chosen": {
+    "config_index": 0,
+    "config_id": "2ceac85da8"
+  },
+  "val_macro_f1": 0.5532054634702026,
+  "configs": [
+    {
+      "config": {
+        "arm": "t2",
+        "backbone": "stock",
+        "width_mult": 1,
+        "dropout": 0.3,
+        "lr": 0.001,
+        "weight_decay": 0.0001,
+        "batch_size": 32,
+        "max_epochs": 40,
+        "patience": 8,
+        "warmup_epochs": 2,
+        "phase1_epochs": 0,
+        "phase1_lr": null,
+        "seed": 20261123,
+        "target_col": "visual_age_v2",
+        "augmentation": null,
+        "subset": null,
+        "data_arm": "none",
+        "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+        "image_cache_hash": "d5b6820584bb30719fa3958a5311b6827ffc213a797e683a1872ed835314450b",
+        "copy_cache_hash": null
+      },
+      "config_id": "2ceac85da8",
+      "best_epoch": 19,
+      "epochs_run": 27,
+      "minutes": 12.802100000000067,
+      "val_macro_f1": 0.5532054634702026
+    }
+  ],
+  "minutes": 12.802100000000067,
+  "test_preds": "results/holdout/test_preds/D__t2_stock__none.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:31:31.059849+00:00",
+  "git_commit": "c1b66017",
+  "chosen_config": {
+    "arm": "t2",
+    "backbone": "stock",
+    "width_mult": 1,
+    "dropout": 0.3,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "max_epochs": 40,
+    "patience": 8,
+    "warmup_epochs": 2,
+    "phase1_epochs": 0,
+    "phase1_lr": null,
+    "seed": 20261123,
+    "target_col": "visual_age_v2",
+    "augmentation": null,
+    "subset": null,
+    "data_arm": "none",
+    "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+    "image_cache_hash": "d5b6820584bb30719fa3958a5311b6827ffc213a797e683a1872ed835314450b",
+    "copy_cache_hash": null
+  }
+}

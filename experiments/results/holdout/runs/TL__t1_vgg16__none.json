@@ -1,0 +1,85 @@
+{
+  "run": "TL__t1_vgg16__none",
+  "family": "TL",
+  "model": "t1_vgg16",
+  "arm": "none",
+  "chosen": {
+    "C": 0.001
+  },
+  "val_macro_f1": 0.692829640828759,
+  "configs": [
+    {
+      "config": {
+        "C": 0.0001
+      },
+      "val_macro_f1": 0.6511878338464563,
+      "val_accuracy": 0.7320754716981132,
+      "converged": true,
+      "minutes": 0.0028666666667049867
+    },
+    {
+      "config": {
+        "C": 0.001
+      },
+      "val_macro_f1": 0.692829640828759,
+      "val_accuracy": 0.7723270440251573,
+      "converged": true,
+      "minutes": 0.003900000000006306
+    },
+    {
+      "config": {
+        "C": 0.01
+      },
+      "val_macro_f1": 0.669286131572303,
+      "val_accuracy": 0.7572327044025158,
+      "converged": true,
+      "minutes": 0.0057333333333493405
+    },
+    {
+      "config": {
+        "C": 0.1
+      },
+      "val_macro_f1": 0.6507864457118177,
+      "val_accuracy": 0.740880503144654,
+      "converged": true,
+      "minutes": 0.008333333333333333
+    },
+    {
+      "config": {
+        "C": 1
+      },
+      "val_macro_f1": 0.6444484594852156,
+      "val_accuracy": 0.7295597484276729,
+      "converged": true,
+      "minutes": 0.009900000000016007
+    }
+  ],
+  "minutes": 0.015366666666644354,
+  "test_preds": "results/holdout/test_preds/TL__t1_vgg16__none.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:17:39.792660+00:00",
+  "git_commit": "c1b66017",
+  "backbone": "vgg16",
+  "embedding_hash": "029058d90d5aa3ed0f868ad18394bd849c38832d1dc6eebee0183555b88405ad",
+  "copy_embedding_hash": null,
+  "val_metrics": {
+    "accuracy": 0.7723270440251573,
+    "macro_precision": 0.6816900395163105,
+    "macro_recall": 0.7517529081775335,
+    "macro_f1": 0.692829640828759,
+    "balanced_accuracy": 0.7517529081775335,
+    "precision_anak": 0.8721227621483376,
+    "recall_anak": 0.89501312335958,
+    "f1_anak": 0.883419689119171,
+    "support_anak": 381,
+    "precision_remaja": 0.8237410071942446,
+    "recall_remaja": 0.6505681818181818,
+    "f1_remaja": 0.726984126984127,
+    "support_remaja": 352,
+    "precision_dewasa": 0.3492063492063492,
+    "recall_dewasa": 0.7096774193548387,
+    "f1_dewasa": 0.46808510638297873,
+    "support_dewasa": 62,
+    "n": 795
+  }
+}

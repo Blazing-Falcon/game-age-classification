@@ -1,0 +1,161 @@
+{
+  "run": "C__hist_gb__aug",
+  "family": "C",
+  "model": "hist_gb",
+  "arm": "aug",
+  "chosen": {
+    "clf__learning_rate": 0.1,
+    "clf__max_depth": null,
+    "prep__hog__pca__n_components": 100
+  },
+  "val_macro_f1": 0.5687384698723753,
+  "configs": [
+    {
+      "config": {
+        "clf__learning_rate": 0.05,
+        "clf__max_depth": null,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5594945740056662,
+      "val_accuracy": 0.6616352201257861,
+      "minutes": 0.23197742666664756
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.05,
+        "clf__max_depth": null,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.5474976518689937,
+      "val_accuracy": 0.650314465408805,
+      "minutes": 0.3094141233333479
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.05,
+        "clf__max_depth": null,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5260086867626184,
+      "val_accuracy": 0.6352201257861635,
+      "minutes": 0.49412881833328964
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.05,
+        "clf__max_depth": 6,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5425123386825629,
+      "val_accuracy": 0.6452830188679245,
+      "minutes": 0.20305297333331207
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.05,
+        "clf__max_depth": 6,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.5387597771017857,
+      "val_accuracy": 0.650314465408805,
+      "minutes": 0.27948636833334606
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.05,
+        "clf__max_depth": 6,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5190164842778372,
+      "val_accuracy": 0.6251572327044025,
+      "minutes": 0.45529606833333675
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.1,
+        "clf__max_depth": null,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5354938946973916,
+      "val_accuracy": 0.650314465408805,
+      "minutes": 0.22054415999997826
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.1,
+        "clf__max_depth": null,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.5687384698723753,
+      "val_accuracy": 0.6792452830188679,
+      "minutes": 0.31222068833333955
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.1,
+        "clf__max_depth": null,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5355595678481618,
+      "val_accuracy": 0.650314465408805,
+      "minutes": 0.46449953999999705
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.1,
+        "clf__max_depth": 6,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5461657678880877,
+      "val_accuracy": 0.660377358490566,
+      "minutes": 0.20608006166670143
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.1,
+        "clf__max_depth": 6,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.5491621080594663,
+      "val_accuracy": 0.6540880503144654,
+      "minutes": 0.2623500250000385
+    },
+    {
+      "config": {
+        "clf__learning_rate": 0.1,
+        "clf__max_depth": 6,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5435431158551212,
+      "val_accuracy": 0.6566037735849056,
+      "minutes": 0.4030591116666983
+    }
+  ],
+  "minutes": 1.1243419866666349,
+  "test_preds": "results/holdout/test_preds/C__hist_gb__aug.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:25:11.215599+00:00",
+  "git_commit": "c1b66017",
+  "score_kind": "proba",
+  "n_train": 5522,
+  "val_metrics": {
+    "accuracy": 0.6792452830188679,
+    "macro_precision": 0.5721485731873543,
+    "macro_recall": 0.5659042321872522,
+    "macro_f1": 0.5687384698723753,
+    "balanced_accuracy": 0.5659042321872523,
+    "precision_anak": 0.7619047619047619,
+    "recall_anak": 0.7559055118110236,
+    "f1_anak": 0.758893280632411,
+    "support_anak": 381,
+    "precision_remaja": 0.6509695290858726,
+    "recall_remaja": 0.6676136363636364,
+    "f1_remaja": 0.6591865357643759,
+    "support_remaja": 352,
+    "precision_dewasa": 0.30357142857142855,
+    "recall_dewasa": 0.27419354838709675,
+    "f1_dewasa": 0.288135593220339,
+    "support_dewasa": 62,
+    "n": 795
+  }
+}

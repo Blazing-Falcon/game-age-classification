@@ -1,0 +1,43 @@
+{
+  "run": "C__dummy_most_frequent__none",
+  "family": "C",
+  "model": "dummy_most_frequent",
+  "arm": "none",
+  "chosen": {},
+  "val_macro_f1": 0.21598639455782312,
+  "configs": [
+    {
+      "config": {},
+      "val_macro_f1": 0.21598639455782312,
+      "val_accuracy": 0.47924528301886793,
+      "minutes": 0.16511257333331741
+    }
+  ],
+  "minutes": 0.408831839999948,
+  "test_preds": "results/holdout/test_preds/C__dummy_most_frequent__none.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:17:46.524834+00:00",
+  "git_commit": "c1b66017",
+  "score_kind": "proba",
+  "n_train": 4768,
+  "val_metrics": {
+    "accuracy": 0.47924528301886793,
+    "macro_precision": 0.15974842767295597,
+    "macro_recall": 0.3333333333333333,
+    "macro_f1": 0.21598639455782312,
+    "balanced_accuracy": 0.3333333333333333,
+    "precision_anak": 0.47924528301886793,
+    "recall_anak": 1.0,
+    "f1_anak": 0.6479591836734694,
+    "support_anak": 381,
+    "precision_remaja": 0.0,
+    "recall_remaja": 0.0,
+    "f1_remaja": 0.0,
+    "support_remaja": 352,
+    "precision_dewasa": 0.0,
+    "recall_dewasa": 0.0,
+    "f1_dewasa": 0.0,
+    "support_dewasa": 62,
+    "n": 795
+  }
+}

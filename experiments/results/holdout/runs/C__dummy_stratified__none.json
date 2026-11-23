@@ -1,0 +1,43 @@
+{
+  "run": "C__dummy_stratified__none",
+  "family": "C",
+  "model": "dummy_stratified",
+  "arm": "none",
+  "chosen": {},
+  "val_macro_f1": 0.30419349640809995,
+  "configs": [
+    {
+      "config": {},
+      "val_macro_f1": 0.30419349640809995,
+      "val_accuracy": 0.4037735849056604,
+      "minutes": 0.16722526666665846
+    }
+  ],
+  "minutes": 0.3796211550000104,
+  "test_preds": "results/holdout/test_preds/C__dummy_stratified__none.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:18:09.470642+00:00",
+  "git_commit": "c1b66017",
+  "score_kind": "proba",
+  "n_train": 4768,
+  "val_metrics": {
+    "accuracy": 0.4037735849056604,
+    "macro_precision": 0.304431518379974,
+    "macro_recall": 0.3041470072839136,
+    "macro_f1": 0.30419349640809995,
+    "balanced_accuracy": 0.3041470072839136,
+    "precision_anak": 0.46547314578005117,
+    "recall_anak": 0.4776902887139108,
+    "f1_anak": 0.47150259067357514,
+    "support_anak": 381,
+    "precision_remaja": 0.40236686390532544,
+    "recall_remaja": 0.38636363636363635,
+    "f1_remaja": 0.39420289855072466,
+    "support_remaja": 352,
+    "precision_dewasa": 0.045454545454545456,
+    "recall_dewasa": 0.04838709677419355,
+    "f1_dewasa": 0.046875,
+    "support_dewasa": 62,
+    "n": 795
+  }
+}
