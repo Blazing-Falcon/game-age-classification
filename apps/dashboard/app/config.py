@@ -49,6 +49,20 @@ class DatasetConfig(_Section):
     export_name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
+class PredictConfig(_Section):
+    bundle_dir: Path = Path("data/bundles/pe_core_b16")
+    threads: int = Field(default=6, ge=1)
+    max_files: int = Field(default=10, ge=1)
+    max_file_mb: int = Field(default=10, ge=1)
+    lock_wait_s: float = Field(default=20.0, ge=0, allow_inf_nan=False)
+    idle_unload_s: int = Field(default=600, ge=1, strict=True)
+    max_image_pixels: int = Field(default=16_777_216, ge=1)
+
+    @property
+    def max_file_bytes(self) -> int:
+        return self.max_file_mb * 1024 * 1024
+
+
 class LabelsConfig(_Section):
     # A rating mapped to null is a known rating without an age group: the game gets no label.
     pegi: dict[str, AgeGroup | None]
@@ -136,6 +150,7 @@ class Settings(BaseSettings):
     paths: PathsConfig
     db: DBConfig
     dataset: DatasetConfig
+    predict: PredictConfig = Field(default_factory=PredictConfig)
     labels: LabelsConfig
     content_flags: ContentFlagsConfig
     ui: UIConfig
@@ -186,4 +201,7 @@ def _resolve_paths(settings: Settings, base: Path) -> Settings:
         return (value if value.is_absolute() else (base / value)).resolve()
 
     resolved = {name: resolve(value) for name, value in settings.paths.model_dump().items()}
-    return settings.model_copy(update={"paths": PathsConfig(**resolved)})
+    predict = settings.predict.model_copy(
+        update={"bundle_dir": resolve(settings.predict.bundle_dir)}
+    )
+    return settings.model_copy(update={"paths": PathsConfig(**resolved), "predict": predict})

@@ -1131,3 +1131,92 @@ dialog.viewer { padding: 1rem; }
 .prediction-steps li::marker { color: var(--accent); font-weight: 650; }
 .prediction-example { padding-top: 0.75rem; border-top: 1px solid var(--rule); }
 .prediction-example p, .prediction-example .share-bar { margin-bottom: 0.5rem; }
+
+/* ---------- Predict ---------- */
+
+.predict-head { margin-bottom: 28px; }
+.predict-head h1 { font-size: 1.85rem; }
+.predict-head .lede { max-width: 680px; font-size: 1.1rem; }
+
+.predict-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 320px);
+  gap: 20px;
+  align-items: start;
+}
+.predict-layout > .panel { margin: 0; padding: 24px; }
+.predict-upload form { margin: 0; }
+.predict-drop {
+  border: 2px dashed var(--rule-strong);
+  border-radius: 8px;
+  padding: 32px 16px;
+  background: var(--paper);
+  text-align: center;
+}
+.predict-drop.is-dragging { border-color: var(--accent); background: var(--accent-soft); }
+.predict-upload-icon {
+  display: inline-block;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 8px;
+  color: var(--accent);
+  background: currentColor;
+  mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 23V4m-8 8 8-8 8 8M4 23v5a1 1 0 0 0 1 1h22a1 1 0 0 0 1-1v-5'/%3E%3C/svg%3E");
+}
+.predict-drop-title { margin-bottom: 8px; font-weight: 650; }
+.predict-limits, .predict-count, .predict-timing { color: var(--ink-2); }
+.predict-drop [type="file"] { max-width: 23rem; margin: 0 auto; }
+.predict-drop button, .predict-actions button { width: auto; margin: 0; padding: 0.62rem 1.15rem; font-weight: 600; }
+
+.predict-previews, .predict-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.predict-preview { min-width: 0; flex: 1 1 110px; max-width: 150px; }
+.predict-preview .thumb-name { display: block; margin-top: 4px; }
+.predict-actions { align-items: center; }
+.predict-error { border-left-color: var(--bad); }
+.predict-upload .notice { margin: 0 0 1rem; }
+.predict-upload form .notice { margin: 1rem 0 0; }
+.predict-how ol { padding-left: 1.25rem; color: var(--ink-2); }
+.predict-how li { margin-bottom: 0.45rem; }
+.predict-how dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.93rem;
+}
+.predict-how dt { color: var(--ink-2); }
+.predict-how dd { margin: 0; }
+
+.predict-result { margin: 24px 0 0; padding: 28px; }
+.predict-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.predict-summary > :last-child { flex: 999 1 365px; min-width: 0; }
+.predict-summary .age { padding: 4px 20px; font-size: 1.9rem; }
+.predict-timing { margin: 10px 0 0; }
+.predict-mean-bar, .predict-score-bar { display: flex; background: var(--sunk); border-radius: 6px; overflow: hidden; }
+.predict-mean-bar { height: 18px; }
+.predict-mean-values { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 10px; }
+.predict-mean-values .is-predicted { font-weight: 650; }
+.predict-result h3 { margin: 26px 0 12px; font-size: 1.1rem; }
+.predict-cards { display: flex; flex-wrap: wrap; gap: 12px; }
+.predict-card { flex: 1 1 190px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--rule); border-radius: 8px; }
+.predict-card .thumb:not([hidden]) { margin-bottom: 10px; }
+.predict-card .thumb[hidden] { display: none; }
+.predict-scores {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 5.5ch;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+.predict-scores > :nth-child(3n) { text-align: right; }
+.predict-score-bar { height: 6px; }
+.predict-rating { margin: 22px 0 0; padding: 12px 16px; border-radius: 6px; background: var(--sunk); color: var(--ink-2); font-size: 0.9rem; }
+
+@media (max-width: 760px) {
+  .predict-layout { grid-template-columns: 1fr; }
+  .predict-layout > .panel, .predict-result { padding: 16px; }
+  .predict-drop { padding: 24px 12px; }
+}

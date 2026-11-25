@@ -145,13 +145,49 @@ reasons:
   too_few_screenshots: too few screenshots
   duplicate_edition: duplicate edition
   awaiting_finalize: awaiting finalization
-placeholder:
-  predict:
-    title: Predict a game's age group
-    intro: Screenshot-based age-group prediction will be available in a later update.
-  research:
-    title: Research
-    intro: Experiment results will be available in a later update.
+predict:
+  title: Predict a game's age group
+  intro: Upload {min} to {max} screenshots of one game. The model reads each screenshot and combines the results into one age group for the game.
+  drop: Drop screenshots here
+  limits: JPEG, PNG or WebP, up to {mb} MB each. Files stay in memory during prediction and are never stored.
+  choose: Choose files
+  submit: Predict age group
+  clear: Clear
+  count: '{count} of {max} screenshots'
+  how: How it works
+  steps:
+    embed: '{model} extracts image features from each screenshot.'
+    embed_generic: The model extracts image features from each screenshot.
+    classify: Logistic regression gives each screenshot a probability for anak, remaja and dewasa.
+    mean: The group with the highest mean probability across screenshots wins.
+    count: The rule counts screenshots that meet the dewasa threshold or the combined remaja and dewasa threshold. It checks dewasa first.
+    mean_threshold: The rule compares mean probabilities with the dewasa threshold or the combined remaja and dewasa threshold. It checks dewasa first.
+  rule: Game rule
+  rules:
+    mean: Mean of probabilities
+    count: Count above thresholds
+    mean_threshold: Mean probability thresholds
+  cv_macro_f1: CV macro F1
+  test_macro_f1: Test macro F1
+  game_group: Predicted age group
+  timing: From {count} screenshot in {seconds} s
+  timing_plural: From {count} screenshots in {seconds} s
+  mean_probability: Mean probability
+  per_screenshot: Each screenshot
+  rating_notice: The label describes what the screenshots show and is separate from official PEGI or ESRB ratings.
+  errors:
+    unavailable: The prediction model is not available.
+    busy: The model is busy. Try again.
+    worker_unavailable: The prediction model stopped responding. Try again.
+    no_files: Choose at least one screenshot.
+    invalid_form: The upload form is invalid or incomplete. Choose the screenshots and try again.
+    invalid_image: A screenshot is damaged or incomplete. Choose a valid image and try again.
+    file_count: Choose up to {max} screenshots.
+    file_size: Each screenshot must be {mb} MB or smaller.
+    body_size: The upload is too large. Choose up to {max} screenshots of {mb} MB or less each.
+    image_pixels: Each screenshot must have at most {pixels} pixels.
+    unsupported: Choose valid JPEG, PNG or WebP screenshots.
+    network: Prediction did not complete. Try again.
 games:
   intro: Browse every scraped app ID. Filters are saved in the URL so you can reopen a filtered view.
   search: Search names

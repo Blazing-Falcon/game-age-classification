@@ -8,8 +8,16 @@ dependencies = [
     "alembic>=1.20.0",
     "fastapi>=0.142.1",
     "jinja2>=3.1.6",
+    "numpy>=2.5.5",
+    "open-clip-torch==4.2.1",
+    "pillow>=13.0.0",
     "pydantic-settings[yaml]>=2.15.0",
+    "python-multipart>=0.0.34",
+    "safetensors>=0.8.0",
     "sqlalchemy>=2.1.1",
+    "timm==1.0.31",
+    "torch==2.15.0",
+    "torchvision==0.29.1",
     "tzdata>=2026.4",
     "uvicorn[standard]>=0.54.0",
 ]
@@ -24,6 +32,15 @@ dev = [
 [tool.uv]
 package = false
 cache-dir = ".cache/uv"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
 
 [tool.ruff]
 line-length = 100

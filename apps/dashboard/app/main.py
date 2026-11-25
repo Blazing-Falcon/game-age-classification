@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from threading import Lock
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -16,12 +19,15 @@ from app.config import ConfigError, Settings, load_settings
 from app.db import Database
 from app.models import Screenshot
 from app.services.dataset import download_paths, load_manifest
+from app.services.predict import load_predictor
 from app.services.research import load_research
 from app.web import templating
 from app.web.auth import BasicAuthMiddleware
-from app.web.routes import annotations, dashboard, gallery, games, quality, research
+from app.web.routes import annotations, dashboard, gallery, games, predict, quality, research
 
 ROBOTS_TAG = "noindex, nofollow"
+_app_lock = Lock()
+_app: FastAPI | None = None
 
 
 class RobotsMiddleware:
@@ -57,20 +63,38 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
                     )
                 )
             )
+        predictor = load_predictor(settings.predict)
     except Exception:
         db.dispose()
         raise
 
-    app = FastAPI(title="steam-age-dataset", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            if predictor is not None:
+                await run_in_threadpool(predictor.close)
+            db.dispose()
+
+    app = FastAPI(
+        title="steam-age-dataset",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
     app.state.settings = settings
     app.state.db = db
     app.state.manifest = manifest
     app.state.downloads = downloads
     app.state.research = study
+    app.state.predictor = predictor
     app.state.templates = templating.build(settings)
 
     app.mount("/static", StaticFiles(directory=templating.STATIC_DIR), name="static")
     app.include_router(dashboard.router)
+    app.include_router(predict.router)
     app.include_router(research.router)
     app.include_router(games.router)
     app.include_router(gallery.router)
@@ -127,9 +151,13 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
 
 
 def __getattr__(name: str) -> FastAPI:
+    global _app
     if name != "app":
         raise AttributeError(name)
-    try:
-        return create_app()
-    except ConfigError as exc:
-        raise SystemExit(str(exc)) from None
+    with _app_lock:
+        if _app is None:
+            try:
+                _app = create_app()
+            except ConfigError as exc:
+                raise SystemExit(str(exc)) from None
+        return _app

@@ -1,9 +1,12 @@
 import hashlib
 import os
+import subprocess
+import sys
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import PROJECT_ROOT
 from app.main import create_app
 from app.web import templating
 
@@ -12,6 +15,29 @@ from app.web import templating
 def client(settings):
     with TestClient(create_app(settings)) as test_client:
         yield test_client
+
+
+def test_module_app_loads_once_without_requiring_config_at_import(tmp_path, monkeypatch):
+    monkeypatch.setenv("APP_CONFIG", str(tmp_path / "missing.yaml"))
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from unittest.mock import Mock
+
+import app.main as main
+
+main.create_app = Mock(return_value=object())
+first = main.app
+assert main.app is first
+assert first is main.create_app.return_value
+main.create_app.assert_called_once_with()
+""",
+        ],
+        cwd=PROJECT_ROOT,
+        check=True,
+    )
 
 
 def test_health_returns_ok(client: TestClient):

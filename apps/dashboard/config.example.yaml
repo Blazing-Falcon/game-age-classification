@@ -12,6 +12,15 @@ db:
 dataset:
   export_name: dataset_20261125_102221
 
+predict:
+  bundle_dir: ./data/bundles/pe_core_b16
+  threads: 6
+  max_files: 10
+  max_file_mb: 10
+  lock_wait_s: 20                 # wait for the prediction lock, including another user's cold start
+  idle_unload_s: 600              # stop the model worker after this many idle seconds
+  max_image_pixels: 16777216
+
 labels:
   pegi: {"3": anak, "7": anak, "12": remaja, "16": remaja, "18": dewasa}
   # ESRB is used only without a usable PEGI rating. M (17+) is PEGI 18 in 62% of games with both

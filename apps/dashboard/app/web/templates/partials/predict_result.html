@@ -1,0 +1,49 @@
+{% from "macros.html" import label_badge with context %}
+{% if error %}
+<p class="notice predict-error" role="alert">{{ t('predict.errors.' ~ error, max=limits.max_files|num, mb=limits.max_file_mb|num, pixels=limits.max_image_pixels|num) }}</p>
+{% elif result %}
+<section class="panel predict-result" aria-labelledby="predict-game-title">
+  <div class="predict-summary">
+    <div>
+      <p class="eyebrow" id="predict-game-title">{{ t('predict.game_group') }}</p>
+      {{ label_badge(result.group) }}
+      <p class="small num predict-timing">{{ t('predict.timing_plural' if names|length > 1 else 'predict.timing', count=names|length|num, seconds=result.seconds|num(2)) }}</p>
+    </div>
+    <div>
+      <div class="predict-mean-bar" aria-hidden="true">
+        {% for group in groups %}
+        <span class="seg-{{ group }}" style="width: {{ result.mean[loop.index0] * 100 }}%"></span>
+        {% endfor %}
+      </div>
+      <div class="predict-mean-values num" role="group" aria-label="{{ t('predict.mean_probability') }}">
+        {% for group in groups %}
+        <span{% if group == result.group %} class="is-predicted"{% endif %}><i class="swatch seg-{{ group }}" aria-hidden="true"></i>{{ group }} {{ result.mean[loop.index0]|pct(1) }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <h3>{{ t('predict.per_screenshot') }}</h3>
+  <div class="predict-cards">
+    {% for name in names %}
+    {% set probabilities = result.probabilities[loop.index0] %}
+    <article class="predict-card">
+      <span class="thumb predict-result-thumb" data-preview-index="{{ loop.index0 }}" hidden><img alt=""></span>
+      <div class="thumb-meta">
+        <span class="thumb-name" title="{{ name }}">{{ name }}</span>
+        {{ label_badge(groups[probabilities.argmax()]) }}
+      </div>
+      <div class="predict-scores num">
+        {% for group in groups %}
+        {% set probability = probabilities[loop.index0] %}
+        <span>{{ group }}</span>
+        <span class="predict-score-bar" aria-hidden="true"><span class="seg-{{ group }}" style="width: {{ probability * 100 }}%"></span></span>
+        <span>{{ probability|pct(1) }}</span>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="predict-rating">{{ t('predict.rating_notice') }}</p>
+</section>
+{% endif %}

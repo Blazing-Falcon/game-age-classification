@@ -38,11 +38,6 @@ def dashboard(request: Request) -> HTMLResponse:
     )
 
 
-@router.get("/predict", response_class=HTMLResponse)
-def placeholder(request: Request) -> HTMLResponse:
-    return render(request, "placeholder.html", active=request.url.path.removeprefix("/"))
-
-
 @router.get("/dataset", response_class=HTMLResponse)
 def dataset(request: Request) -> HTMLResponse:
     manifest: Manifest = request.app.state.manifest

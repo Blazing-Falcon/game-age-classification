@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ t('predict.title') }}{% endblock %}
+{% block scripts %}<script src="{{ static('predict.js') }}" defer></script>{% endblock %}
+{% block content %}
+<header class="predict-head">
+  <h1>{{ t('predict.title') }}</h1>
+  <p class="lede">{{ t('predict.intro', min=1|num, max=limits.max_files|num) }}</p>
+</header>
+
+<div x-data="predictPage"
+     data-max-files="{{ limits.max_files }}" data-max-bytes="{{ limits.max_file_bytes }}"
+     data-counts="{{ range(limits.max_files + 1)|map('num')|list|tojson|forceescape }}"
+     data-count-template="{{ t('predict.count', count='{count}', max=limits.max_files|num) }}"
+     data-file-count="{{ t('predict.errors.file_count', max=limits.max_files|num) }}"
+     data-file-size="{{ t('predict.errors.file_size', mb=limits.max_file_mb|num) }}"
+     data-network-error="{{ t('predict.errors.network') }}">
+  <div class="predict-layout">
+    <section class="panel predict-upload" aria-labelledby="predict-upload-title">
+      <h2 id="predict-upload-title">{{ t('common.screenshots') }}</h2>
+      {% if unavailable and error != 'unavailable' %}<p class="notice">{{ t('predict.errors.unavailable') }}</p>{% endif %}
+      <form method="post" action="{{ language_url(request, request.state.language) }}"
+            enctype="multipart/form-data" @submit.prevent="submit($event.currentTarget)">
+        <div class="predict-drop" :class="{ 'is-dragging': dragging }"
+             @dragover.prevent="dragging = !busy"
+             @dragleave="if (!$el.contains($event.relatedTarget)) dragging = false"
+             @drop.prevent="selectFiles($event.dataTransfer.files)">
+          <span class="predict-upload-icon" aria-hidden="true"></span>
+          <p class="predict-drop-title">{{ t('predict.drop') }}</p>
+          <p id="predict-limits" class="predict-limits small">{{ t('predict.limits', mb=limits.max_file_mb|num) }}</p>
+          <input x-ref="picker" x-show="false" @change="selectFiles($event.target.files)" type="file"
+                 name="screenshots" accept="image/jpeg,image/png,image/webp" multiple
+                 aria-label="{{ t('predict.choose') }}" aria-describedby="predict-limits"{% if unavailable %} disabled{% endif %}>
+          <button type="button" class="secondary" x-cloak @click="$refs.picker.click()"
+                  {% if unavailable %}disabled{% else %}:disabled="busy"{% endif %}>{{ t('predict.choose') }}</button>
+        </div>
+
+        <div class="predict-previews" x-cloak x-show="files.length">
+          <template x-for="([file, url]) in files" :key="url">
+            <div class="predict-preview">
+              <span class="thumb"><img :src="url" alt=""></span>
+              <span class="thumb-name" :title="file.name" x-text="file.name"></span>
+            </div>
+          </template>
+        </div>
+
+        <div class="predict-actions">
+          <button type="submit" :disabled="busy || !files.length" :aria-busy="busy"
+                  {% if unavailable %}disabled{% endif %}>{{ t('predict.submit') }}</button>
+          <button type="reset" class="secondary" :disabled="busy || !files.length"
+                  @click.prevent="clear()"{% if unavailable %} disabled{% endif %}>{{ t('predict.clear') }}</button>
+          <span class="small num predict-count" aria-live="polite" x-cloak x-text="count"></span>
+        </div>
+        <p class="notice predict-error" role="alert" x-cloak x-show="message" x-text="message"></p>
+      </form>
+    </section>
+
+    <aside class="panel predict-how" aria-labelledby="predict-how-title">
+      <h2 id="predict-how-title">{{ t('predict.how') }}</h2>
+      <ol class="prediction-steps">
+        <li>{{ t('predict.steps.embed', model=model.name) if model else t('predict.steps.embed_generic') }}</li>
+        <li>{{ t('predict.steps.classify') }}</li>
+        <li>{{ t('predict.steps.' ~ rule) }}</li>
+      </ol>
+      <dl>
+        {% if model and model.display.cv_macro_f1 is not none %}
+        <dt>{{ t('predict.cv_macro_f1') }}</dt><dd class="num">{{ model.display.cv_macro_f1|num(3) }}</dd>
+        {% endif %}
+        {% if model and model.display.test_macro_f1 is not none %}
+        <dt>{{ t('predict.test_macro_f1') }}</dt><dd class="num">{{ model.display.test_macro_f1|num(3) }}</dd>
+        {% endif %}
+        <dt>{{ t('predict.rule') }}</dt><dd>{{ t('predict.rules.' ~ rule) }}</dd>
+      </dl>
+    </aside>
+  </div>
+  <div x-ref="result" aria-live="polite">{% include "partials/predict_result.html" %}</div>
+</div>
+{% endblock %}

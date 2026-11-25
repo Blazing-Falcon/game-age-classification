@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from app.config import ConfigError, load_settings
+from app.config import ConfigError, PredictConfig, load_settings
 from tests.conftest import write_config
 
 
@@ -13,6 +13,8 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
     assert settings.paths.images_dir == tmp_path / "data" / "images"
     assert settings.db.expected_revision == "0003"
     assert settings.dataset.export_name == "dataset_20261125_102221"
+    assert settings.predict.lock_wait_s == PredictConfig().lock_wait_s == 20
+    assert settings.predict.idle_unload_s == PredictConfig().idle_unload_s == 600
     assert settings.ui.default_language == "id"
     assert settings.labels.esrb["e10+"] is None  # a known rating without an age group
     assert settings.ui.tz.key == "Asia/Jakarta"
@@ -31,6 +33,8 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
         ({"ui": {"default_language": "fr"}}, "ui.default_language"),
         ({"dataset": {"export_name": "../outside"}}, "dataset.export_name"),
         ({"db": {"expected_revision": 3}}, "db.expected_revision"),
+        ({"predict": {"idle_unload_s": 0}}, "predict.idle_unload_s"),
+        ({"predict": {"idle_unload_s": 1.5}}, "predict.idle_unload_s"),
         (
             {"annotation": {"visual_age": {"dewasa": {"smell": ["strong"]}}}},
             "visual_age.dewasa names unknown aspect 'smell'",

@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 import yaml
 from fastapi import Request
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from starlette.datastructures import Headers
@@ -124,8 +125,12 @@ def test_catalog_missing_key_fails_the_render(client):
         template.render(request=request)
 
 
-def test_no_post_routes(client):
-    assert all("POST" not in (getattr(route, "methods", None) or ()) for route in client.app.routes)
+def test_only_predict_accepts_post(client):
+    assert [
+        route.path
+        for route in iter_route_contexts(client.app.routes)
+        if "POST" in (route.methods or ())
+    ] == ["/predict"]
     assert client.post("/dataset").status_code == 405
 
 

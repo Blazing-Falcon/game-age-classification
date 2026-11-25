@@ -147,13 +147,49 @@ reasons:
   too_few_screenshots: tangkapan layar terlalu sedikit
   duplicate_edition: edisi duplikat
   awaiting_finalize: belum diproses
-placeholder:
-  predict:
-    title: Prediksi kelompok usia gim
-    intro: Prediksi kelompok usia dari tangkapan layar akan tersedia pada pembaruan berikutnya.
-  research:
-    title: Penelitian
-    intro: Hasil eksperimen akan tersedia pada pembaruan berikutnya.
+predict:
+  title: Prediksi kelompok usia gim
+  intro: Unggah {min} sampai {max} tangkapan layar dari satu gim. Model membaca setiap gambar dan menggabungkan hasilnya menjadi satu kelompok usia untuk gim tersebut.
+  drop: Letakkan tangkapan layar di sini
+  limits: JPEG, PNG, atau WebP, maksimal {mb} MB per berkas. Berkas hanya ada di memori selama prediksi dan tidak disimpan.
+  choose: Pilih berkas
+  submit: Prediksi kelompok usia
+  clear: Kosongkan
+  count: '{count} dari {max} tangkapan layar'
+  how: Cara kerja
+  steps:
+    embed: '{model} mengambil fitur dari setiap tangkapan layar.'
+    embed_generic: Model mengambil fitur dari setiap tangkapan layar.
+    classify: Regresi logistik memberi setiap tangkapan layar probabilitas untuk anak, remaja, dan dewasa.
+    mean: Kelompok dengan rata-rata probabilitas tertinggi dari semua tangkapan layar menjadi hasil prediksi.
+    count: Aturan menghitung tangkapan layar yang memenuhi ambang dewasa atau ambang gabungan remaja dan dewasa. Ambang dewasa diperiksa terlebih dahulu.
+    mean_threshold: Aturan membandingkan rata-rata probabilitas dengan ambang dewasa atau ambang gabungan remaja dan dewasa. Ambang dewasa diperiksa terlebih dahulu.
+  rule: Aturan gim
+  rules:
+    mean: Rata-rata probabilitas
+    count: Jumlah yang memenuhi ambang
+    mean_threshold: Ambang rata-rata probabilitas
+  cv_macro_f1: CV macro F1
+  test_macro_f1: Test macro F1
+  game_group: Prediksi kelompok usia
+  timing: Dari {count} tangkapan layar dalam {seconds} dtk
+  timing_plural: Dari {count} tangkapan layar dalam {seconds} dtk
+  mean_probability: Rata-rata probabilitas
+  per_screenshot: Setiap tangkapan layar
+  rating_notice: Label menggambarkan isi tangkapan layar dan terpisah dari rating resmi PEGI atau ESRB.
+  errors:
+    unavailable: Model prediksi tidak tersedia.
+    busy: Model sedang sibuk. Coba lagi.
+    worker_unavailable: Model prediksi berhenti merespons. Coba lagi.
+    no_files: Pilih minimal satu tangkapan layar.
+    invalid_form: Formulir unggahan tidak valid atau tidak lengkap. Pilih tangkapan layar dan coba lagi.
+    invalid_image: Ada tangkapan layar yang rusak atau tidak lengkap. Pilih gambar yang valid dan coba lagi.
+    file_count: Pilih maksimal {max} tangkapan layar.
+    file_size: Ukuran setiap tangkapan layar maksimal {mb} MB.
+    body_size: Unggahan terlalu besar. Pilih maksimal {max} tangkapan layar dengan ukuran {mb} MB atau kurang per berkas.
+    image_pixels: Setiap tangkapan layar boleh memiliki maksimal {pixels} piksel.
+    unsupported: Pilih tangkapan layar JPEG, PNG, atau WebP yang valid.
+    network: Prediksi tidak selesai. Coba lagi.
 games:
   intro: Telusuri semua ID aplikasi yang dikumpulkan. Filter tersimpan di URL agar bisa dibuka kembali.
   search: Cari nama
