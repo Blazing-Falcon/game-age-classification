@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import re
 
+import numpy as np
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from app.core.labels import AGE_GROUPS
+from app.core.predict import DEFAULT_RULE, CountRule, game_group
 from app.core.research import FINAL
 from app.services.dataset import EXPORT_FILES, Manifest
+from app.services.predict import Predictor
 from app.web.deps import render, settings_of
 
 router = APIRouter()
@@ -27,6 +30,20 @@ def dashboard(request: Request) -> HTMLResponse:
         for group in AGE_GROUPS
     }
     study = request.app.state.research
+    predictor: Predictor | None = request.app.state.predictor
+    rule = predictor.rule if predictor else DEFAULT_RULE
+    example = study.prediction_example
+    example_group = None
+    example_matches = None
+    if example:
+        probabilities = np.array([(row.anak, row.remaja, row.dewasa) for row in example.per_image])
+        example_group = game_group(probabilities, rule)
+        if isinstance(rule, CountRule) and example_group != "anak":
+            dewasa = probabilities[:, 2]
+            if example_group == "dewasa":
+                example_matches = np.count_nonzero(dewasa >= rule.params.t_d)
+            else:
+                example_matches = np.count_nonzero(probabilities[:, 1] + dewasa >= rule.params.t_r)
     return render(
         request,
         "dashboard.html",
@@ -35,6 +52,10 @@ def dashboard(request: Request) -> HTMLResponse:
         ratings=ratings,
         study=study,
         final=study.cv[FINAL],
+        rule=rule,
+        example=example,
+        example_group=example_group,
+        example_matches=example_matches,
     )
 
 

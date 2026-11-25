@@ -5,7 +5,7 @@
           :class="{ 'is-revealed': revealAll || revealed.includes({{ shot.id }}) }">
     <div class="viewer-frame">
       <img id="viewer-img" src="/media/{{ shot.local_path }}"
-           alt="{{ t('gallery.image_of', index=shot.order_idx|num, game=game.name) }}">
+           alt="{{ t('gallery.image_of', index=shot.order_idx, game=game.name) }}">
       {% if game.is_blurred %}
       <button type="button" class="viewer-reveal compact"
               x-show="!(revealAll || revealed.includes({{ shot.id }}))" @click="reveal({{ shot.id }})">{{ t('gallery.show_image') }}</button>
@@ -27,7 +27,7 @@
       · <a href="https://store.steampowered.com/app/{{ game.appid }}" target="_blank" rel="noopener noreferrer">{{ t('game.steam_page') }}</a>
       {% if game.steamspy_rank %}· {{ t('game.steamspy_rank', rank=game.steamspy_rank|num) }}{% endif %}
     </p>
-    <p class="viewer-meta">{{ t('gallery.store_position', index=shot.order_idx|num, total=game.n_screenshots_available|num) }} · {{ t('gallery.qa', status=t('status.' ~ shot.qa_status)) }}</p>
+    <p class="viewer-meta">{{ t('gallery.store_position', index=shot.order_idx, total=game.n_screenshots_available|num) }} · {{ t('gallery.qa', status=t('status.' ~ shot.qa_status)) }}</p>
 
     <section class="viewer-label">
       <div class="viewer-label-row">

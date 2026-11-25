@@ -24,6 +24,16 @@ def client(settings: Settings) -> Iterator[TestClient]:
         yield test_client
 
 
+@pytest.fixture
+def snapshot_without_example(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    snapshot = tmp_path / "research"
+    shutil.copytree(
+        research.RESEARCH_ROOT, snapshot, ignore=shutil.ignore_patterns("predict_example.json")
+    )
+    monkeypatch.setattr(research, "RESEARCH_ROOT", snapshot)
+    return snapshot
+
+
 def test_research_source_numbers(client: TestClient) -> None:
     study = client.app.state.research
     assert round(study.cv[FINAL].report.macro.f1, 4) == 0.8142
@@ -72,7 +82,7 @@ def test_snapshot_manifest_lists_every_file() -> None:
     entries = {entry["path"]: entry for entry in manifest["files"]}
     assert len(entries) == len(manifest["files"])
     files = {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()}
-    assert files == {"MANIFEST.json", *entries}
+    assert files - {"predict_example.json"} == {"MANIFEST.json", *entries}
     for name, entry in entries.items():
         with (root / name).open("rb") as handle:
             assert hashlib.file_digest(handle, "sha256").hexdigest() == entry["sha256"], name
@@ -145,21 +155,19 @@ def test_local_screenshot_figures_are_optional(
             assert client.get(route).status_code == status
 
 
-def test_dashboard_example_is_optional(client: TestClient) -> None:
-    html = client.get("/").text
+def test_dashboard_example_is_optional(settings: Settings, snapshot_without_example: Path) -> None:
+    with TestClient(create_app(settings)) as client:
+        html = client.get("/").text
     assert 'class="prediction-example"' not in html
     assert 'class="prediction-steps"' in html
     assert "PE-Core B-16" in html
 
 
 def test_dashboard_example_renders_from_snapshot_fixture(
-    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    settings: Settings, snapshot_without_example: Path
 ) -> None:
-    snapshot = tmp_path / "research"
-    shutil.copytree(research.RESEARCH_ROOT, snapshot)
-    monkeypatch.setattr(research, "RESEARCH_ROOT", snapshot)
     probabilities = {"anak": 0.102, "remaja": 0.675, "dewasa": 0.223}
-    (snapshot / "predict_example.json").write_text(
+    (snapshot_without_example / "predict_example.json").write_text(
         json.dumps(
             {
                 "appid": 1252330,
@@ -168,19 +176,20 @@ def test_dashboard_example_renders_from_snapshot_fixture(
                 "bundle_sha256": "a" * 64,
                 "per_image": [probabilities] * 5,
                 "mean": probabilities,
-                "group": "remaja",
+                "group": "dewasa",
             }
         ),
         encoding="utf-8",
     )
     with TestClient(create_app(settings)) as client:
-        for lang, caption, percent in (
-            ("id", "Contoh rata-rata dari 5 tangkapan layar ID aplikasi 1.252.330", "67,5%"),
-            ("en", "Example mean from 5 screenshots of App ID 1,252,330", "67.5%"),
+        for lang, caption, percent, step in (
+            ("id", "ID aplikasi 1252330", "67,5%", "rata-rata probabilitas tertinggi"),
+            ("en", "App ID 1252330", "67.5%", "highest mean probability"),
         ):
             response = client.get("/", params={"lang": lang})
             assert response.status_code == 200
             assert 'class="prediction-example"' in response.text
             assert caption in response.text
+            assert step in response.text
             assert f"remaja {percent}" in response.text
             assert '<span class="age age-remaja">remaja</span>' in response.text

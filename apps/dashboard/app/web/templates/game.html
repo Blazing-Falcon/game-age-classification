@@ -53,17 +53,17 @@
     <figure class="shot" {% if loop.index0 >= shots_shown %}x-show="more" x-cloak{% endif %}>
       {% if has_image %}<button type="button" class="shot-button" @click="show($el)"
               data-image="/media/{{ shot.local_path }}"
-              aria-label="{{ t('game.open_screenshot', index=shot.order_idx|num) }}">{% endif %}
+              aria-label="{{ t('game.open_screenshot', index=shot.order_idx) }}">{% endif %}
         <span class="thumb">
           {% if has_image %}
-            <img src="/media/{{ shot.local_path }}" alt="{{ t('game.screenshot_index', index=shot.order_idx|num) }}" loading="lazy">
+            <img src="/media/{{ shot.local_path }}" alt="{{ t('game.screenshot_index', index=shot.order_idx) }}" loading="lazy">
           {% else %}
             <span class="thumb-empty">{{ t('status.' ~ (shot.qa_status if shot.qa_status == 'broken' else shot.download_status)) }}</span>
           {% endif %}
         </span>
       {% if has_image %}</button>{% endif %}
       <figcaption>
-        <span class="num">#{{ shot.order_idx|num }}</span>
+        <span class="num">#{{ shot.order_idx }}</span>
         {% if shot.qa_status %}<span class="qa qa-{{ shot.qa_status }}">{{ t('status.' ~ shot.qa_status) }}</span>{% endif %}
         {% if shot.download_error %}<span class="qa qa-broken" title="{{ shot.download_error }}">{{ t('status.failed') }}</span>{% endif %}
       </figcaption>
@@ -113,7 +113,7 @@
     <h2 class="panel-title">{{ t('game.details') }}</h2>
     <dl class="kv">
       <dt>{{ t('game.content_flags') }}</dt>
-      <dd>{% for flag, name in flags %}<span class="flag">{{ flag|num }} {{ flag_name(flag, name) }}</span>{% else %}{{ t('common.none') }}{% endfor %}
+      <dd>{% for flag, name in flags %}<span class="flag">{{ flag }} {{ flag_name(flag, name) }}</span>{% else %}{{ t('common.none') }}{% endfor %}
         {% if game.content_notes %}<p class="muted small">{{ game.content_notes }}</p>{% endif %}</dd>
       <dt>{{ t('common.genres') }}</dt><dd>{{ game.genres|join(", ") or "–" }}</dd>
       <dt>{{ t('game.developers') }}</dt><dd>{{ game.developers|join(", ") or "–" }}</dd>

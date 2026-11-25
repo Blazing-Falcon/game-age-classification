@@ -21,7 +21,21 @@
 {%- endmacro %}
 
 {% macro flag_name(flag, name) -%}
-  {{ t('flags.' ~ name) if name else t('common.descriptor', id=flag|num) }}
+  {{ t('flags.' ~ name) if name else t('common.descriptor', id=flag) }}
+{%- endmacro %}
+
+{% macro prediction_rule(rule) -%}
+  {%- if rule.family == 'mean' -%}
+    {{ t('predict.steps.mean') }}
+  {%- else -%}
+    {%- set t_d = rule.params.t_d|pct(1, none) -%}
+    {%- set t_r = rule.params.t_r|pct(1, none) -%}
+    {%- if rule.family == 'count' -%}
+      {{ t('predict.steps.count', k=rule.params.k|num, t_d=t_d, t_r=t_r) }}
+    {%- else -%}
+      {{ t('predict.steps.mean_threshold', t_d=t_d, t_r=t_r) }}
+    {%- endif -%}
+  {%- endif -%}
 {%- endmacro %}
 
 {% macro kpi(title, value, foot) -%}

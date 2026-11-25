@@ -15,7 +15,7 @@
     <header>
       {% set best = study.t3_search|max(attribute='outer_f1') %}
       <h2>{{ t('research.cnn.search') }}</h2>
-      <p>{{ t('research.cnn.search_intro', config=best.index|num, score=best.outer_f1|num(3)) }}</p>
+      <p>{{ t('research.cnn.search_intro', config=best.index, score=best.outer_f1|num(3)) }}</p>
     </header>
     <div class="scroll-x"><table class="data-table research-table">
       <thead><tr>
@@ -26,7 +26,7 @@
       <tbody>
         {% for row in study.t3_search %}
         <tr>
-          <td class="num">{{ row.index|num }}</td><td class="num">{{ row.lr|num(9) }}</td>
+          <td class="num">{{ row.index }}</td><td class="num">{{ row.lr|num(9) }}</td>
           <td class="num">{{ row.width_mult|num(2) }}</td><td class="num">{{ row.dropout|num(2) }}</td>
           <td class="num">{{ row.weight_decay|num(6) }}</td><td class="num">{{ row.batch_size|num }}</td>
           <td class="num">{{ row.inner_f1|num(3) }}</td><td class="num">{{ row.outer_f1|num(3) }}</td>

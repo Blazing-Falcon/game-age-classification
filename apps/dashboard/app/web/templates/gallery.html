@@ -36,7 +36,7 @@
       <select name="content_flag" aria-label="{{ t('common.content_flag') }}">
         <option value="">{{ t('gallery.any_flag') }}</option>
         {% for flag, name in content_flags.items() %}
-        <option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag|num }} · {{ t('flags.' ~ name) }}</option>
+        <option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag }} · {{ t('flags.' ~ name) }}</option>
         {% endfor %}
       </select>
       <label class="check"><input type="checkbox" name="all" value="1" {% if filters.everything %}checked{% endif %}> {{ t('gallery.include_excluded') }}</label>

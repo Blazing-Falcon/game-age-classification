@@ -54,7 +54,7 @@
       <label>{{ t('common.content_flag') }}
         <select name="content_flag">
           <option value="">{{ t('common.any') }}</option>
-          {% for flag, name in content_flags.items() %}<option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag|num }} · {{ t('flags.' ~ name) }}</option>{% endfor %}
+          {% for flag, name in content_flags.items() %}<option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag }} · {{ t('flags.' ~ name) }}</option>{% endfor %}
         </select>
       </label>
       <label>{{ t('common.fetch_status') }}

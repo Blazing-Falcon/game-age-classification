@@ -97,9 +97,17 @@ dashboard:
     title: How a prediction works
     upload: Upload one to ten screenshots from the same game on the Predict page.
     score: For each screenshot, PE-Core B-16 extracts image features and logistic regression estimates the probability of each age group.
-    average: The model averages each probability across the screenshots. The group with the highest mean is the prediction.
     example: 'Example mean from {images} screenshots of App ID {appid}, using {model}.'
     result: ', so the predicted group is'
+    reason:
+      mean_threshold:
+        dewasa: because the mean dewasa probability reaches the {t_d} threshold
+        remaja: because the combined mean for remaja and dewasa reaches the {t_r} threshold
+        anak: because both means are below their thresholds
+      count:
+        dewasa: because {matches} of the screenshots met the {t_d} dewasa threshold (minimum {k})
+        remaja: because {matches} of the screenshots met the {t_r} combined threshold (minimum {k})
+        anak: because neither threshold is met by {k} or more screenshots
     link: Open Predict
 dataset:
   intro: Steam games with a PEGI or ESRB rating and their store screenshots. The data is frozen at export
@@ -160,8 +168,8 @@ predict:
     embed_generic: The model extracts image features from each screenshot.
     classify: Logistic regression gives each screenshot a probability for anak, remaja and dewasa.
     mean: The group with the highest mean probability across screenshots wins.
-    count: The rule counts screenshots that meet the dewasa threshold or the combined remaja and dewasa threshold. It checks dewasa first.
-    mean_threshold: The rule compares mean probabilities with the dewasa threshold or the combined remaja and dewasa threshold. It checks dewasa first.
+    count: The required count is {k}, or the number of screenshots if fewer are available. Predict dewasa if enough screenshots have a dewasa probability of at least {t_d}. Otherwise, predict remaja if enough have a combined remaja and dewasa probability of at least {t_r}. Otherwise, predict anak.
+    mean_threshold: Predict dewasa if the mean dewasa probability is at least {t_d}. Otherwise, predict remaja if the mean of the combined remaja and dewasa probabilities is at least {t_r}. Otherwise, predict anak.
   rule: Game rule
   rules:
     mean: Mean of probabilities

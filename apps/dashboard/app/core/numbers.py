@@ -1,5 +1,7 @@
 """Number formatting shared by the Indonesian and English interfaces."""
 
+from decimal import Decimal
+
 from app.config import Language
 
 INDONESIAN_SEPARATORS = str.maketrans(",.", ".,")
@@ -8,7 +10,7 @@ INDONESIAN_SEPARATORS = str.maketrans(",.", ".,")
 def format_number(
     value: int | float | None,
     language: Language,
-    digits: int = 0,
+    digits: int | None = 0,
     *,
     percent: bool = False,
     grouped: bool = True,
@@ -17,7 +19,12 @@ def format_number(
     if value is None:
         return "–"
     separator = "," if grouped else ""
-    if scientific:
+    if digits is None:
+        decimal = Decimal(str(value))
+        if percent:
+            decimal = decimal.scaleb(2)
+        formatted = f"{decimal.normalize():{separator}f}" + ("%" if percent else "")
+    elif scientific:
         mantissa, exponent = f"{value:.{digits}e}".split("e")
         formatted = f"{mantissa}e{int(exponent)}"
     elif isinstance(value, int) and not digits and not percent:

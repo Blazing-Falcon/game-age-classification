@@ -65,7 +65,9 @@ def build(settings: Settings) -> Jinja2Templates:
         )
 
     @pass_context
-    def pct(context: Context, part: int | float | None, total: int | float, digits: int = 1) -> str:
+    def pct(
+        context: Context, part: int | float | None, total: int | float, digits: int | None = 1
+    ) -> str:
         value = part / total if total and part is not None else None
         return format_number(value, context["request"].state.language, digits, percent=True)
 

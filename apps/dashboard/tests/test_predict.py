@@ -38,6 +38,7 @@ from app.services.predict import (
     sha256,
 )
 from app.services.predict_worker import TorchEmbedder, build_embedder
+from app.services.research import PredictionExample
 from app.web.uploads import UploadError, read_uploads
 from scripts.parity_check import check_parity
 from tests.predict_worker_helper import fake_worker
@@ -140,31 +141,136 @@ def test_predict_page_and_results(
 
 
 @pytest.mark.parametrize(
-    ("family", "params", "names"),
+    ("family", "params", "names", "steps"),
     [
         (
+            "mean",
+            {},
+            ("Mean of probabilities", "Rata-rata probabilitas"),
+            ("highest mean probability", "rata-rata probabilitas tertinggi"),
+        ),
+        (
             "count",
-            {"k": 2, "t_d": 0.5, "t_r": 0.5},
+            {"k": 1000, "t_d": 0.1525, "t_r": 0.205},
             ("Count above thresholds", "Jumlah yang memenuhi ambang"),
+            ("required count is 1,000", "Jumlah yang disyaratkan adalah 1.000"),
         ),
         (
             "mean_threshold",
-            {"t_d": 0.5, "t_r": 0.5},
+            {"t_d": 0.1525, "t_r": 0.205},
             ("Mean probability thresholds", "Ambang rata-rata probabilitas"),
+            ("mean dewasa probability is at least 15.25%", "probabilitas dewasa minimal 15,25%"),
         ),
     ],
 )
-def test_side_panel_uses_bundle_rule_and_display(
-    client: TestClient, family: str, params: dict[str, int | float], names: tuple[str, str]
+def test_prediction_pages_use_bundle_rule_and_display(
+    client: TestClient,
+    family: str,
+    params: dict[str, int | float],
+    names: tuple[str, str],
+    steps: tuple[str, str],
 ) -> None:
     predictor: Predictor = client.app.state.predictor
     manifest = predictor.manifest.model_copy(update={"display": Display(test_macro_f1=0.0)})
     rule = RULE_SCHEMA.validate_python({"family": family, "params": params})
     client.app.state.predictor = replace(predictor, manifest=manifest, rule=rule)
-    for lang, value, name in zip(("en", "id"), ("0.000", "0,000"), names, strict=True):
-        html = client.get(f"/predict?lang={lang}").text
-        assert all(text in html for text in (name, "Test macro F1", value))
-        assert "CV macro F1" not in html
+    for lang, decimal, name, step in zip(("en", "id"), (".", ","), names, steps, strict=True):
+        predict = client.get(f"/predict?lang={lang}")
+        dashboard = client.get(f"/?lang={lang}")
+        assert predict.status_code == dashboard.status_code == 200
+        assert all(text in predict.text for text in (name, "Test macro F1", f"0{decimal}000"))
+        assert "CV macro F1" not in predict.text
+        for response in (predict, dashboard):
+            rule_step = response.text.split('<ol class="prediction-steps">')[1].split("<li>")[3]
+            assert step in rule_step
+            if family != "mean":
+                assert f"15{decimal}25%" in rule_step
+                assert f"20{decimal}5%" in rule_step
+
+
+@pytest.mark.parametrize(
+    ("family", "params", "group", "reasons"),
+    [
+        (
+            "mean_threshold",
+            {"t_d": 0.15, "t_r": 0.2},
+            "dewasa",
+            ("dewasa probability reaches the 15% threshold", "dewasa mencapai ambang 15%"),
+        ),
+        (
+            "mean_threshold",
+            {"t_d": 0.4, "t_r": 0.8},
+            "remaja",
+            (
+                "remaja and dewasa reaches the 80% threshold",
+                "remaja dan dewasa mencapai ambang 80%",
+            ),
+        ),
+        (
+            "mean_threshold",
+            {"t_d": 0.4, "t_r": 0.95},
+            "anak",
+            ("both means are below their thresholds", "kedua rata-rata di bawah ambang"),
+        ),
+        (
+            "count",
+            {"k": 3, "t_d": 0.15, "t_r": 0.2},
+            "dewasa",
+            (
+                "2 of the screenshots met the 15% dewasa threshold (minimum 2)",
+                "ambang dewasa 15% (minimal 2)",
+            ),
+        ),
+        (
+            "count",
+            {"k": 1, "t_d": 0.4, "t_r": 0.85},
+            "remaja",
+            (
+                "1 of the screenshots met the 85% combined threshold (minimum 1)",
+                "ambang gabungan 85% (minimal 1)",
+            ),
+        ),
+        (
+            "count",
+            {"k": 2, "t_d": 0.4, "t_r": 0.85},
+            "anak",
+            (
+                "neither threshold is met by 2 or more screenshots",
+                "masing-masing ambang kurang dari 2",
+            ),
+        ),
+    ],
+)
+def test_dashboard_example_explains_threshold_result(
+    client: TestClient,
+    family: str,
+    params: dict[str, int | float],
+    group: AgeGroup,
+    reasons: tuple[str, str],
+) -> None:
+    state = client.app.state
+    example = PredictionExample.model_validate(
+        {
+            "appid": 1252330,
+            "image_ids": [15127, 15128],
+            "model": "PE-Core B-16",
+            "bundle_sha256": "a" * 64,
+            "per_image": [
+                {"anak": 0.1, "remaja": 0.7, "dewasa": 0.2},
+                {"anak": 0.2, "remaja": 0.5, "dewasa": 0.3},
+            ],
+            "mean": {"anak": 0.15, "remaja": 0.6, "dewasa": 0.25},
+            "group": "remaja",
+        }
+    )
+    state.research = replace(state.research, prediction_example=example)
+    rule = RULE_SCHEMA.validate_python({"family": family, "params": params})
+    state.predictor = replace(state.predictor, rule=rule)
+    for lang, reason in zip(("en", "id"), reasons, strict=True):
+        response = client.get(f"/?lang={lang}")
+        assert response.status_code == 200
+        assert f'<span class="age age-{group}">{group}</span>' in response.text
+        assert reason in response.text
 
 
 def test_no_files_and_malformed_form(client: TestClient) -> None:

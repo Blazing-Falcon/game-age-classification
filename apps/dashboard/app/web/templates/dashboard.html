@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import age_share, kpi, label_badge with context %}
+{% from "macros.html" import age_share, kpi, label_badge, prediction_rule with context %}
 {% from "research/components.html" import best_table with context %}
 {% block content %}
 {% set counts = manifest.counts %}
@@ -71,15 +71,17 @@
     <ol class="prediction-steps">
       <li>{{ t('dashboard.prediction.upload') }}</li>
       <li>{{ t('dashboard.prediction.score') }}</li>
-      <li>{{ t('dashboard.prediction.average') }}</li>
+      <li>{{ prediction_rule(rule) }}</li>
     </ol>
-    {% set example = study.prediction_example %}
     {% if example %}
     {% set probabilities = example.mean.model_dump() %}
     <div class="prediction-example">
-      <p>{{ t('dashboard.prediction.example', images=example.image_ids|length|num, appid=example.appid|num, model=example.model) }}</p>
+      <p>{{ t('dashboard.prediction.example', images=example.image_ids|length|num, appid=example.appid, model=example.model) }}</p>
       {{ age_share(probabilities) }}
-      <p>{% for group in groups %}{{ group }} {{ probabilities[group]|pct(1) }}{% if not loop.last %} · {% endif %}{% endfor %}{{ t('dashboard.prediction.result') }} {{ label_badge(example.group) }}</p>
+      <p>{% for group in groups %}{{ group }} {{ probabilities[group]|pct(1) }}{% if not loop.last %} · {% endif %}{% endfor %}{{ t('dashboard.prediction.result') }} {{ label_badge(example_group) }}
+        {%- if rule.family == 'mean_threshold' %} {{ t('dashboard.prediction.reason.mean_threshold.' ~ example_group, t_d=rule.params.t_d|pct(1, none), t_r=rule.params.t_r|pct(1, none)) }}
+        {%- elif rule.family == 'count' %} {{ t('dashboard.prediction.reason.count.' ~ example_group, matches=example_matches|num, k=[rule.params.k, example.image_ids|length]|min|num, t_d=rule.params.t_d|pct(1, none), t_r=rule.params.t_r|pct(1, none)) }}
+        {%- endif %}.</p>
     </div>
     {% endif %}
     <p class="panel-foot"><a href="/predict">{{ t('dashboard.prediction.link') }}</a></p>

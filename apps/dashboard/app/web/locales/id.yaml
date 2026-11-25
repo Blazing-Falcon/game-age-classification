@@ -99,9 +99,17 @@ dashboard:
     title: Cara kerja prediksi
     upload: Unggah satu hingga sepuluh tangkapan layar dari gim yang sama di halaman Prediksi.
     score: Untuk setiap tangkapan layar, PE-Core B-16 mengekstrak fitur gambar dan regresi logistik menghitung probabilitas tiap kelompok usia.
-    average: Model merata-ratakan tiap probabilitas dari seluruh tangkapan layar. Kelompok dengan rata-rata tertinggi menjadi hasil prediksi.
     example: 'Contoh rata-rata dari {images} tangkapan layar ID aplikasi {appid}, memakai {model}.'
     result: ', sehingga kelompok prediksinya'
+    reason:
+      mean_threshold:
+        dewasa: karena rata-rata probabilitas dewasa mencapai ambang {t_d}
+        remaja: karena rata-rata probabilitas gabungan remaja dan dewasa mencapai ambang {t_r}
+        anak: karena kedua rata-rata di bawah ambang masing-masing
+      count:
+        dewasa: karena {matches} tangkapan layar memenuhi ambang dewasa {t_d} (minimal {k})
+        remaja: karena {matches} tangkapan layar memenuhi ambang gabungan {t_r} (minimal {k})
+        anak: karena jumlah tangkapan layar yang memenuhi masing-masing ambang kurang dari {k}
     link: Buka Prediksi
 dataset:
   intro: Gim Steam dengan rating PEGI atau ESRB beserta tangkapan layar dari halaman toko. Data dibekukan
@@ -162,8 +170,8 @@ predict:
     embed_generic: Model mengambil fitur dari setiap tangkapan layar.
     classify: Regresi logistik memberi setiap tangkapan layar probabilitas untuk anak, remaja, dan dewasa.
     mean: Kelompok dengan rata-rata probabilitas tertinggi dari semua tangkapan layar menjadi hasil prediksi.
-    count: Aturan menghitung tangkapan layar yang memenuhi ambang dewasa atau ambang gabungan remaja dan dewasa. Ambang dewasa diperiksa terlebih dahulu.
-    mean_threshold: Aturan membandingkan rata-rata probabilitas dengan ambang dewasa atau ambang gabungan remaja dan dewasa. Ambang dewasa diperiksa terlebih dahulu.
+    count: Jumlah yang disyaratkan adalah {k}, atau jumlah tangkapan layar yang tersedia jika lebih sedikit. Pilih dewasa jika cukup banyak tangkapan layar memiliki probabilitas dewasa minimal {t_d}. Jika syarat itu tidak terpenuhi, pilih remaja jika cukup banyak tangkapan layar memiliki probabilitas gabungan remaja dan dewasa minimal {t_r}. Jika kedua syarat tidak terpenuhi, pilih anak.
+    mean_threshold: Pilih dewasa jika rata-rata probabilitas dewasa minimal {t_d}. Jika syarat itu tidak terpenuhi, pilih remaja jika rata-rata probabilitas gabungan remaja dan dewasa minimal {t_r}. Jika kedua syarat tidak terpenuhi, pilih anak.
   rule: Aturan gim
   rules:
     mean: Rata-rata probabilitas

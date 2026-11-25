@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 
 from app.core.labels import AGE_GROUPS
+from app.core.predict import DEFAULT_RULE
 from app.services.predict import InferenceBusy, InvalidImage, Prediction, Predictor
 from app.web.deps import render, settings_of
 from app.web.uploads import Upload, UploadError, read_uploads
@@ -45,7 +46,7 @@ def _page(
         active="predict",
         limits=settings_of(request).predict,
         model=predictor.manifest if predictor else None,
-        rule=predictor.rule.family if predictor else "mean",
+        rule=predictor.rule if predictor else DEFAULT_RULE,
         unavailable=predictor is None,
         error=error,
         result=result,

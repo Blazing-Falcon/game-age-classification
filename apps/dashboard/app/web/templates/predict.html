@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros.html" import prediction_rule with context %}
 {% block title %}{{ t('predict.title') }}{% endblock %}
 {% block scripts %}<script src="{{ static('predict.js') }}" defer></script>{% endblock %}
 {% block content %}
@@ -59,7 +60,7 @@
       <ol class="prediction-steps">
         <li>{{ t('predict.steps.embed', model=model.name) if model else t('predict.steps.embed_generic') }}</li>
         <li>{{ t('predict.steps.classify') }}</li>
-        <li>{{ t('predict.steps.' ~ rule) }}</li>
+        <li>{{ prediction_rule(rule) }}</li>
       </ol>
       <dl>
         {% if model and model.display.cv_macro_f1 is not none %}
@@ -68,7 +69,7 @@
         {% if model and model.display.test_macro_f1 is not none %}
         <dt>{{ t('predict.test_macro_f1') }}</dt><dd class="num">{{ model.display.test_macro_f1|num(3) }}</dd>
         {% endif %}
-        <dt>{{ t('predict.rule') }}</dt><dd>{{ t('predict.rules.' ~ rule) }}</dd>
+        <dt>{{ t('predict.rule') }}</dt><dd>{{ t('predict.rules.' ~ rule.family) }}</dd>
       </dl>
     </aside>
   </div>

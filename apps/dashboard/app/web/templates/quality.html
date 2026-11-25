@@ -84,7 +84,7 @@
   <div class="scroll-x"><table class="data-table plain">
     <thead><tr><th>{{ t('common.game') }}</th><th class="num">{{ t('common.screenshot') }}</th><th>{{ t('quality.error') }}</th></tr></thead>
     <tbody>{% for shot, game in shots %}
-      <tr><td><a href="/games/{{ game.appid }}">{{ game.name or game.appid }}</a></td><td class="num">#{{ shot.order_idx|num }}</td>
+      <tr><td><a href="/games/{{ game.appid }}">{{ game.name or game.appid }}</a></td><td class="num">#{{ shot.order_idx }}</td>
         <td class="small">{{ shot.download_error }}</td></tr>
     {% endfor %}</tbody>
   </table></div>
@@ -101,7 +101,7 @@
       <span class="thumb{% if game.is_blurred %} is-blurred{% endif %}">
         {% if shot.local_path and shot.qa_status != "broken" and shot.download_status == "downloaded" %}<img src="/media/{{ shot.local_path }}" alt="" loading="lazy">{% endif %}
       </span>
-      <span class="thumb-meta"><span class="thumb-name">{{ game.name }} #{{ shot.order_idx|num }}</span><span class="qa qa-{{ shot.qa_status }}">{{ t('status.' ~ shot.qa_status) }}</span></span>
+      <span class="thumb-meta"><span class="thumb-name">{{ game.name }} #{{ shot.order_idx }}</span><span class="qa qa-{{ shot.qa_status }}">{{ t('status.' ~ shot.qa_status) }}</span></span>
     </a>
     {% endfor %}
   </div>
