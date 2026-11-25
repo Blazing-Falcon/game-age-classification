@@ -1,0 +1,3 @@
+# The manifest hashes original research file bytes, including their line endings.
+/research/** -text
+/research/MANIFEST.json text eol=lf

@@ -16,9 +16,10 @@ from app.config import ConfigError, Settings, load_settings
 from app.db import Database
 from app.models import Screenshot
 from app.services.dataset import download_paths, load_manifest
+from app.services.research import load_research
 from app.web import templating
 from app.web.auth import BasicAuthMiddleware
-from app.web.routes import annotations, dashboard, gallery, games, quality
+from app.web.routes import annotations, dashboard, gallery, games, quality, research
 
 ROBOTS_TAG = "noindex, nofollow"
 
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
     password = os.environ.get("APP_PASSWORD", "") if password is None else password
     manifest = load_manifest(settings)
     downloads = download_paths(settings)
+    study = load_research()
     db = Database(settings.paths.db_path)
     try:
         db.check_revision(settings.db.expected_revision)
@@ -64,10 +66,12 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
     app.state.db = db
     app.state.manifest = manifest
     app.state.downloads = downloads
+    app.state.research = study
     app.state.templates = templating.build(settings)
 
     app.mount("/static", StaticFiles(directory=templating.STATIC_DIR), name="static")
     app.include_router(dashboard.router)
+    app.include_router(research.router)
     app.include_router(games.router)
     app.include_router(gallery.router)
     app.include_router(quality.router)

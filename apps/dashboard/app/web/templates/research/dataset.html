@@ -1,0 +1,31 @@
+{% extends "research/base.html" %}
+{% from "macros.html" import kpi with context %}
+{% from "research/components.html" import figures with context %}
+{% set data = study.dataset %}
+{% block lede %}{{ t('research.dataset.intro', targets=data.targets|num, games=data.target_games|num) }}{% endblock %}
+{% block content %}
+<div class="kpi-row">
+  {{ kpi(t('research.dataset.games'), data.games|num, t('research.dataset.labeled_games')) }}
+  {{ kpi(t('research.target_images'), data.targets|num, t('research.train_test', train=data.splits.train|num, test=data.splits.test|num)) }}
+  {{ kpi(t('research.dataset.test_images'), data.splits.test|num, t('research.dataset.test_games', games=data.test_games|num)) }}
+</div>
+<section class="panel research-table-panel">
+  <header>
+    <h2>{{ t('research.dataset.classes') }}</h2>
+    <p>{{ t('research.dataset.class_counts', anak=data.classes.anak|num, remaja=data.classes.remaja|num, dewasa=data.classes.dewasa|num) }}</p>
+  </header>
+  <div class="scroll-x"><table class="data-table research-table">
+    <thead><tr><th scope="col">{{ t('common.age_group') }}</th><th scope="col" class="num">{{ t('common.screenshots') }}</th><th scope="col" class="num">{{ t('dashboard.share') }}</th></tr></thead>
+    <tbody>
+      {% for group in groups %}
+      <tr><td><span class="swatch seg-{{ group }}" aria-hidden="true"></span>{{ group }}</td><td class="num">{{ data.classes[group]|num }}</td><td class="num">{{ data.classes[group]|pct(data.targets) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{{ figures(('dataset_kelas', 'dataset_split')) }}
+<details class="panel research-more">
+  <summary>{{ t('research.dataset.more') }}</summary>
+  {{ figures(('alur_data', 'dataset_aspek', 'pca')) }}
+</details>
+{% endblock %}

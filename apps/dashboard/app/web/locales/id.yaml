@@ -88,6 +88,21 @@ dashboard:
   funnel: Tahap penyaringan
   funnel_hint: Penyaringan dari {scraped} ID aplikasi menjadi {games} gim. Setiap tahap menyisihkan gim
     yang gagal memenuhi aturan.
+  best_model: Model terbaik
+  best_model_hint: macro F1, PE-Core L-14-336
+  research_title: Sekilas penelitian
+  research_hint: Model terbaik per pendekatan, dengan macro F1 dari {folds} fold validasi silang berkelompok.
+  research_test_hint: Pada {images} tangkapan layar uji
+  research_difference_hint: Dibandingkan SVM linear pada validasi silang
+  research_link: Lihat semua eksperimen
+  prediction:
+    title: Cara kerja prediksi
+    upload: Unggah satu hingga sepuluh tangkapan layar dari gim yang sama di halaman Prediksi.
+    score: Untuk setiap tangkapan layar, PE-Core B-16 mengekstrak fitur gambar dan regresi logistik menghitung probabilitas tiap kelompok usia.
+    average: Model merata-ratakan tiap probabilitas dari seluruh tangkapan layar. Kelompok dengan rata-rata tertinggi menjadi hasil prediksi.
+    example: 'Contoh rata-rata dari {images} tangkapan layar ID aplikasi {appid}, memakai {model}.'
+    result: ', sehingga kelompok prediksinya'
+    link: Buka Prediksi
 dataset:
   intro: Gim Steam dengan rating PEGI atau ESRB beserta tangkapan layar dari halaman toko. Data dibekukan
     pada ekspor {name}.
@@ -383,3 +398,193 @@ months:
   m10: Oktober
   m11: November
   m12: Desember
+research:
+  sections: Bagian penelitian
+  tabs:
+    overview: Ringkasan
+    dataset: Dataset
+    classical: Klasik
+    cnn: CNN
+    transfer: Transfer learning
+    holdout: Eksperimen H
+  source: Hasil penelitian dari cabang {branch} pada {commit}.
+  final_cv: Model akhir, macro F1 CV
+  final_test: Model akhir, macro F1 uji
+  frozen_final: PE-Core L/14-336 beku
+  test_count: '{images} tangkapan layar dari {games} gim'
+  baseline_cv: Baseline, macro F1 CV
+  target_images: Tangkapan layar target
+  train_test: 'latih {train}, uji {test}'
+  cv_mean: Rata-rata dari {folds} fold berkelompok.
+  cv_sd: Rata-rata dari {folds} fold berkelompok, dengan simpangan baku sampel dalam tanda kurung.
+  cv: Validasi silang
+  model: Model
+  approach: Pendekatan
+  strategy: Strategi
+  macro_f1: Macro F1
+  accuracy: Accuracy
+  class_f1: 'F1 {group}'
+  classification_report: Laporan klasifikasi
+  classification_reports: Laporan klasifikasi
+  baseline_model: '{model} (baseline)'
+  difference: Selisih macro F1
+  t: t
+  p: p
+  arm: Lengan
+  arms:
+    none: Tanpa augmentasi
+    aug: Augmentasi
+    dup: Duplikasi
+  approaches:
+    classical: Klasik
+    cnn: CNN dari awal
+    finetune: Transfer learning, fine-tuning
+    frozen: Transfer learning, beku
+  strategies:
+    classical: Fitur rancangan manual
+    finetune: Fine-tuning
+    frozen: Beku
+  models:
+    linear_svc: SVM linear
+    svc_rbf: SVM RBF
+    t2: CNN dari awal
+    t3: CNN + pencarian hiperparameter
+    t1_mobilenet_v3_large: MobileNetV3-Large beku
+    t1_resnet50: ResNet-50 beku
+    t1_vgg16: VGG16 beku
+    t1_vgg16_fc7: VGG16 fc7 beku
+    r_clip_vitb16: CLIP ViT-B/16 beku
+    t5_pe_core_b16: PE-Core B/16 beku
+    t5_pe_core_l14_336: PE-Core L/14-336 beku
+    t4_mobilenet_v3_large: MobileNetV3-Large fine-tuning
+    t4_resnet50: ResNet-50 fine-tuning
+    t4_vgg16: VGG16 fine-tuning
+  overview:
+    intro: Penelitian membandingkan {count} model pada {folds} fold berkelompok yang sama, dari SVM dengan fitur rancangan manual hingga encoder gambar pralatih beku.
+    baseline_hint: SVM linear, fitur rancangan manual
+    best: Model terbaik per pendekatan
+    experiments: Eksperimen
+    open: 'Buka {page}'
+    augmentation: Augmentasi menghasilkan macro F1 {score}.
+    transfer: PE-Core L/14-336 beku mencapai macro F1 {cv} pada validasi silang dan {test} pada set uji.
+    figures: Gambar ringkasan
+  dataset:
+    intro: Dataset pemodelan berisi {targets} tangkapan layar target dari {games} gim.
+    games: Gim dalam dataset_v3
+    labeled_games: Gim dengan label dataset_v2
+    test_images: Tangkapan layar uji
+    test_games: Dari {games} gim
+    classes: Tangkapan layar target per kelompok usia
+    class_counts: 'Terdapat {anak} tangkapan layar anak, {remaja} remaja, dan {dewasa} dewasa.'
+    more: Persiapan data dan fitur
+  classical:
+    intro: SVM linear mencapai macro F1 CV {linear}, dan SVM RBF mencapai {rbf} dengan fitur rancangan manual yang sama.
+    augmentation: Augmentasi dan duplikasi
+    aug_intro: Baseline v3 mencapai macro F1 {baseline}. Augmentasi mencapai {aug}, dan duplikasi mencapai {dup}.
+    v3: Baseline v3
+    gate: Set uji dibuka jika augmentasi meningkatkan macro F1 CV minimal {difference} dibandingkan v3 dengan p uji t terkoreksi < {p}.
+    passed: Syarat terpenuhi dan set uji dibuka.
+    closed: Set uji tetap tertutup.
+  cnn:
+    intro: CNN dengan konfigurasi tetap mencapai macro F1 CV {fixed}. Setelah pencarian acak pada {configs} konfigurasi, CNN mencapai {tuned}.
+    search: Pencarian hiperparameter T3
+    search_intro: Konfigurasi {config} memiliki rata-rata macro F1 outer tertinggi, yaitu {score}.
+    config: Konfigurasi
+    lr: Learning rate
+    width: Pengali lebar
+    dropout: Dropout
+    decay: Weight decay
+    batch: Ukuran batch
+    inner: Rata-rata macro F1 inner
+    outer: Rata-rata macro F1 outer
+  transfer:
+    intro: Fitur PE-Core L/14-336 beku mencapai macro F1 CV {score}. Model fine-tuning terbaik mencapai {tuned}.
+    gate: PE-Core L/14-336 meningkatkan macro F1 sebesar {difference} dibandingkan SVM linear, dengan p uji t resampling terkoreksi = {p}.
+    test: Set uji, model akhir
+    test_summary: Model akhir E5 mencapai macro F1 {score} pada {images} tangkapan layar dari {games} gim.
+    curves: Kurva fine-tuning
+  holdout:
+    intro: Eksperimen sampingan ini memakai satu pembagian latih, validasi, dan uji. PE-Core L/14 beku mencapai macro F1 uji {score} tanpa augmentasi.
+    split: Jumlah per set
+    split_intro: Set latih, validasi, dan uji berisi {train}, {val}, dan {test} tangkapan layar.
+    role: Set
+    results: Hasil validasi dan uji
+    results_intro: Tanpa augmentasi, PE-Core L/14 beku mencapai macro F1 {val} pada validasi dan {test} pada uji.
+    val_f1: Macro F1 validasi
+    test_f1_interval: Macro F1 uji [interval bootstrap]
+    final_report: '{model}, tanpa augmentasi'
+    diagnostics: Kurva validasi dan gambar per kelompok
+    confusions: Matriks kebingungan per run
+    roles:
+      train: Latih
+      val: Validasi
+      test: Uji
+      pool: Total
+    families:
+      C: Klasik
+      D: CNN
+      H: CNN
+      TL: Transfer learning
+    models:
+      dummy_most_frequent: Dummy (kelas terbanyak)
+      dummy_stratified: Dummy (acak berstrata)
+      linear_svc: SVM linear
+      svc_rbf: SVM RBF
+      logreg: Regresi logistik
+      random_forest: Random forest
+      hist_gb: Gradient boosting
+      knn: KNN
+      gaussian_nb: Naive Bayes
+      t2_stock: CNN dari awal
+      t3_stock: CNN + pencarian
+      t1_mobilenet_v3_large: MobileNetV3 beku
+      t1_resnet50: ResNet-50 beku
+      t1_vgg16: VGG16 beku
+      t1_vgg16_fc7: VGG16 fc7 beku
+      t5_pe_core_b16: PE-Core B/16 beku
+      t5_pe_core_l14_336: PE-Core L/14 beku
+      r_clip_vitb16: CLIP ViT-B/16 beku
+      t4_mobilenet_v3_large: MobileNetV3 fine-tuning
+      t4_resnet50: ResNet-50 fine-tuning
+      t4_vgg16: VGG16 fine-tuning
+  figures:
+    rekap_tahap: Macro F1 per tahap eksperimen.
+    rekap_peringkat: Peringkat macro F1 validasi silang.
+    rekap_heatmap: F1 validasi silang per kelompok usia dan model.
+    rekap_uji: Hasil uji model akhir.
+    dataset_kelas: Jumlah tangkapan layar target per kelompok usia.
+    dataset_split: Proporsi kelompok usia pada setiap fold validasi silang dan set uji.
+    alur_data: Alur dari sumber data hingga dataset pemodelan.
+    dataset_aspek: Distribusi aspek konten per kelompok usia.
+    pca: Analisis komponen utama fitur rancangan manual.
+    svm_hasil: Hasil validasi silang SVM linear dan SVM RBF.
+    svm_confusion: Matriks kebingungan SVM linear untuk validasi silang dan set uji.
+    augmentasi_distribusi: Distribusi kelas per lengan augmentasi.
+    augmentasi_hasil: Hasil validasi silang lengan v3, augmentasi, dan duplikasi.
+    augmentasi_confusion: Matriks kebingungan validasi silang per lengan augmentasi.
+    augmentasi_contoh: Contoh augmentasi tangkapan layar.
+    keluaran_filter: Contoh keluaran filter untuk fitur rancangan manual.
+    cnn_arsitektur: Arsitektur CNN yang digunakan pada T2 dan T3.
+    cnn_hasil: Hasil validasi silang T2 dan T3.
+    cnn_confusion: Matriks kebingungan validasi silang T2 dan T3.
+    cnn_pencarian: Macro F1 validasi inner untuk konfigurasi T3.
+    cnn_kurva: Kurva pembelajaran CNN per epoch.
+    test_confusion: Matriks kebingungan pada {images} tangkapan layar uji.
+    tl_kurva: Macro F1 validasi per epoch untuk model fine-tuning.
+    tl_beku: Hasil validasi silang encoder gambar beku.
+    tl_finetune: Hasil validasi silang encoder gambar yang menjalani fine-tuning.
+    tl_confusion: Matriks kebingungan validasi silang transfer learning.
+    class_counts: Jumlah per kelas dan set pada Eksperimen H.
+    test_macro_f1: Macro F1 uji dan interval bootstrap per lengan pada Eksperimen H.
+    val_vs_test: Macro F1 validasi dan uji pada Eksperimen H.
+    aug_minus_none: Selisih macro F1 uji dengan augmentasi, dengan interval bootstrap berpasangan.
+    val_macro_f1_runs: Macro F1 validasi per run pada Eksperimen H.
+    per_class_f1_heatmap: F1 uji per kelas dan run pada Eksperimen H.
+    val_curves_t2: Kurva validasi T2 pada Eksperimen H.
+    val_t3_configs: Skor validasi konfigurasi T3 pada Eksperimen H.
+    val_curves_t4: Kurva validasi fine-tuning pada Eksperimen H.
+    confusion_grid_C: Matriks kebingungan model klasik pada Eksperimen H.
+    confusion_grid_D: Matriks kebingungan CNN dengan konfigurasi tetap pada Eksperimen H.
+    confusion_grid_H: Matriks kebingungan CNN dengan pencarian acak pada Eksperimen H.
+    confusion_grid_TL: Matriks kebingungan transfer learning pada Eksperimen H.
+    confusion_run: 'Matriks kebingungan uji untuk {model} ({arm}).'

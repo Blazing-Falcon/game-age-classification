@@ -1,0 +1,22 @@
+{
+  "arm": "t4",
+  "backbone": "resnet50",
+  "lr": 0.0001,
+  "weight_decay": 0.0001,
+  "batch_size": 32,
+  "max_epochs": 25,
+  "patience": 5,
+  "warmup_epochs": 0,
+  "phase1_epochs": 3,
+  "phase1_lr": 0.001,
+  "dropout": 0.2,
+  "seed": 20261123,
+  "target_col": "visual_age_v2",
+  "augmentation": null,
+  "subset": null,
+  "data_arm": "none",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "image_cache_hash": "d5b6820584bb30719fa3958a5311b6827ffc213a797e683a1872ed835314450b",
+  "copy_cache_hash": null,
+  "config_id": "1406fe54a9"
+}

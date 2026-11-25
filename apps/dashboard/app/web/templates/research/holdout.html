@@ -1,0 +1,84 @@
+{% extends "research/base.html" %}
+{% from "research/components.html" import report_panel, figure, figures with context %}
+{% block lede %}{{ t('research.holdout.intro', score=holdout_final.test|num(3)) }}{% endblock %}
+{% block content %}
+{% set charts = 'reports/figures_holdout/' %}
+<section class="panel research-table-panel">
+  <header>
+    <h2>{{ t('research.holdout.split') }}</h2>
+    <p>{{ t('research.holdout.split_intro', train=study.holdout_splits[0].images|num, val=study.holdout_splits[1].images|num, test=study.holdout_splits[2].images|num) }}</p>
+  </header>
+  <div class="scroll-x"><table class="data-table research-table">
+    <thead><tr>
+      <th scope="col">{{ t('research.holdout.role') }}</th><th scope="col" class="num">{{ t('nav.games') }}</th>
+      <th scope="col" class="num">{{ t('common.screenshots') }}</th>
+      {% for group in groups %}<th scope="col" class="num">{{ group }}</th>{% endfor %}
+    </tr></thead>
+    <tbody>
+      {% for split in study.holdout_splits %}
+      <tr>
+        <td>{{ t('research.holdout.roles.' ~ split.role) }}</td><td class="num">{{ split.games|num }}</td><td class="num">{{ split.images|num }}</td>
+        {% for group in groups %}<td class="num">{{ split.classes[group]|num }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<section class="research-section">
+  <div class="panel research-table-panel">
+    <header>
+      <h2>{{ t('research.holdout.results') }}</h2>
+      <p>{{ t('research.holdout.results_intro', val=holdout_final.validation|num(3), test=holdout_final.test|num(3)) }}</p>
+    </header>
+    <div class="scroll-x"><table class="data-table research-table holdout-table">
+      <thead>
+        <tr>
+          <th scope="col" rowspan="2">{{ t('research.model') }}</th>
+          <th scope="col" rowspan="2">{{ t('research.approach') }}</th>
+          {% for arm in ('none', 'aug') %}<th scope="colgroup" colspan="2">{{ t('research.arms.' ~ arm) }}</th>{% endfor %}
+        </tr>
+        <tr>
+          {% for arm in ('none', 'aug') %}
+          <th scope="col" class="num">{{ t('research.holdout.val_f1') }}</th>
+          <th scope="col" class="num">{{ t('research.holdout.test_f1_interval') }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for model, arms in study.holdout.items() %}
+        <tr{% if arms.none.run == holdout_final.run %} class="research-best"{% endif %}>
+          <td>{{ t('research.holdout.models.' ~ model) }}</td><td>{{ t('research.holdout.families.' ~ arms.none.family) }}</td>
+          {% for arm in ('none', 'aug') %}
+          {% set row = arms.get(arm) %}
+          <td class="num">{{ row.validation|num(3) }}</td>
+          <td class="num">{{ row.test|num(3) }}{% if row %} [{{ row.lo|num(3) }}–{{ row.hi|num(3) }}]{% endif %}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</section>
+<section class="research-section">
+  <h2>{{ t('research.holdout.final_report', model=t('research.holdout.models.' ~ final.model)) }}</h2>
+  <div class="research-grid">
+    {{ report_panel(study.holdout_report, t('research.classification_report')) }}
+    {{ figure(study.figures[charts ~ 'confusion/' ~ holdout_final.run ~ '.png'], t('research.figures.confusion_run', model=t('research.holdout.models.' ~ final.model), arm=t('research.arms.none'))) }}
+  </div>
+  {{ figures(('class_counts', 'test_macro_f1', 'val_vs_test', 'aug_minus_none'), charts) }}
+  <details class="panel research-more">
+    <summary>{{ t('research.holdout.diagnostics') }}</summary>
+    {{ figures(('val_macro_f1_runs', 'per_class_f1_heatmap', 'val_curves_t2', 'val_t3_configs', 'val_curves_t4', 'confusion_grid_C', 'confusion_grid_D', 'confusion_grid_H', 'confusion_grid_TL'), charts) }}
+  </details>
+  <details class="panel research-more">
+    <summary>{{ t('research.holdout.confusions') }}</summary>
+    <div class="research-grid">
+      {% for model, arms in study.holdout.items() %}
+      {% for arm, row in arms.items() if row.run != holdout_final.run %}
+      {{ figure(study.figures[charts ~ 'confusion/' ~ row.run ~ '.png'], t('research.figures.confusion_run', model=t('research.holdout.models.' ~ model), arm=t('research.arms.' ~ arm))) }}
+      {% endfor %}
+      {% endfor %}
+    </div>
+  </details>
+</section>
+{% endblock %}

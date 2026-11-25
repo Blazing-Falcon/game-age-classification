@@ -1,0 +1,20 @@
+{% extends "research/base.html" %}
+{% from "research/components.html" import cv_table, report_panel, figure, figures with context %}
+{% block lede %}{{ t('research.transfer.intro', score=final.report.macro.f1|num(3), tuned=study.best_by_approach[2].report.macro.f1|num(3)) }}{% endblock %}
+{% block content %}
+{{ cv_table(study.transfer, strategy=true) }}
+<p class="research-note">{{ t('research.transfer.gate', difference=study.gate.difference|num(3), p=study.gate.p|num(1, scientific=true)) }}</p>
+<section class="research-section">
+  <h2>{{ t('research.transfer.test') }}</h2>
+  <p>{{ t('research.transfer.test_summary', score=study.e5_test.macro.f1|num(3), images=study.dataset.splits.test|num, games=study.dataset.test_games|num) }}</p>
+  <div class="research-grid">
+    {{ report_panel(study.e5_test, t('research.classification_report'), 4) }}
+    {{ figure(study.figures['reports/figures_dl/test_confusion.png'], t('research.figures.test_confusion', images=study.dataset.splits.test|num)) }}
+  </div>
+</section>
+<section class="research-section">
+  <h2>{{ t('research.transfer.curves') }}</h2>
+  {{ figure(study.figures['figures/report/tl_kurva.png'], t('research.figures.tl_kurva')) }}
+  {{ figures(('tl_beku', 'tl_finetune', 'tl_confusion')) }}
+</section>
+{% endblock %}

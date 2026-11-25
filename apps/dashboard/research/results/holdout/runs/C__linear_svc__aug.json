@@ -1,0 +1,148 @@
+{
+  "run": "C__linear_svc__aug",
+  "family": "C",
+  "model": "linear_svc",
+  "arm": "aug",
+  "chosen": {
+    "clf__C": 0.1,
+    "prep__hog__pca__n_components": 50
+  },
+  "val_macro_f1": 0.5407941170636531,
+  "configs": [
+    {
+      "config": {
+        "clf__C": 0.01,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5253535803001732,
+      "val_accuracy": 0.6276729559748427,
+      "minutes": 0.036602743333302594
+    },
+    {
+      "config": {
+        "clf__C": 0.01,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.5153913620271147,
+      "val_accuracy": 0.6150943396226415,
+      "minutes": 0.06356724000003548
+    },
+    {
+      "config": {
+        "clf__C": 0.01,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5347236578633859,
+      "val_accuracy": 0.6314465408805031,
+      "minutes": 0.10010563999997733
+    },
+    {
+      "config": {
+        "clf__C": 0.1,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5407941170636531,
+      "val_accuracy": 0.6364779874213836,
+      "minutes": 0.06138559500001672
+    },
+    {
+      "config": {
+        "clf__C": 0.1,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.5365602306826395,
+      "val_accuracy": 0.6352201257861635,
+      "minutes": 0.09162840833335698
+    },
+    {
+      "config": {
+        "clf__C": 0.1,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5377738429000049,
+      "val_accuracy": 0.6377358490566037,
+      "minutes": 0.14785149666665046
+    },
+    {
+      "config": {
+        "clf__C": 1,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5360619585835541,
+      "val_accuracy": 0.6339622641509434,
+      "minutes": 0.07655335166661341
+    },
+    {
+      "config": {
+        "clf__C": 1,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.539092278521805,
+      "val_accuracy": 0.6377358490566037,
+      "minutes": 0.1331824966666924
+    },
+    {
+      "config": {
+        "clf__C": 1,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5386309558924743,
+      "val_accuracy": 0.6389937106918239,
+      "minutes": 0.17847166666664027
+    },
+    {
+      "config": {
+        "clf__C": 10,
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.5373039382932743,
+      "val_accuracy": 0.6352201257861635,
+      "minutes": 0.08884923499996754
+    },
+    {
+      "config": {
+        "clf__C": 10,
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.5387263479708447,
+      "val_accuracy": 0.6377358490566037,
+      "minutes": 0.13047010333333067
+    },
+    {
+      "config": {
+        "clf__C": 10,
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.5324334458192727,
+      "val_accuracy": 0.6352201257861635,
+      "minutes": 0.16664324000000003
+    }
+  ],
+  "minutes": 0.31398745499997555,
+  "test_preds": "results/holdout/test_preds/C__linear_svc__aug.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:18:51.343246+00:00",
+  "git_commit": "c1b66017",
+  "score_kind": "decision",
+  "n_train": 5522,
+  "val_metrics": {
+    "accuracy": 0.6364779874213836,
+    "macro_precision": 0.536723533296149,
+    "macro_recall": 0.5608601412909896,
+    "macro_f1": 0.5407941170636531,
+    "balanced_accuracy": 0.5608601412909896,
+    "precision_anak": 0.7547169811320755,
+    "recall_anak": 0.7349081364829396,
+    "f1_anak": 0.7446808510638298,
+    "support_anak": 381,
+    "precision_remaja": 0.6444444444444445,
+    "recall_remaja": 0.5767045454545454,
+    "f1_remaja": 0.6086956521739131,
+    "support_remaja": 352,
+    "precision_dewasa": 0.21100917431192662,
+    "recall_dewasa": 0.3709677419354839,
+    "f1_dewasa": 0.26900584795321636,
+    "support_dewasa": 62,
+    "n": 795
+  }
+}

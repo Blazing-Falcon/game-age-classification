@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "macros.html" import age_share, kpi with context %}
+{% from "macros.html" import age_share, kpi, label_badge with context %}
+{% from "research/components.html" import best_table with context %}
 {% block content %}
 {% set counts = manifest.counts %}
 <header class="dashboard-head">
@@ -28,6 +29,7 @@
   {{ kpi(t('common.in_dataset'), counts.games|num, t('dashboard.in_dataset_hint')) }}
   {{ kpi(t('common.screenshots'), counts.images|num, t('dataset.screenshot_hint')) }}
   {{ kpi(t('dashboard.pegi_esrb'), (counts.label_source.get('PEGI', 0)|num) ~ ' / ' ~ (counts.label_source.get('ESRB', 0)|num), t('dashboard.source_hint')) }}
+  {{ kpi(t('dashboard.best_model'), final.report.macro.f1|num(3), t('dashboard.best_model_hint')) }}
 </div>
 
 <div class="dash-grid">
@@ -61,6 +63,36 @@
     <h2 id="funnel-title">{{ t('dashboard.funnel') }}</h2>
     <p>{{ t('dashboard.funnel_hint', scraped=counts.games_all|num, games=counts.games|num) }}</p>
     {% include "partials/funnel.html" %}
+  </section>
+</div>
+<div class="dash-grid dash-research">
+  <section class="panel" aria-labelledby="prediction-title">
+    <h2 id="prediction-title">{{ t('dashboard.prediction.title') }}</h2>
+    <ol class="prediction-steps">
+      <li>{{ t('dashboard.prediction.upload') }}</li>
+      <li>{{ t('dashboard.prediction.score') }}</li>
+      <li>{{ t('dashboard.prediction.average') }}</li>
+    </ol>
+    {% set example = study.prediction_example %}
+    {% if example %}
+    {% set probabilities = example.mean.model_dump() %}
+    <div class="prediction-example">
+      <p>{{ t('dashboard.prediction.example', images=example.image_ids|length|num, appid=example.appid|num, model=example.model) }}</p>
+      {{ age_share(probabilities) }}
+      <p>{% for group in groups %}{{ group }} {{ probabilities[group]|pct(1) }}{% if not loop.last %} · {% endif %}{% endfor %}{{ t('dashboard.prediction.result') }} {{ label_badge(example.group) }}</p>
+    </div>
+    {% endif %}
+    <p class="panel-foot"><a href="/predict">{{ t('dashboard.prediction.link') }}</a></p>
+  </section>
+  <section class="panel" aria-labelledby="research-title">
+    <h2 id="research-title">{{ t('dashboard.research_title') }}</h2>
+    <p>{{ t('dashboard.research_hint', folds=study.folds|num) }}</p>
+    {{ best_table(study.best_by_approach) }}
+    <div class="kpi-row">
+      {{ kpi(t('research.final_test'), study.e5_test.macro.f1|num(3), t('dashboard.research_test_hint', images=study.dataset.splits.test|num)) }}
+      {{ kpi(t('research.difference'), ('+' if study.gate.difference > 0 else '') ~ (study.gate.difference|num(3)), t('dashboard.research_difference_hint')) }}
+    </div>
+    <p class="panel-foot"><a href="/research">{{ t('dashboard.research_link') }}</a></p>
   </section>
 </div>
 {% endblock %}

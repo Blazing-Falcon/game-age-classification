@@ -1,0 +1,51 @@
+{% extends "research/base.html" %}
+{% from "research/components.html" import cv_table, report_panel, figure, figures with context %}
+{% block lede %}{{ t('research.classical.intro', linear=baseline.report.macro.f1|num(3), rbf=classical[1].report.macro.f1|num(3)) }}{% endblock %}
+{% block content %}
+{{ cv_table(classical) }}
+<section class="research-section">
+  <h2>{{ t('research.classification_reports') }}</h2>
+  <div class="research-grid">
+    {% for row in classical %}{{ report_panel(row.report, t('research.models.' ~ row.model)) }}{% endfor %}
+  </div>
+  {{ figures(('svm_hasil', 'svm_confusion')) }}
+</section>
+
+{% set aug = study.augmentation %}
+<section class="research-section">
+  <div class="panel research-table-panel">
+    <header>
+      <h2>{{ t('research.classical.augmentation') }}</h2>
+      <p>{{ t('research.classical.aug_intro', baseline=aug.baseline_mean|num(3), aug=aug.arms.aug.mean|num(3), dup=aug.arms.dup.mean|num(3)) }}</p>
+    </header>
+    <div class="scroll-x"><table class="data-table research-table">
+      <thead><tr>
+        <th scope="col">{{ t('research.arm') }}</th><th scope="col">{{ t('research.model') }}</th>
+        <th scope="col" class="num">{{ t('research.macro_f1') }}</th><th scope="col" class="num">{{ t('research.difference') }}</th>
+        <th scope="col" class="num">{{ t('research.t') }}</th><th scope="col" class="num">{{ t('research.p') }}</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td>{{ t('research.classical.v3') }}</td><td>{{ t('research.models.' ~ aug.baseline) }}</td>
+          <td class="num">{{ aug.baseline_mean|num(3) }}</td><td class="num">{{ none|num }}</td><td class="num">{{ none|num }}</td><td class="num">{{ none|num }}</td>
+        </tr>
+        {% for arm, row in aug.arms.items() %}
+        <tr>
+          <td>{{ t('research.arms.' ~ arm) }}</td><td>{{ t('research.models.' ~ row.model) }}</td><td class="num">{{ row.mean|num(3) }}</td>
+          <td class="num">{{ row.comparison.difference|num(3) }}</td><td class="num">{{ row.comparison.t|num(3) }}</td><td class="num">{{ row.comparison.p|num(3) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <p class="research-note">{{ t('research.classical.gate', difference=aug.minimum_difference|num(2), p=aug.maximum_p|num(2)) }} {{ t('research.classical.passed' if aug.passed else 'research.classical.closed') }}</p>
+  {{ figures(('augmentasi_distribusi', 'augmentasi_hasil', 'augmentasi_confusion')) }}
+  {% if local_figures %}
+  <div class="research-grid">
+    {% for name, asset in local_figures.items() %}
+    {{ figure(asset, t('research.figures.' ~ name)) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

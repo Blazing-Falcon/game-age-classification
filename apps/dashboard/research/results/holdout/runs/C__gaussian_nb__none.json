@@ -1,0 +1,63 @@
+{
+  "run": "C__gaussian_nb__none",
+  "family": "C",
+  "model": "gaussian_nb",
+  "arm": "none",
+  "chosen": {
+    "prep__hog__pca__n_components": 100
+  },
+  "val_macro_f1": 0.43752225251220905,
+  "configs": [
+    {
+      "config": {
+        "prep__hog__pca__n_components": 50
+      },
+      "val_macro_f1": 0.43030898287807035,
+      "val_accuracy": 0.46540880503144655,
+      "minutes": 0.01119084333331557
+    },
+    {
+      "config": {
+        "prep__hog__pca__n_components": 100
+      },
+      "val_macro_f1": 0.43752225251220905,
+      "val_accuracy": 0.4742138364779874,
+      "minutes": 0.014905984999980621
+    },
+    {
+      "config": {
+        "prep__hog__pca__n_components": 200
+      },
+      "val_macro_f1": 0.43338526995156884,
+      "val_accuracy": 0.47044025157232705,
+      "minutes": 0.022347636666684895
+    }
+  ],
+  "minutes": 0.0394610816666803,
+  "test_preds": "results/holdout/test_preds/C__gaussian_nb__none.csv",
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "finished": "2026-11-23T03:25:26.296381+00:00",
+  "git_commit": "c1b66017",
+  "score_kind": "proba",
+  "n_train": 4768,
+  "val_metrics": {
+    "accuracy": 0.4742138364779874,
+    "macro_precision": 0.4786915204678362,
+    "macro_recall": 0.5170672626698788,
+    "macro_f1": 0.43752225251220905,
+    "balanced_accuracy": 0.5170672626698789,
+    "precision_anak": 0.7719298245614035,
+    "recall_anak": 0.46194225721784776,
+    "f1_anak": 0.5779967159277504,
+    "support_anak": 381,
+    "precision_remaja": 0.50625,
+    "recall_remaja": 0.4602272727272727,
+    "f1_remaja": 0.48214285714285715,
+    "support_remaja": 352,
+    "precision_dewasa": 0.15789473684210525,
+    "recall_dewasa": 0.6290322580645161,
+    "f1_dewasa": 0.2524271844660194,
+    "support_dewasa": 62,
+    "n": 795
+  }
+}

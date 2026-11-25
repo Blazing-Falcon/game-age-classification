@@ -47,12 +47,13 @@
     </div>
   </div>
   {% endif %}
+  {% block section_header %}{% endblock %}
   <main class="page">
     {% block content %}{% endblock %}
   </main>
   <footer class="page-foot">
     <div class="section-inner">
-      <span>{{ t('common.footer', name=manifest.name) }}</span>
+      <span>{% block footer_source %}{{ t('common.footer', name=manifest.name) }}{% endblock %}</span>
       <span>{{ t('common.footer_groups') }}</span>
     </div>
   </footer>

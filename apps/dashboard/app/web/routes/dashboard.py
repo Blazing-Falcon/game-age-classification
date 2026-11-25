@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from app.core.labels import AGE_GROUPS
+from app.core.research import FINAL
 from app.services.dataset import EXPORT_FILES, Manifest
 from app.web.deps import render, settings_of
 
@@ -25,11 +26,19 @@ def dashboard(request: Request) -> HTMLResponse:
         )
         for group in AGE_GROUPS
     }
-    return render(request, "dashboard.html", active="dashboard", groups=AGE_GROUPS, ratings=ratings)
+    study = request.app.state.research
+    return render(
+        request,
+        "dashboard.html",
+        active="dashboard",
+        groups=AGE_GROUPS,
+        ratings=ratings,
+        study=study,
+        final=study.cv[FINAL],
+    )
 
 
 @router.get("/predict", response_class=HTMLResponse)
-@router.get("/research", response_class=HTMLResponse)
 def placeholder(request: Request) -> HTMLResponse:
     return render(request, "placeholder.html", active=request.url.path.removeprefix("/"))
 

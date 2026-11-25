@@ -1,0 +1,40 @@
+{% extends "research/base.html" %}
+{% from "research/components.html" import cv_table, report_panel, figures with context %}
+{% block lede %}{{ t('research.cnn.intro', fixed=cnn[0].report.macro.f1|num(3), tuned=cnn[1].report.macro.f1|num(3), configs=study.t3_search|length|num) }}{% endblock %}
+{% block content %}
+{{ cv_table(cnn) }}
+<section class="research-section">
+  <h2>{{ t('research.classification_reports') }}</h2>
+  <div class="research-grid">
+    {% for row in cnn %}{{ report_panel(row.report, t('research.models.' ~ row.model)) }}{% endfor %}
+  </div>
+  {{ figures(('cnn_arsitektur', 'cnn_hasil', 'cnn_confusion')) }}
+</section>
+<section class="research-section">
+  <div class="panel research-table-panel">
+    <header>
+      {% set best = study.t3_search|max(attribute='outer_f1') %}
+      <h2>{{ t('research.cnn.search') }}</h2>
+      <p>{{ t('research.cnn.search_intro', config=best.index|num, score=best.outer_f1|num(3)) }}</p>
+    </header>
+    <div class="scroll-x"><table class="data-table research-table">
+      <thead><tr>
+        {% for name in ('config', 'lr', 'width', 'dropout', 'decay', 'batch', 'inner', 'outer') %}
+        <th scope="col" class="num">{{ t('research.cnn.' ~ name) }}</th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in study.t3_search %}
+        <tr>
+          <td class="num">{{ row.index|num }}</td><td class="num">{{ row.lr|num(9) }}</td>
+          <td class="num">{{ row.width_mult|num(2) }}</td><td class="num">{{ row.dropout|num(2) }}</td>
+          <td class="num">{{ row.weight_decay|num(6) }}</td><td class="num">{{ row.batch_size|num }}</td>
+          <td class="num">{{ row.inner_f1|num(3) }}</td><td class="num">{{ row.outer_f1|num(3) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  {{ figures(('cnn_pencarian', 'cnn_kurva')) }}
+</section>
+{% endblock %}

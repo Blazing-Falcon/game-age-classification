@@ -1,0 +1,74 @@
+{% macro best_table(results, groups=()) %}
+<div class="scroll-x">
+  <table class="data-table research-table best-table{% if not groups %} compact{% endif %}">
+    <thead><tr>
+      <th scope="col">{{ t('research.approach') }}</th><th scope="col">{{ t('research.model') }}</th>
+      <th scope="col">{{ t('research.macro_f1') }}</th>
+      {% for group in groups %}<th scope="col" class="num">{{ t('research.class_f1', group=group) }}</th>{% endfor %}
+    </tr></thead>
+    <tbody>
+      {% for row in results %}
+      <tr{% if row.model == final.model %} class="research-best"{% endif %}>
+        <td>{{ t('research.approaches.' ~ row.approach) }}</td>
+        <td>{{ t('research.models.' ~ row.model) }}</td>
+        <td><div class="score-bar"><span class="meter" aria-hidden="true"><span style="width: {{ row.report.macro.f1 * 100 }}%"></span></span><span class="num">{{ row.report.macro.f1|num(3) }}</span></div></td>
+        {% for group in groups %}<td class="num">{{ row.report.classes[group].f1|num(3) }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% macro cv_table(results, strategy=False) %}
+<section class="panel research-table-panel">
+  <header>
+    <h2>{{ t('research.cv') }}</h2>
+    <p>{{ t('research.cv_sd', folds=study.folds|num) }}</p>
+  </header>
+  <div class="scroll-x">
+    <table class="data-table research-table">
+      <thead><tr>
+        <th scope="col">{{ t('research.model') }}</th>
+        {% if strategy %}<th scope="col">{{ t('research.strategy') }}</th>{% endif %}
+        <th scope="col" class="num">{{ t('research.macro_f1') }}</th>
+        <th scope="col" class="num">{{ t('research.accuracy') }}</th>
+        {% for group in groups %}<th scope="col" class="num">{{ t('research.class_f1', group=group) }}</th>{% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in results %}
+        <tr{% if row.model == final.model %} class="research-best"{% elif strategy and row.model == baseline.model %} class="muted"{% endif %}>
+          <td>{{ t('research.baseline_model', model=t('research.models.' ~ row.model)) if strategy and row.model == baseline.model else t('research.models.' ~ row.model) }}</td>
+          {% if strategy %}<td>{{ t('research.strategies.' ~ row.approach) }}</td>{% endif %}
+          <td class="num">{{ row.report.macro.f1|num(3) }} ({{ row.sd|num(3) }})</td>
+          <td class="num">{{ row.report.accuracy|num(3) }}</td>
+          {% for group in groups %}<td class="num">{{ row.report.classes[group].f1|num(3) }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endmacro %}
+
+{% macro report_panel(report, title, digits=3) %}
+<div class="panel">
+  <h3>{{ title }}</h3>
+  <pre class="classification-report">{{ report.format(request.state.language, digits) }}</pre>
+</div>
+{% endmacro %}
+
+{% macro figure(asset, caption) %}
+<figure class="panel research-figure">
+  <img src="{{ asset.url }}" alt="{{ caption }}" loading="lazy" width="{{ asset.width }}" height="{{ asset.height }}">
+  <figcaption>{{ caption }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro figures(names, directory='figures/report/') %}
+<div class="research-grid">
+  {% for name in names %}
+  {{ figure(study.figures[directory ~ name ~ '.png'], t('research.figures.' ~ name)) }}
+  {% endfor %}
+</div>
+{% endmacro %}

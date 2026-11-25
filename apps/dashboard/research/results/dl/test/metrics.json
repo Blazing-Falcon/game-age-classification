@@ -1,0 +1,38 @@
+{
+  "accuracy": 0.8854003139717426,
+  "macro_precision": 0.750269820821968,
+  "macro_recall": 0.8539961864731049,
+  "macro_f1": 0.780816672537113,
+  "balanced_accuracy": 0.8539961864731049,
+  "precision_anak": 0.9647239263803681,
+  "recall_anak": 0.9263622974963182,
+  "f1_anak": 0.9451540195341849,
+  "support_anak": 679,
+  "precision_remaja": 0.8822393822393823,
+  "recall_remaja": 0.8431734317343174,
+  "f1_remaja": 0.8622641509433963,
+  "support_remaja": 542,
+  "precision_dewasa": 0.40384615384615385,
+  "recall_dewasa": 0.7924528301886793,
+  "f1_dewasa": 0.535031847133758,
+  "support_dewasa": 53,
+  "n": 1274,
+  "hyperparameters": {
+    "arm": "t5",
+    "backbone": "pe_core_l14_336",
+    "target_col": "visual_age_v2",
+    "C_grid": [
+      0.001,
+      0.01,
+      0.1,
+      1
+    ],
+    "scaler": "standard",
+    "max_iter": 5000,
+    "class_weight": "balanced",
+    "inner_cv": "train.inner_cv()",
+    "embedding_hash": "50257d42e2b642180cd396c6293e01ac89bfb5129668c5ee6b18131f0eca2e45"
+  },
+  "epochs": null,
+  "best_C": 0.001
+}

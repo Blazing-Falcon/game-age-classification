@@ -1,0 +1,61 @@
+{
+  "config_id": "8500eb7e54",
+  "cfg": {
+    "arm": "t4",
+    "backbone": "vgg16",
+    "lr": 0.0001,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "max_epochs": 25,
+    "patience": 5,
+    "warmup_epochs": 0,
+    "phase1_epochs": 3,
+    "phase1_lr": 0.001,
+    "dropout": 0.2,
+    "seed": 20261109,
+    "target_col": "visual_age_v2",
+    "augmentation": {
+      "scale": [
+        0.8,
+        1.0
+      ],
+      "ratio": [
+        1.6071428571428572,
+        1.9642857142857146
+      ],
+      "flip": 0.5,
+      "brightness": 0.1,
+      "contrast": 0.1
+    },
+    "subset": null
+  },
+  "fold": 2,
+  "outer": {
+    "accuracy": 0.7561619718309859,
+    "macro_precision": 0.6592285732945303,
+    "macro_recall": 0.6474521684543793,
+    "macro_f1": 0.6519182813102845,
+    "balanced_accuracy": 0.6474521684543793,
+    "precision_anak": 0.8711656441717791,
+    "recall_anak": 0.8022598870056498,
+    "f1_anak": 0.8352941176470589,
+    "support_anak": 531,
+    "precision_remaja": 0.7132616487455197,
+    "recall_remaja": 0.7865612648221344,
+    "f1_remaja": 0.7481203007518797,
+    "support_remaja": 506,
+    "precision_dewasa": 0.39325842696629215,
+    "recall_dewasa": 0.35353535353535354,
+    "f1_dewasa": 0.3723404255319149,
+    "support_dewasa": 99,
+    "n": 1136
+  },
+  "best_epoch": 11,
+  "best_val_macro_f1": 0.7352003016348337,
+  "epochs_run": 16,
+  "micro_batch": 32,
+  "accum": 1,
+  "minutes": 16.98595000000011,
+  "finished": "2026-11-10T01:17:20.193167+00:00",
+  "git_commit": "edaa0f15"
+}

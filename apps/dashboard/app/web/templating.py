@@ -54,11 +54,14 @@ def build(settings: Settings) -> Jinja2Templates:
         return text.format(**params)
 
     @pass_context
-    def num(context: Context, value: int | float | None, digits: int = 0) -> str:
+    def num(
+        context: Context, value: int | float | None, digits: int = 0, *, scientific: bool = False
+    ) -> str:
         return format_number(
             None if isinstance(value, Undefined) else value,
             context["request"].state.language,
             digits,
+            scientific=scientific,
         )
 
     @pass_context

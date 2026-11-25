@@ -1,0 +1,42 @@
+{% extends "research/base.html" %}
+{% from "macros.html" import kpi with context %}
+{% from "research/components.html" import best_table, figures with context %}
+{% block lede %}{{ t('research.overview.intro', count=study.candidate_count|num, folds=study.folds|num) }}{% endblock %}
+{% block content %}
+{% set data = study.dataset %}
+{% set sections_copy = {
+  'dataset': t('research.dataset.intro', targets=data.targets|num, games=data.target_games|num) ~ ' ' ~ t('research.dataset.class_counts', anak=data.classes.anak|num, remaja=data.classes.remaja|num, dewasa=data.classes.dewasa|num),
+  'classical': t('research.classical.intro', linear=baseline.report.macro.f1|num(3), rbf=classical[1].report.macro.f1|num(3)) ~ ' ' ~ t('research.overview.augmentation', score=study.augmentation.arms.aug.mean|num(3)),
+  'cnn': t('research.cnn.intro', fixed=cnn[0].report.macro.f1|num(3), tuned=cnn[1].report.macro.f1|num(3), configs=study.t3_search|length|num),
+  'transfer': t('research.overview.transfer', cv=final.report.macro.f1|num(3), test=study.e5_test.macro.f1|num(3)),
+  'holdout': t('research.holdout.intro', score=holdout_final.test|num(3))
+} %}
+<div class="kpi-row">
+  {{ kpi(t('research.final_cv'), final.report.macro.f1|num(3), t('research.frozen_final')) }}
+  {{ kpi(t('research.final_test'), study.e5_test.macro.f1|num(3), t('research.test_count', images=data.splits.test|num, games=data.test_games|num)) }}
+  {{ kpi(t('research.baseline_cv'), baseline.report.macro.f1|num(3), t('research.overview.baseline_hint')) }}
+  {{ kpi(t('research.target_images'), data.targets|num, t('research.train_test', train=data.splits.train|num, test=data.splits.test|num)) }}
+</div>
+
+<section class="panel research-table-panel research-section">
+  <header><h2>{{ t('research.overview.best') }}</h2><p>{{ t('research.cv_mean', folds=study.folds|num) }}</p></header>
+  {{ best_table(study.best_by_approach, groups) }}
+</section>
+
+<section class="research-section">
+  <h2>{{ t('research.overview.experiments') }}</h2>
+  <div class="experiment-cards">
+    {% for tab, url in sections.items() if tab != 'overview' %}
+    <div class="panel">
+      <h3>{{ t('research.tabs.' ~ tab) }}</h3>
+      <p>{{ sections_copy[tab] }}</p>
+      <a href="{{ url }}">{{ t('research.overview.open', page=t('research.tabs.' ~ tab)) }}</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<details class="panel research-more">
+  <summary>{{ t('research.overview.figures') }}</summary>
+  {{ figures(('rekap_tahap', 'rekap_peringkat', 'rekap_heatmap', 'rekap_uji')) }}
+</details>
+{% endblock %}

@@ -23,6 +23,7 @@ RUN uv sync --frozen --no-dev --no-cache
 
 COPY config.example.yaml ./
 COPY app ./app
+COPY research ./research
 
 USER app
 EXPOSE 8000
