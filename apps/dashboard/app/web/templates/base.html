@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="{{ request.state.language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t('nav.' ~ active) }}{% endblock %} · {{ t('common.brand') }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Crect x='1' y='5' width='2.5' height='6' fill='%232f7a4f'/%3E%3Crect x='4.75' y='3' width='2.5' height='8' fill='%23b7811c'/%3E%3Crect x='8.5' y='1' width='2.5' height='10' fill='%23b3372b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ static('pico.min.css') }}">
+  <link rel="stylesheet" href="{{ static('app.css') }}">
+  <script src="{{ static('htmx.min.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+  <script src="{{ static('alpine.min.js') }}" defer></script>
+</head>
+<body hx-history="false">
+  {% set in_dataset = active in ('overview', 'games', 'gallery', 'annotations', 'quality') %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        {{ t('common.brand') }}
+      </a>
+      <nav class="nav-links" aria-label="{{ t('nav.main') }}">
+        {% for href, name in nav %}
+        <a href="{{ href }}" {% if active == name or (in_dataset and name == 'dataset') %}aria-current="page"{% endif %}>{{ t('nav.' ~ name) }}</a>
+        {% endfor %}
+      </nav>
+      <nav class="language-links" aria-label="{{ t('nav.language') }}">
+        {% for language in languages %}
+        {% if not loop.first %}<span aria-hidden="true">|</span>{% endif %}
+        <a href="{{ language_url(request, language) }}" lang="{{ language }}" {% if request.state.language == language %}aria-current="true"{% endif %}>{{ language|upper }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  {% if in_dataset %}
+  <div class="dataset-header">
+    <div class="section-inner">
+      {% if active == 'overview' %}
+      <h1>{{ t('nav.dataset') }}</h1>
+      <p class="lede">{{ t('dataset.intro', name=manifest.name) }}</p>
+      {% endif %}
+      <nav class="tab-links" aria-label="{{ t('nav.dataset_sections') }}">
+        {% for href, name in tabs %}
+        <a href="{{ href }}" {% if active == name %}aria-current="page"{% endif %}>{{ t('nav.' ~ name) }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </div>
+  {% endif %}
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="page-foot">
+    <div class="section-inner">
+      <span>{{ t('common.footer', name=manifest.name) }}</span>
+      <span>{{ t('common.footer_groups') }}</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{% from "macros.html" import label_badge, reasoning, flag_name with context %}
+<div class="viewer-grid" data-current="{{ shot.id }}"
+     {% if prev_id %}data-prev="{{ prev_id }}"{% endif %} {% if next_id %}data-next="{{ next_id }}"{% endif %}>
+  <figure class="viewer-figure{% if game.is_blurred %} is-flagged{% endif %}"
+          :class="{ 'is-revealed': revealAll || revealed.includes({{ shot.id }}) }">
+    <div class="viewer-frame">
+      <img id="viewer-img" src="/media/{{ shot.local_path }}"
+           alt="{{ t('gallery.image_of', index=shot.order_idx|num, game=game.name) }}">
+      {% if game.is_blurred %}
+      <button type="button" class="viewer-reveal compact"
+              x-show="!(revealAll || revealed.includes({{ shot.id }}))" @click="reveal({{ shot.id }})">{{ t('gallery.show_image') }}</button>
+      {% endif %}
+    </div>
+    <figcaption class="viewer-nav">
+      <button type="button" class="secondary compact" @click="step('prev')" {% if not prev_id %}disabled{% endif %}>{{ t('gallery.previous') }}</button>
+      <span class="num muted">{% if position %}{{ t('common.of', part=position|num, total=total|num) }}{% else %}{{ t('gallery.outside_selection') }}{% endif %}</span>
+      <button type="button" class="secondary compact" @click="step('next')" {% if not next_id %}disabled{% endif %}>{{ t('gallery.next') }}</button>
+    </figcaption>
+  </figure>
+
+  <aside class="viewer-info">
+    <button type="button" class="viewer-close" @click="close()" aria-label="{{ t('common.close') }}">×</button>
+    <p class="eyebrow">{{ t('gallery.from_game') }}</p>
+    <h2 class="viewer-title"><a href="/games/{{ game.appid }}">{{ game.name }}</a></h2>
+    <p class="viewer-meta">
+      <span class="mono">{{ game.appid }}</span>
+      · <a href="https://store.steampowered.com/app/{{ game.appid }}" target="_blank" rel="noopener noreferrer">{{ t('game.steam_page') }}</a>
+      {% if game.steamspy_rank %}· {{ t('game.steamspy_rank', rank=game.steamspy_rank|num) }}{% endif %}
+    </p>
+    <p class="viewer-meta">{{ t('gallery.store_position', index=shot.order_idx|num, total=game.n_screenshots_available|num) }} · {{ t('gallery.qa', status=t('status.' ~ shot.qa_status)) }}</p>
+
+    <section class="viewer-label">
+      <div class="viewer-label-row">
+        {{ label_badge(game.label) }}
+        {% if game.label_conflict %}<span class="conflict-mark">{{ t('gallery.ratings_conflict') }}</span>{% endif %}
+      </div>
+      <p class="viewer-reason">{{ reasoning(rating_reasons) }}</p>
+      {% if game.label %}
+      <p class="viewer-note">{{ t('gallery.label_note') }}</p>
+      {% endif %}
+    </section>
+
+    <dl class="kv viewer-kv">
+      {% if game.pegi_descriptors %}<dt>{{ t('common.pegi') }}</dt><dd>{{ game.pegi_descriptors|join(", ") }}</dd>{% endif %}
+      {% if game.esrb_descriptors or game.esrb_interactive %}
+      <dt>{{ t('common.esrb') }}</dt>
+      <dd>{{ game.esrb_descriptors|join(", ") }}{% if game.esrb_interactive %}<br><span class="muted">{{ game.esrb_interactive|join(", ") }}</span>{% endif %}</dd>
+      {% endif %}
+      <dt>{{ t('game.content_flags') }}</dt>
+      <dd>{% for flag, name in flags %}<span class="flag">{{ flag_name(flag, name) }}</span>{% else %}{{ t('common.none') }}{% endfor %}</dd>
+      <dt>{{ t('common.genres') }}</dt><dd>{{ game.genres|join(", ") or "–" }}</dd>
+      <dt>{{ t('game.developer') }}</dt><dd>{{ game.developers|join(", ") or "–" }}</dd>
+      <dt>{{ t('game.publisher') }}</dt><dd>{{ game.publishers|join(", ") or "–" }}</dd>
+      <dt>{{ t('game.release_date') }}</dt><dd>{{ (game.release_date|localdate) if game.release_date else game.release_date_text or "–" }}</dd>
+      <dt>{{ t('nav.dataset') }}</dt>
+      <dd>{% if game.in_dataset %}{{ t('common.in_dataset_small') }} · {{ t('game.cv_group') }} <span class="mono">{{ game.cv_group }}</span>
+          {% else %}{{ t('game.excluded_reason', reason=t('reasons.' ~ (game.exclusion_reason or 'awaiting_finalize'))) }}{% endif %}</dd>
+    </dl>
+  </aside>
+</div>

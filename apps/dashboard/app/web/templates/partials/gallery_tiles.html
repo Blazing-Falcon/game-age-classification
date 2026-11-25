@@ -1,0 +1,14 @@
+{% for tile in tiles %}{% set shot = tile.screenshot %}{% set game = tile.game %}
+<a class="g-tile{% if game.is_blurred %} is-flagged{% endif %}"
+   href="/gallery?{{ filters.query_string() }}&amp;image={{ shot.id }}"
+   @click.prevent="show({{ shot.id }})" :class="{ 'is-revealed': revealed.includes({{ shot.id }}) }"
+   aria-label="{{ t('gallery.open_from', game=game.name) }}">
+  <img src="/media/{{ shot.local_path }}" alt="" loading="lazy" decoding="async">
+  {% if game.is_blurred %}<span class="g-flag">{{ t('gallery.flagged') }}</span>{% endif %}
+  <span class="g-chip age age-{{ game.label or 'none' }}">{{ game.label or t('common.none') }}</span>
+</a>
+{% endfor %}
+{% if next_page %}
+<div class="g-more" hx-get="/gallery/grid?{{ filters.query_string() }}&amp;page={{ next_page }}"
+     hx-trigger="revealed" hx-swap="outerHTML">{{ t('gallery.loading_more') }}</div>
+{% endif %}

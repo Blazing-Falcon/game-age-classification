@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="annotations-page" x-data="{ revealAll: false }" :class="{ 'reveal-all': revealAll }">
+  <header class="page-head">
+    <h1>{{ t('nav.annotations') }}</h1>
+    <p class="lede">{{ t('annotations.intro') }}</p>
+  </header>
+
+  {% include "partials/annotation_results.html" %}
+
+  <h2 class="section-title">{{ t('annotations.annotated_games') }}</h2>
+  <div class="ann-listbar">
+    <form id="annotation-filters" class="filter-bar ann-filters" method="get" action="/annotations"
+          hx-get="/annotations/list" hx-target="#annotation-list" hx-swap="outerHTML" hx-trigger="change">
+      <div class="filter-row">
+        <div class="segmented" role="radiogroup" aria-label="{{ t('annotations.round') }}">
+          <label><input type="radio" name="round" value="1" {% if filters.round == 1 %}checked{% endif %}>{{ t('annotations.round_one') }}</label>
+          <label><input type="radio" name="round" value="2" {% if filters.round == 2 %}checked{% endif %}>{{ t('annotations.relabel') }}</label>
+        </div>
+        <select name="call" aria-label="{{ t('annotations.call') }}">
+          <option value="">{{ t('annotations.call_any') }}</option>
+          {% for group in age_groups %}<option value="{{ group }}" {% if filters.call == group %}selected{% endif %}>{{ t('annotations.call_option', group=group) }}</option>{% endfor %}
+        </select>
+        <select name="aspect" aria-label="{{ t('annotations.tags') }}">
+          <option value="">{{ t('annotations.any_tags') }}</option>
+          {% for aspect in aspects %}<option value="{{ aspect }}" {% if filters.aspect == aspect %}selected{% endif %}>{{ t('annotations.shows', aspect=t('aspects.' ~ aspect)|lower) }}</option>{% endfor %}
+        </select>
+        <select name="official" aria-label="{{ t('annotations.official') }}">
+          <option value="">{{ t('annotations.official_any') }}</option>
+          {% for group in age_groups %}<option value="{{ group }}" {% if filters.official == group %}selected{% endif %}>{{ t('annotations.official_option', group=group) }}</option>{% endfor %}
+        </select>
+        <select name="agreement" aria-label="{{ t('annotations.agreement') }}">
+          <option value="">{{ t('annotations.agreement_any') }}</option>
+          <option value="agree" {% if filters.agreement == "agree" %}selected{% endif %}>{{ t('annotations.matches') }}</option>
+          <option value="disagree" {% if filters.agreement == "disagree" %}selected{% endif %}>{{ t('annotations.differs') }}</option>
+        </select>
+        <label class="check"><input type="checkbox" name="uncertain" value="1" {% if filters.uncertain %}checked{% endif %}> {{ t('annotations.uncertain') }}</label>
+        <label class="check"><input type="checkbox" name="recognized" value="1" {% if filters.recognized %}checked{% endif %}> {{ t('annotations.recognized') }}</label>
+        <label class="check"><input type="checkbox" name="notes" value="1" {% if filters.notes %}checked{% endif %}> {{ t('annotations.has_notes') }}</label>
+        <noscript><button type="submit" class="compact">{{ t('common.apply') }}</button></noscript>
+      </div>
+    </form>
+    <label class="check reveal-switch"><input type="checkbox" role="switch" x-model="revealAll"> {{ t('common.reveal_flagged') }}</label>
+  </div>
+  {% include "partials/annotations_list.html" %}
+</div>
+{% endblock %}

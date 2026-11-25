@@ -1,0 +1,41 @@
+{% macro label_badge(label) -%}
+  <span class="age age-{{ label or 'none' }}">{{ label or t('common.none') }}</span>
+{%- endmacro %}
+
+{% macro thumb(path, blurred=False, alt="") -%}
+  <span class="thumb{% if blurred %} is-blurred{% endif %}">
+    {%- if path -%}<img src="/media/{{ path }}" alt="{{ alt }}" loading="lazy">
+    {%- else -%}<span class="thumb-empty">{{ t('status.not_requested') }}</span>{%- endif -%}
+  </span>
+{%- endmacro %}
+
+{% macro reasoning(parts) -%}
+  {%- for key, params in parts -%}
+    {%- if key == 'rating' and not params.group -%}
+      {{ t('rating.rating', board=params.board, rating=params.rating, group=t('rating.no_group')) }}
+    {%- else -%}
+      {{ t('rating.' ~ key, **params) }}
+    {%- endif -%}
+    {%- if not loop.last %} · {% endif -%}
+  {%- endfor -%}
+{%- endmacro %}
+
+{% macro flag_name(flag, name) -%}
+  {{ t('flags.' ~ name) if name else t('common.descriptor', id=flag|num) }}
+{%- endmacro %}
+
+{% macro kpi(title, value, foot) -%}
+<div class="stat">
+  <span class="stat-label">{{ title }}</span>
+  <span class="stat-value num">{{ value }}</span>
+  <span class="stat-foot">{{ foot }}</span>
+</div>
+{%- endmacro %}
+
+{% macro age_share(counts) -%}
+<div class="share-bar" aria-hidden="true">
+  {% for group in ('anak', 'remaja', 'dewasa') if counts.get(group, 0) %}
+  <span class="share-seg seg-{{ group }}" style="flex-grow: {{ counts[group] }}"></span>
+  {% endfor %}
+</div>
+{%- endmacro %}

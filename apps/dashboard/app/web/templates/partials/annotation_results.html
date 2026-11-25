@@ -1,0 +1,107 @@
+{% from "macros.html" import label_badge with context %}
+{% macro matrix(counts, columns) %}
+<div class="table-wrap">
+<table class="data-table confusion">
+  <thead>
+    <tr>
+      <th>{{ t('annotations.official') }}</th>
+      {% for column in columns %}<th class="num">{{ column or t('annotations.no_evidence') }}</th>{% endfor %}
+      <th class="num">{{ t('nav.games') }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for group in age_groups %}{% set row = counts[group] %}{% set total = row.values()|sum %}
+    <tr>
+      <th scope="row">{{ label_badge(group) }}</th>
+      {% for column in columns %}{% set n = row[column] %}
+      <td class="num heat{% if column == group %} is-match{% endif %}" style="--share: {{ '%.3f'|format(n / total) if total else 0 }}">
+        {{ n|num }}<small>{{ n|pct(total) }}</small>
+      </td>
+      {% endfor %}
+      <td class="num muted">{{ total|num }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+<section class="panel results-panel" id="results">
+  <div class="panel-head">
+    <h2 class="panel-title">{{ t('annotations.results') }} <span class="panel-hint">{{ t('annotations.round_games', games=results.games|num) }}</span></h2>
+  </div>
+  {% if not results.games %}
+  <p class="muted">{{ t('annotations.no_games') }}</p>
+  {% else %}
+  <div class="result-grid">
+    <div class="stat">
+      <span class="stat-label">{{ t('annotations.matches') }}</span>
+      <span class="stat-value">{{ results.agree|pct(results.games) }}</span>
+      <span class="stat-foot">{{ t('annotations.agree_count', count=results.agree|num, total=results.games|num, kappa=results.kappa|num(2)) }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">{{ t('annotations.younger') }}</span>
+      <span class="stat-value">{{ results.younger|pct(results.games) }}</span>
+      <span class="stat-foot">{{ t('annotations.younger_count', count=results.younger|num) }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">{{ t('annotations.older') }}</span>
+      <span class="stat-value">{{ results.older|pct(results.games) }}</span>
+      <span class="stat-foot">{{ t('annotations.older_count', count=results.older|num) }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">{{ t('annotations.tags_match') }}</span>
+      <span class="stat-value">{{ results.rule_agree|pct(results.games) }}</span>
+      <span class="stat-foot">{{ t('annotations.tag_rule') }}</span>
+    </div>
+  </div>
+  <p class="small muted">{{ t('annotations.flags_summary', uncertain=results.uncertain|num, uncertain_pct=results.uncertain|pct(results.games), recognized=results.recognized|num, recognized_pct=results.recognized|pct(results.games)) }}</p>
+
+  <div class="results-cols">
+    <div>
+      <h3 class="results-h">{{ t('annotations.matrix_direct') }}</h3>
+      {{ matrix(results.confusion, age_groups) }}
+    </div>
+    <div>
+      <h3 class="results-h">{{ t('annotations.matrix_tags') }}</h3>
+      {{ matrix(results.rule_confusion, age_groups + ("",)) }}
+    </div>
+  </div>
+
+  <h3 class="results-h">{{ t('annotations.aspects_by_label') }} <span>{{ t('annotations.aspect_share') }}</span></h3>
+  <div class="table-wrap">
+  <table class="data-table prevalence">
+    <thead><tr><th>{{ t('annotations.aspect') }}</th>{% for group in age_groups %}<th class="num">{{ group }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for aspect_id, counts in results.prevalence %}
+      <tr>
+        <td>{{ t('aspects.' ~ aspect_id) }}</td>
+        {% for group in age_groups %}{% set shown, total = counts[group] %}
+        <td class="num heat" style="--share: {{ '%.3f'|format(shown / total) if total else 0 }}">{{ shown|pct(total) }}<small>{{ shown|num }}/{{ total|num }}</small></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+      <h3 class="results-h">{{ t('annotations.consistency') }}</h3>
+      {% set c = results.consistency %}
+      {% if c %}
+      <p class="small">{{ t('annotations.consistency_summary', games=c.games|num, agree=c.agree|num, percent=c.agree|pct(c.games), kappa=c.kappa|num(2), toward=c.toward|num, away=c.away|num) }}
+        {% if c.p_value is not none %}{{ t('annotations.mcnemar', p=c.p_value|num(3)) }}{% endif %}</p>
+      <div class="scroll-x">
+      <table class="data-table plain consistency-table">
+        <thead><tr><th>{{ t('annotations.aspect') }}</th><th class="num">{{ t('common.screenshots') }}</th><th class="num">{{ t('annotations.same_level') }}</th><th class="num">{{ t('common.kappa') }}</th></tr></thead>
+        <tbody>
+          {% for aspect in c.aspects %}
+          <tr><td>{{ t('aspects.' ~ aspect.aspect) }}</td><td class="num">{{ aspect.images|num }}</td><td class="num">{{ aspect.agree|pct(aspect.images) }}</td><td class="num">{{ aspect.kappa|num(2) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="small muted">{{ t('annotations.no_relabels') }}</p>
+      {% endif %}
+  {% endif %}
+</section>

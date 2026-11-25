@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "macros.html" import age_share, kpi with context %}
+{% block content %}
+{% set counts = manifest.counts %}
+<header class="dashboard-head">
+  <div>
+    <h1>{{ t('nav.dashboard') }}</h1>
+    <p class="lede">{{ t('dashboard.intro') }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="/predict" role="button">{{ t('dashboard.predict_game') }}</a>
+    <a href="/dataset#download" role="button" class="secondary">{{ t('dashboard.download_dataset') }}</a>
+  </div>
+</header>
+
+<p class="frozen-line">{{ t('dashboard.frozen', name=manifest.name) }}</p>
+
+<section class="panel about" aria-labelledby="about-title">
+  <h2 id="about-title">{{ t('dashboard.about') }}</h2>
+  <div class="about-grid">
+    <div><h3>{{ t('dashboard.data') }}</h3><p>{{ t('dashboard.about_data', scraped=counts.games_all|num, games=counts.games|num) }}</p></div>
+    <div><h3>{{ t('dashboard.labels') }}</h3><p>{{ t('dashboard.about_labels') }}</p></div>
+    <div><h3>{{ t('dashboard.model') }}</h3><p>{{ t('dashboard.about_model') }}</p></div>
+  </div>
+</section>
+
+<div class="kpi-row">
+  {{ kpi(t('common.in_dataset'), counts.games|num, t('dashboard.in_dataset_hint')) }}
+  {{ kpi(t('common.screenshots'), counts.images|num, t('dataset.screenshot_hint')) }}
+  {{ kpi(t('dashboard.pegi_esrb'), (counts.label_source.get('PEGI', 0)|num) ~ ' / ' ~ (counts.label_source.get('ESRB', 0)|num), t('dashboard.source_hint')) }}
+</div>
+
+<div class="dash-grid">
+  <div class="dash-age">
+    <section class="panel" aria-labelledby="age-title">
+      <h2 id="age-title">{{ t('dashboard.age_groups') }}</h2>
+      {{ age_share(counts.labels) }}
+      <div class="scroll-x">
+        <table class="data-table plain share-table">
+          <thead><tr><th>{{ t('common.age_group') }}</th><th>{{ t('common.rating') }}</th><th class="num">{{ t('nav.games') }}</th><th class="num">{{ t('dashboard.share') }}</th></tr></thead>
+          <tbody>
+            {% for group in groups %}
+            <tr><td class="nowrap"><span class="swatch seg-{{ group }}" aria-hidden="true"></span>{{ group }}</td><td class="nowrap">{{ ratings[group] }}</td><td class="num">{{ counts.labels.get(group, 0)|num }}</td><td class="num muted">{{ counts.labels.get(group, 0)|pct(counts.games) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="panel-foot">{{ t('dashboard.rating_hint') }} <a href="/games">{{ t('dashboard.browse') }}</a></p>
+    </section>
+
+    <section class="panel" aria-labelledby="shots-title">
+      <h2 id="shots-title">{{ t('dataset.screenshots_by_age') }}</h2>
+      {{ age_share(counts.images_by_label) }}
+      <p class="panel-foot">
+        {% for group in groups %}{{ group }} {{ counts.images_by_label.get(group, 0)|num }}{% if not loop.last %} · {% endif %}{% endfor %}
+      </p>
+    </section>
+  </div>
+
+  <section class="panel funnel" aria-labelledby="funnel-title">
+    <h2 id="funnel-title">{{ t('dashboard.funnel') }}</h2>
+    <p>{{ t('dashboard.funnel_hint', scraped=counts.games_all|num, games=counts.games|num) }}</p>
+    {% include "partials/funnel.html" %}
+  </section>
+</div>
+{% endblock %}

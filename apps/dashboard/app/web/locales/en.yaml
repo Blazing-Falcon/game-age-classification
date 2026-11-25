@@ -1,0 +1,382 @@
+nav:
+  main: Main navigation
+  language: Language
+  dataset_sections: Dataset sections
+  dashboard: Dashboard
+  predict: Predict
+  research: Research
+  dataset: Dataset
+  overview: Overview
+  games: Games
+  gallery: Gallery
+  annotations: Annotations
+  quality: Quality
+  download: Download
+common:
+  footer: Data from the Steam store, frozen at export {name}. Screenshots belong to their publishers.
+  footer_groups: 'Age groups: anak, remaja, dewasa'
+  age_group: Age group
+  screenshots: Screenshots
+  screenshot: Screenshot
+  rating: Rating
+  label: Label
+  label_source: Label source
+  ratings_disagree: PEGI and ESRB disagree
+  in_dataset: In dataset
+  in_dataset_small: in dataset
+  game: Game
+  none: none
+  none_title: None.
+  apply: Apply
+  clear_filters: Clear filters
+  reveal_flagged: Reveal flagged
+  previous: Previous
+  next: Next
+  pages: Pages
+  page_of: Page {page} of {pages}
+  any: Any
+  genres: Genres
+  any_genre: Any genre
+  conflict: Conflict
+  conflict_small: conflict
+  content_flag: Content flag
+  fetch_status: Fetch status
+  name: Name
+  app_id: App ID
+  id: ID
+  rank: Rank
+  source: Source
+  valid: Valid
+  status: Status
+  close: Close
+  loading: Loading…
+  of: '{part} of {total}'
+  descriptor: descriptor {id}
+  hours: '{hours}h {minutes}m'
+  minutes: '{minutes}m {seconds}s'
+  seconds: '{seconds}s'
+  brand: steam-age-dataset
+  pegi: PEGI
+  esrb: ESRB
+  kappa: Kappa
+dashboard:
+  intro: Research on predicting a Steam game's age group (anak, remaja or dewasa) from its screenshots.
+    The site presents the dataset, experiment results and a model for predicting a game's age group.
+  predict_game: Predict a game
+  download_dataset: Download dataset
+  frozen: Data collection is complete. The data is frozen at export {name}.
+  about: About this project
+  data: Data
+  labels: Labels
+  model: Model
+  about_data: Of the {scraped} Steam app IDs collected, {games} games have a PEGI or ESRB rating and enough
+    screenshots.
+  about_labels: A game's age group comes from its official rating. Content tags on a screenshot indicate
+    the age group of what it shows.
+  about_model: The study compared SVM, CNNs from scratch and pretrained models. The best research model
+    uses frozen PE-Core L-14-336 features with logistic regression. The Predict page uses the smaller
+    PE-Core B-16 version.
+  in_dataset_hint: games that pass every rule
+  pegi_esrb: PEGI / ESRB labels
+  source_hint: source of each label
+  age_groups: Age groups in the dataset
+  share: Share
+  rating_hint: When a game has both ratings, PEGI determines its label. ESRB E10+ has no age group.
+  browse: Browse the games
+  funnel: Funnel
+  funnel_hint: How {scraped} scraped app IDs became {games} games. Each step removes games that fail its
+    rule.
+dataset:
+  intro: Steam games with a PEGI or ESRB rating and their store screenshots. The data is frozen at export
+    {name}.
+  games: Games in the dataset
+  games_hint: out of {scraped} scraped app IDs
+  screenshot_hint: in the dataset export
+  source_hint: PEGI / ESRB
+  conflict_hint: games where PEGI determines the label
+  games_by_age: Games per age group
+  screenshots_by_age: Screenshots per age group
+  funnel: From app IDs to dataset
+  funnel_hint: Each step removes games for the reasons shown.
+  download_title: Download the dataset
+  download_meta: '{name} · {games} games · {screenshots} screenshots · created {date}'
+  archive: ZIP with screenshots ({size})
+  archive_unavailable: The ZIP archive is unavailable.
+  sha256: SHA-256
+  separate_files: Files without screenshots
+funnel:
+  step: Step
+  remaining: Remaining
+  removed: Removed
+  why: Why
+  steps:
+    scraped app IDs: Scraped app IDs
+    fetched: Fetched
+    games: Games
+    labeled: Rated
+    age group: Age group
+    eligible: Eligible
+    in dataset: In dataset
+reasons:
+  unavailable: unavailable
+  fetch_failed: fetch failed
+  not_fetched: not fetched
+  alias: alias
+  not_game: not a game
+  no_rating: no rating
+  invalid_rating: invalid rating
+  unmapped_rating: ESRB E10+ only
+  explicit_content: explicit content
+  too_few_screenshots: too few screenshots
+  duplicate_edition: duplicate edition
+  awaiting_finalize: awaiting finalization
+placeholder:
+  predict:
+    title: Predict a game's age group
+    intro: Screenshot-based age-group prediction will be available in a later update.
+  research:
+    title: Research
+    intro: Experiment results will be available in a later update.
+games:
+  intro: Browse every scraped app ID. Filters are saved in the URL so you can reopen a filtered view.
+  search: Search names
+  dataset_any: 'In dataset: any'
+  excluded: Not in dataset
+  sort: Sort
+  sort_option: 'Sort: {value}'
+  more_filters: More filters
+  no_conflict: No conflict
+  exclusion_reason: Exclusion reason
+  min_valid: Min. valid screenshots
+  scrape_job: Scrape job ID
+  no_genres: No genres yet
+  showing: Showing {first}–{last} of {total}
+  no_match: No games match
+  invalid_number: '{filter} must be a whole number'
+  not_fetched: (not fetched)
+  sorts:
+    rank: SteamSpy rank
+    name: Name
+    label: Label
+  number_filters:
+    content_flag: Content flag
+    min_valid: Min. valid screenshots
+    job: Scrape job ID
+    page: Page
+gallery:
+  count: '{images} screenshots from {games} games in random order.'
+  pool_all: Includes games outside the dataset.
+  pool_dataset: Shows valid screenshots from games in the dataset.
+  seed: Seed
+  shuffle: Shuffle
+  any_flag: Any content flag
+  include_excluded: Include excluded games
+  show_labels: Show labels
+  no_match: No images match.
+  open_from: Open screenshot from {game}
+  flagged: flagged
+  loading_more: Loading more…
+  image_of: Screenshot {index} of {game}
+  show_image: Show image
+  previous: ← Previous
+  next: Next →
+  outside_selection: not in this selection
+  from_game: From the game
+  store_position: 'Screenshot #{index} of {total} in the store gallery'
+  qa: QA {status}
+  ratings_conflict: PEGI/ESRB conflict
+  label_note: The label comes from the age rating for the whole game.
+game:
+  app: App {id}
+  steam_page: Steam store page
+  steamspy_rank: 'SteamSpy #{rank}'
+  owners: '{owners} owners'
+  type: type {type}
+  not_fetched: Data has not been fetched.
+  excluded_reason: 'Excluded: {reason}'
+  served_as: served as
+  duplicate_of: duplicate of
+  fetch_failed: 'Last fetch failed: {error}'
+  valid_shots: '{valid} valid of {total} in the store gallery'
+  hide_images: Hide images
+  show_images: Show images
+  blur: Images are blurred because of Steam content flags {flags}.
+  open_screenshot: Open screenshot {index}
+  screenshot_index: Screenshot {index}
+  show_fewer: Show fewer
+  show_all: Show all ({count})
+  no_screenshots: No screenshots recorded.
+  ratings: Ratings
+  board: Board
+  descriptors: Descriptors
+  generated: Generated by Steam
+  unofficial: unofficial
+  interactive: 'Interactive: {items}'
+  no_ratings: No rating boards.
+  details: Details
+  content_flags: Steam content flags
+  developers: Developers
+  developer: Developer
+  publishers: Publishers
+  publisher: Publisher
+  release_date: Release date
+  required_age: Required age
+  developer_group: Developer group
+  cv_group: CV group
+  edition_group: Edition group
+  kept: Kept
+  kept_parenthesis: (kept)
+  aliases: Also requested as
+  first_seen: First seen
+  raw_response: Raw appdetails response
+  no_raw: No raw response saved for this app.
+rating:
+  rating: '{board} {rating} → {group}'
+  no_group: no age group
+  board_without_rating: '{board} board without a rating'
+  pending: ESRB RP (rating pending)
+  conflict: conflict, PEGI used
+  source: '{board} used'
+  unmapped_rating: no rating with an age group
+  invalid_rating: no usable rating
+  no_rating: no PEGI or ESRB rating
+quality:
+  intro: Data quality checks. Each section counts all findings and lists up to {rows} rows.
+  fetch_title: Unavailable and failed fetches
+  invalid_title: Invalid ratings
+  pending_title: ESRB rating pending
+  conflicts_title: PEGI/ESRB conflicts
+  downloads_title: Failed downloads
+  bad_title: Blank, broken, and duplicate-in-game screenshots
+  editions_title: Edition groups
+  error: Error
+  last_fetch: Last fetch
+  unavailable: 'success: false from the store API'
+  invalid_hint: a PEGI or ESRB board exists but gives no label
+  pegi_board: PEGI board
+  esrb_board: ESRB board
+  conflict_hint: the label follows PEGI
+  edition_hint: games sharing near-identical screenshots, with one edition kept
+  excluded_duplicates: Excluded duplicates
+  sections:
+    fetch_problems: Fetch problems
+    invalid_ratings: Invalid ratings
+    esrb_pending: ESRB pending
+    conflicts: PEGI/ESRB conflicts
+    failed_downloads: Failed downloads
+    bad_screenshots: Blank, broken, duplicate
+    editions: Edition groups
+annotations:
+  intro: Saved screenshot annotations and their agreement with each game's official label.
+  annotated_games: Annotated games
+  round: Round
+  round_one: Round 1
+  relabel: Re-label
+  call: Call
+  call_any: 'Call: any'
+  call_option: 'Call: {group}'
+  tags: Tags
+  any_tags: Any tags
+  shows: Shows {aspect}
+  official: Official
+  official_any: 'Official: any'
+  official_option: 'Official: {group}'
+  agreement: Agreement
+  agreement_any: 'Agreement: any'
+  matches: Call matches official
+  differs: Call differs from official
+  uncertain: Uncertain
+  recognized: Recognized
+  has_notes: Has notes
+  notes: Notes
+  game_count: 'Games: {count}, newest first'
+  no_match: No annotations match
+  from_tags: From tags
+  time: Time
+  saved: Saved
+  no_evidence: no evidence
+  edited: edited {date}
+  results: Results
+  round_games: round 1, {games} games
+  no_games: No annotated games yet.
+  agree_count: '{count} of {total} · Cohen''s kappa {kappa}'
+  younger: Screenshots look younger
+  younger_count: '{count} games with a call below the official label'
+  older: Screenshots look older
+  older_count: '{count} games with a call above the official label'
+  tags_match: Tags match official
+  tag_rule: visual age from the tag rules
+  flags_summary: Uncertain on {uncertain} games ({uncertain_pct}). Recognized {recognized} games ({recognized_pct}).
+  matrix_direct: Official label and call
+  matrix_tags: Official label and visual age from tags
+  aspects_by_label: Aspects shown by official label
+  aspect_share: share of games with the aspect in at least one screenshot
+  aspect: Aspect
+  consistency: Re-label consistency
+  consistency_summary: The second round covers {games} games. The call stayed the same for {agree} ({percent}),
+    with Cohen's kappa {kappa}. Agreement with the official label improved for {toward} calls and fell
+    for {away}.
+  mcnemar: Exact McNemar p = {p}.
+  same_level: Same level
+  no_relabels: No re-labeled games yet.
+aspects:
+  violence: Violence
+  blood: Blood
+  gore: Gore
+  weapons: Weapons
+  sexual: Sexual content
+  tobacco: Tobacco
+  alcohol: Alcohol
+  drugs: Drugs
+  horror: Horror
+  gambling: Gambling
+  discrimination: Discrimination
+  human_realism: Human realism
+  not_gameplay: Non-gameplay
+levels:
+  mild: mild
+  moderate: moderate
+  gross: gross
+  unrealistic: unrealistic
+  realistic: realistic
+  fantasy: fantasy
+  suggestive: suggestive
+  explicit: explicit
+  strong: strong
+  theme: theme
+  simulated: simulated
+  stylized: stylized
+  menu: menu
+  logo: logo
+  key_art: key art
+  text: text
+flags:
+  some_nudity_or_sexual_content: some nudity or sexual content
+  frequent_violence_or_gore: frequent violence or gore
+  adult_only_sexual_content: adult-only sexual content
+  frequent_nudity_or_sexual_content: frequent nudity or sexual content
+  general_mature_content: general mature content
+status:
+  pending: pending
+  ok: ok
+  unavailable: unavailable
+  failed: failed
+  not_requested: not downloaded
+  downloading: downloading
+  downloaded: downloaded
+  blank: blank
+  broken: broken
+  duplicate_in_game: duplicate in game
+months:
+  m1: January
+  m2: February
+  m3: March
+  m4: April
+  m5: May
+  m6: June
+  m7: July
+  m8: August
+  m9: September
+  m10: October
+  m11: November
+  m12: December

@@ -1,0 +1,385 @@
+nav:
+  main: Menu utama
+  language: Bahasa
+  dataset_sections: Bagian dataset
+  dashboard: Dasbor
+  predict: Prediksi
+  research: Penelitian
+  dataset: Dataset
+  overview: Ringkasan
+  games: Gim
+  gallery: Galeri
+  annotations: Anotasi
+  quality: Kualitas
+  download: Unduh
+common:
+  footer: Data dari toko Steam, dibekukan pada ekspor {name}. Tangkapan layar milik penerbit gim.
+  footer_groups: 'Kelompok usia: anak, remaja, dewasa'
+  age_group: Kelompok usia
+  screenshots: Tangkapan layar
+  screenshot: Tangkapan layar
+  rating: Rating
+  label: Label
+  label_source: Sumber label
+  ratings_disagree: PEGI dan ESRB berbeda
+  in_dataset: Dalam dataset
+  in_dataset_small: dalam dataset
+  game: Gim
+  none: tidak ada
+  none_title: Tidak ada.
+  apply: Terapkan
+  clear_filters: Hapus filter
+  reveal_flagged: Tampilkan gambar bertanda
+  previous: Sebelumnya
+  next: Berikutnya
+  pages: Halaman
+  page_of: Halaman {page} dari {pages}
+  any: Semua
+  genres: Genre
+  any_genre: Semua genre
+  conflict: Konflik
+  conflict_small: konflik
+  content_flag: Penanda konten
+  fetch_status: Status pengambilan
+  name: Nama
+  app_id: ID aplikasi
+  id: ID
+  rank: Peringkat
+  source: Sumber
+  valid: Valid
+  status: Status
+  close: Tutup
+  loading: Memuat…
+  of: '{part} dari {total}'
+  descriptor: deskriptor {id}
+  hours: '{hours} jam {minutes} mnt'
+  minutes: '{minutes} mnt {seconds} dtk'
+  seconds: '{seconds} dtk'
+  brand: steam-age-dataset
+  pegi: PEGI
+  esrb: ESRB
+  kappa: Kappa
+dashboard:
+  intro: Penelitian untuk memprediksi kelompok usia gim Steam (anak, remaja, atau dewasa) dari tangkapan
+    layarnya. Situs ini menyajikan dataset, hasil eksperimen, dan model untuk memprediksi kelompok usia
+    gim.
+  predict_game: Prediksi gim
+  download_dataset: Unduh dataset
+  frozen: Pengumpulan data telah selesai. Data dibekukan pada ekspor {name}.
+  about: Tentang proyek ini
+  data: Data
+  labels: Label
+  model: Model
+  about_data: Dari {scraped} ID aplikasi Steam yang dikumpulkan, {games} gim memiliki rating PEGI atau
+    ESRB dan cukup tangkapan layar.
+  about_labels: Kelompok usia gim berasal dari rating resminya. Tag konten pada tangkapan layar menentukan
+    kelompok usia untuk konten yang terlihat.
+  about_model: Penelitian ini membandingkan SVM, CNN dari awal, dan model pralatih. Model penelitian terbaik
+    memakai fitur beku PE-Core L-14-336 dengan regresi logistik. Halaman Prediksi memakai versi PE-Core
+    B-16 yang lebih kecil.
+  in_dataset_hint: gim yang memenuhi semua aturan
+  pegi_esrb: Label PEGI / ESRB
+  source_hint: sumber tiap label
+  age_groups: Kelompok usia dalam dataset
+  share: Proporsi
+  rating_hint: Jika gim memiliki kedua rating, label mengikuti PEGI. ESRB E10+ tidak memiliki kelompok
+    usia.
+  browse: Jelajahi gim
+  funnel: Tahap penyaringan
+  funnel_hint: Penyaringan dari {scraped} ID aplikasi menjadi {games} gim. Setiap tahap menyisihkan gim
+    yang gagal memenuhi aturan.
+dataset:
+  intro: Gim Steam dengan rating PEGI atau ESRB beserta tangkapan layar dari halaman toko. Data dibekukan
+    pada ekspor {name}.
+  games: Gim dalam dataset
+  games_hint: dari {scraped} ID aplikasi yang dikumpulkan
+  screenshot_hint: dalam ekspor dataset
+  source_hint: PEGI / ESRB
+  conflict_hint: gim dengan label dari PEGI
+  games_by_age: Gim per kelompok usia
+  screenshots_by_age: Tangkapan layar per kelompok usia
+  funnel: Dari ID aplikasi ke dataset
+  funnel_hint: Setiap tahap menyisihkan gim sesuai alasan yang tercantum.
+  download_title: Unduh dataset
+  download_meta: '{name} · {games} gim · {screenshots} tangkapan layar · dibuat {date}'
+  archive: ZIP dengan tangkapan layar ({size})
+  archive_unavailable: Arsip ZIP tidak tersedia.
+  sha256: SHA-256
+  separate_files: Berkas tanpa tangkapan layar
+funnel:
+  step: Tahap
+  remaining: Tersisa
+  removed: Dikeluarkan
+  why: Alasan
+  steps:
+    scraped app IDs: ID aplikasi yang dikumpulkan
+    fetched: Data diambil
+    games: Gim
+    labeled: Memiliki rating
+    age group: Kelompok usia
+    eligible: Memenuhi syarat
+    in dataset: Dalam dataset
+reasons:
+  unavailable: tidak tersedia
+  fetch_failed: gagal diambil
+  not_fetched: belum diambil
+  alias: ID alternatif
+  not_game: bukan gim
+  no_rating: tanpa rating
+  invalid_rating: rating tidak valid
+  unmapped_rating: hanya ESRB E10+
+  explicit_content: konten eksplisit
+  too_few_screenshots: tangkapan layar terlalu sedikit
+  duplicate_edition: edisi duplikat
+  awaiting_finalize: belum diproses
+placeholder:
+  predict:
+    title: Prediksi kelompok usia gim
+    intro: Prediksi kelompok usia dari tangkapan layar akan tersedia pada pembaruan berikutnya.
+  research:
+    title: Penelitian
+    intro: Hasil eksperimen akan tersedia pada pembaruan berikutnya.
+games:
+  intro: Telusuri semua ID aplikasi yang dikumpulkan. Filter tersimpan di URL agar bisa dibuka kembali.
+  search: Cari nama
+  dataset_any: 'Status dataset: semua'
+  excluded: Di luar dataset
+  sort: Urutkan
+  sort_option: 'Urutkan: {value}'
+  more_filters: Filter lainnya
+  no_conflict: Tanpa konflik
+  exclusion_reason: Alasan dikeluarkan
+  min_valid: Min. tangkapan layar valid
+  scrape_job: ID tugas pengumpulan
+  no_genres: Belum ada genre
+  showing: Menampilkan {first}–{last} dari {total}
+  no_match: Tidak ada gim yang cocok
+  invalid_number: '{filter} harus berupa bilangan bulat'
+  not_fetched: (belum diambil)
+  sorts:
+    rank: Peringkat SteamSpy
+    name: Nama
+    label: Label
+  number_filters:
+    content_flag: Penanda konten
+    min_valid: Min. tangkapan layar valid
+    job: ID tugas pengumpulan
+    page: Halaman
+gallery:
+  count: '{images} tangkapan layar dari {games} gim dalam urutan acak.'
+  pool_all: Termasuk gim di luar dataset.
+  pool_dataset: Menampilkan tangkapan layar valid dari gim dalam dataset.
+  seed: Seed
+  shuffle: Acak
+  any_flag: Semua penanda konten
+  include_excluded: Sertakan gim di luar dataset
+  show_labels: Tampilkan label
+  no_match: Tidak ada gambar yang cocok.
+  open_from: Buka tangkapan layar dari {game}
+  flagged: bertanda
+  loading_more: Memuat gambar lainnya…
+  image_of: Tangkapan layar {index} dari {game}
+  show_image: Tampilkan gambar
+  previous: ← Sebelumnya
+  next: Berikutnya →
+  outside_selection: di luar pilihan ini
+  from_game: Dari gim
+  store_position: 'Tangkapan layar #{index} dari {total} di galeri toko'
+  qa: 'Kualitas: {status}'
+  ratings_conflict: Konflik PEGI/ESRB
+  label_note: Label berasal dari rating usia untuk keseluruhan gim.
+game:
+  app: Aplikasi {id}
+  steam_page: Halaman toko Steam
+  steamspy_rank: 'SteamSpy #{rank}'
+  owners: '{owners} pemilik'
+  type: jenis {type}
+  not_fetched: Data belum diambil.
+  excluded_reason: 'Dikeluarkan: {reason}'
+  served_as: dirujuk ke
+  duplicate_of: duplikat dari
+  fetch_failed: 'Pengambilan terakhir gagal: {error}'
+  valid_shots: '{valid} valid dari {total} di galeri toko'
+  hide_images: Sembunyikan gambar
+  show_images: Tampilkan gambar
+  blur: Gambar diburamkan karena penanda konten Steam {flags}.
+  open_screenshot: Buka tangkapan layar {index}
+  screenshot_index: Tangkapan layar {index}
+  show_fewer: Tampilkan lebih sedikit
+  show_all: Tampilkan semua ({count})
+  no_screenshots: Tidak ada data tangkapan layar.
+  ratings: Rating
+  board: Lembaga rating
+  descriptors: Deskriptor
+  generated: Dibuat oleh Steam
+  unofficial: tidak resmi
+  interactive: 'Interaktif: {items}'
+  no_ratings: Tidak ada lembaga rating.
+  details: Detail
+  content_flags: Penanda konten Steam
+  developers: Pengembang
+  developer: Pengembang
+  publishers: Penerbit
+  publisher: Penerbit
+  release_date: Tanggal rilis
+  required_age: Usia minimum
+  developer_group: Kelompok pengembang
+  cv_group: Kelompok CV
+  edition_group: Kelompok edisi
+  kept: Dipertahankan
+  kept_parenthesis: (dipertahankan)
+  aliases: ID permintaan lain
+  first_seen: Pertama tercatat
+  raw_response: Respons mentah appdetails
+  no_raw: Respons mentah untuk aplikasi ini tidak tersedia.
+rating:
+  rating: '{board} {rating} → {group}'
+  no_group: tanpa kelompok usia
+  board_without_rating: '{board} tanpa rating'
+  pending: ESRB RP (menunggu rating)
+  conflict: rating berbeda, label mengikuti PEGI
+  source: label mengikuti {board}
+  unmapped_rating: tidak ada rating dengan kelompok usia
+  invalid_rating: tidak ada rating yang dapat digunakan
+  no_rating: tidak ada rating PEGI atau ESRB
+quality:
+  intro: Pemeriksaan kualitas data. Tiap bagian menghitung semua temuan dan menampilkan hingga {rows}
+    baris.
+  fetch_title: Data tidak tersedia atau gagal diambil
+  invalid_title: Rating tidak valid
+  pending_title: Menunggu rating ESRB
+  conflicts_title: Konflik PEGI/ESRB
+  downloads_title: Unduhan gagal
+  bad_title: Tangkapan layar kosong, rusak, dan duplikat dalam gim
+  editions_title: Kelompok edisi
+  error: Galat
+  last_fetch: Pengambilan terakhir
+  unavailable: 'success: false dari API toko'
+  invalid_hint: data PEGI atau ESRB tersedia tanpa label yang valid
+  pegi_board: Data PEGI
+  esrb_board: Data ESRB
+  conflict_hint: label mengikuti PEGI
+  edition_hint: gim dengan tangkapan layar yang hampir sama, satu edisi dipertahankan
+  excluded_duplicates: Duplikat yang dikeluarkan
+  sections:
+    fetch_problems: Masalah pengambilan data
+    invalid_ratings: Rating tidak valid
+    esrb_pending: Menunggu ESRB
+    conflicts: Konflik PEGI/ESRB
+    failed_downloads: Unduhan gagal
+    bad_screenshots: Kosong, rusak, duplikat
+    editions: Kelompok edisi
+annotations:
+  intro: Anotasi tersimpan untuk tangkapan layar dan kesesuaiannya dengan label resmi gim.
+  annotated_games: Gim yang dianotasi
+  round: Putaran
+  round_one: Putaran 1
+  relabel: Anotasi ulang
+  call: Penilaian
+  call_any: 'Penilaian: semua'
+  call_option: 'Penilaian: {group}'
+  tags: Tag
+  any_tags: Semua tag
+  shows: Menampilkan {aspect}
+  official: Resmi
+  official_any: 'Label resmi: semua'
+  official_option: 'Label resmi: {group}'
+  agreement: Kesesuaian
+  agreement_any: 'Kesesuaian: semua'
+  matches: Penilaian sesuai label resmi
+  differs: Penilaian berbeda dari label resmi
+  uncertain: Ragu
+  recognized: Gim dikenali
+  has_notes: Dengan catatan
+  notes: Catatan
+  game_count: 'Jumlah gim: {count}, terbaru dahulu'
+  no_match: Tidak ada anotasi yang cocok
+  from_tags: Dari tag
+  time: Durasi
+  saved: Disimpan
+  no_evidence: tanpa bukti visual
+  edited: diubah {date}
+  results: Hasil
+  round_games: putaran 1, {games} gim
+  no_games: Belum ada gim yang dianotasi.
+  agree_count: '{count} dari {total} · Cohen''s kappa {kappa}'
+  younger: Tangkapan layar tampak untuk usia lebih muda
+  younger_count: '{count} gim dengan penilaian di bawah label resmi'
+  older: Tangkapan layar tampak untuk usia lebih tua
+  older_count: '{count} gim dengan penilaian di atas label resmi'
+  tags_match: Tag sesuai label resmi
+  tag_rule: usia visual menurut aturan tag
+  flags_summary: Ragu pada {uncertain} gim ({uncertain_pct}). Mengenali {recognized} gim ({recognized_pct}).
+  matrix_direct: Label resmi dan penilaian
+  matrix_tags: Label resmi dan usia visual dari tag
+  aspects_by_label: Aspek yang terlihat per label resmi
+  aspect_share: proporsi gim dengan aspek tersebut pada sedikitnya satu tangkapan layar
+  aspect: Aspek
+  consistency: Konsistensi anotasi ulang
+  consistency_summary: Anotasi ulang mencakup {games} gim. Penilaian tetap sama pada {agree} gim ({percent}),
+    dengan Cohen's kappa {kappa}. Sebanyak {toward} penilaian berubah menjadi sesuai label resmi dan {away}
+    menjadi berbeda.
+  mcnemar: McNemar eksak p = {p}.
+  same_level: Tingkat sama
+  no_relabels: Belum ada gim yang dianotasi ulang.
+aspects:
+  violence: Kekerasan
+  blood: Darah
+  gore: Mutilasi
+  weapons: Senjata
+  sexual: Konten seksual
+  tobacco: Tembakau
+  alcohol: Alkohol
+  drugs: Narkoba
+  horror: Horor
+  gambling: Perjudian
+  discrimination: Diskriminasi
+  human_realism: Realisme manusia
+  not_gameplay: Bukan permainan
+levels:
+  mild: ringan
+  moderate: sedang
+  gross: brutal
+  unrealistic: tidak realistis
+  realistic: realistis
+  fantasy: fantasi
+  suggestive: sugestif
+  explicit: eksplisit
+  strong: kuat
+  theme: tema
+  simulated: simulasi
+  stylized: bergaya
+  menu: menu
+  logo: logo
+  key_art: ilustrasi promosi
+  text: teks
+flags:
+  some_nudity_or_sexual_content: sebagian ketelanjangan atau konten seksual
+  frequent_violence_or_gore: kekerasan atau mutilasi yang sering muncul
+  adult_only_sexual_content: konten seksual khusus dewasa
+  frequent_nudity_or_sexual_content: ketelanjangan atau konten seksual yang sering muncul
+  general_mature_content: konten dewasa umum
+status:
+  pending: menunggu
+  ok: valid
+  unavailable: tidak tersedia
+  failed: gagal
+  not_requested: belum diunduh
+  downloading: sedang diunduh
+  downloaded: terunduh
+  blank: kosong
+  broken: rusak
+  duplicate_in_game: duplikat dalam gim
+months:
+  m1: Januari
+  m2: Februari
+  m3: Maret
+  m4: April
+  m5: Mei
+  m6: Juni
+  m7: Juli
+  m8: Agustus
+  m9: September
+  m10: Oktober
+  m11: November
+  m12: Desember

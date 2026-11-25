@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "macros.html" import label_badge with context %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ t('nav.quality') }}</h1>
+  <p class="lede">{{ t('quality.intro', rows=rows_shown|num) }}</p>
+</header>
+
+<nav class="quality-index">
+  {% for key in ("fetch_problems", "invalid_ratings", "esrb_pending", "conflicts", "failed_downloads", "bad_screenshots", "editions") %}
+  <a href="#{{ key }}">{{ t('quality.sections.' ~ key) }} <span class="num count-chip">{{ ((editions|length) if key == "editions" else sections[key][0])|num }}</span></a>
+  {% endfor %}
+</nav>
+
+{% set count, games = sections.fetch_problems %}
+<section class="panel" id="fetch_problems">
+  <div class="panel-head">
+    <h2 class="panel-title">{{ t('quality.fetch_title') }} <span class="num">{{ count|num }}</span></h2>
+  </div>
+  {% if games %}
+  <div class="scroll-x"><table class="data-table plain">
+    <thead><tr><th class="num">{{ t('common.app_id') }}</th><th>{{ t('common.name') }}</th><th>{{ t('common.status') }}</th><th>{{ t('quality.error') }}</th><th>{{ t('quality.last_fetch') }}</th></tr></thead>
+    <tbody>{% for game in games %}
+      <tr><td class="num mono"><a href="/games/{{ game.appid }}">{{ game.appid }}</a></td><td>{{ game.name or "" }}</td>
+        <td>{{ t('status.' ~ game.fetch_status) }}</td><td class="small">{{ game.fetch_error or (t('quality.unavailable') if game.fetch_status == "unavailable" else "") }}</td>
+        <td class="nowrap">{{ game.last_fetched_at|localdate(true) }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('common.none_title') }}</p>{% endif %}
+</section>
+
+{% set count, games = sections.invalid_ratings %}
+<section class="panel" id="invalid_ratings">
+  <h2 class="panel-title">{{ t('quality.invalid_title') }} <span class="num">{{ count|num }}</span> <span class="panel-hint">{{ t('quality.invalid_hint') }}</span></h2>
+  {% if games %}
+  <div class="scroll-x"><table class="data-table plain">
+    <thead><tr><th class="num">{{ t('common.app_id') }}</th><th>{{ t('common.name') }}</th><th>{{ t('quality.pegi_board') }}</th><th>{{ t('quality.esrb_board') }}</th></tr></thead>
+    <tbody>{% for game in games %}{% set raw = game.ratings_raw or {} %}
+      <tr><td class="num mono"><a href="/games/{{ game.appid }}">{{ game.appid }}</a></td><td>{{ game.name }}</td>
+        <td class="mono small">{{ (raw.get("pegi") | tojson) if "pegi" in raw else "–" }}</td>
+        <td class="mono small">{{ (raw.get("esrb") | tojson) if "esrb" in raw else "–" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('common.none_title') }}</p>{% endif %}
+</section>
+
+{% set count, games = sections.esrb_pending %}
+<section class="panel" id="esrb_pending">
+  <h2 class="panel-title">{{ t('quality.pending_title') }} <span class="num">{{ count|num }}</span></h2>
+  {% if games %}
+  <div class="scroll-x"><table class="data-table plain">
+    <thead><tr><th class="num">{{ t('common.app_id') }}</th><th>{{ t('common.name') }}</th><th>{{ t('common.pegi') }}</th><th>{{ t('common.label') }}</th></tr></thead>
+    <tbody>{% for game in games %}
+      <tr><td class="num mono"><a href="/games/{{ game.appid }}">{{ game.appid }}</a></td><td>{{ game.name }}</td>
+        <td>{{ game.pegi_rating or "–" }}</td><td>{{ label_badge(game.label) }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('common.none_title') }}</p>{% endif %}
+</section>
+
+{% set count, games = sections.conflicts %}
+<section class="panel" id="conflicts">
+  <h2 class="panel-title">{{ t('quality.conflicts_title') }} <span class="num">{{ count|num }}</span> <span class="panel-hint">{{ t('quality.conflict_hint') }}</span></h2>
+  {% if games %}
+  <div class="scroll-x"><table class="data-table plain">
+    <thead><tr><th class="num">{{ t('common.app_id') }}</th><th>{{ t('common.name') }}</th><th>{{ t('common.pegi') }}</th><th>{{ t('common.esrb') }}</th><th>{{ t('common.label') }}</th></tr></thead>
+    <tbody>{% for game in games %}
+      {% set esrb_group = labels.esrb.get((game.esrb_rating or "").lower()) %}
+      <tr><td class="num mono"><a href="/games/{{ game.appid }}">{{ game.appid }}</a></td><td>{{ game.name }}</td>
+        <td>{{ game.pegi_rating }} → {{ label_badge(labels.pegi.get(game.pegi_rating)) }}</td>
+        <td>{{ (game.esrb_rating or "")|upper }} → {{ label_badge(esrb_group) }}</td>
+        <td>{{ label_badge(game.label) }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('common.none_title') }}</p>{% endif %}
+</section>
+
+{% set count, shots = sections.failed_downloads %}
+<section class="panel" id="failed_downloads">
+  <div class="panel-head">
+    <h2 class="panel-title">{{ t('quality.downloads_title') }} <span class="num">{{ count|num }}</span></h2>
+  </div>
+  {% if shots %}
+  <div class="scroll-x"><table class="data-table plain">
+    <thead><tr><th>{{ t('common.game') }}</th><th class="num">{{ t('common.screenshot') }}</th><th>{{ t('quality.error') }}</th></tr></thead>
+    <tbody>{% for shot, game in shots %}
+      <tr><td><a href="/games/{{ game.appid }}">{{ game.name or game.appid }}</a></td><td class="num">#{{ shot.order_idx|num }}</td>
+        <td class="small">{{ shot.download_error }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('common.none_title') }}</p>{% endif %}
+</section>
+
+{% set count, shots = sections.bad_screenshots %}
+<section class="panel" id="bad_screenshots">
+  <h2 class="panel-title">{{ t('quality.bad_title') }} <span class="num">{{ count|num }}</span></h2>
+  {% if shots %}
+  <div class="thumb-strip">
+    {% for shot, game in shots %}
+    <a class="thumb-card" href="/games/{{ game.appid }}">
+      <span class="thumb{% if game.is_blurred %} is-blurred{% endif %}">
+        {% if shot.local_path and shot.qa_status != "broken" and shot.download_status == "downloaded" %}<img src="/media/{{ shot.local_path }}" alt="" loading="lazy">{% endif %}
+      </span>
+      <span class="thumb-meta"><span class="thumb-name">{{ game.name }} #{{ shot.order_idx|num }}</span><span class="qa qa-{{ shot.qa_status }}">{{ t('status.' ~ shot.qa_status) }}</span></span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">{{ t('common.none_title') }}</p>{% endif %}
+</section>
+
+<section class="panel" id="editions">
+  <h2 class="panel-title">{{ t('quality.editions_title') }} <span class="num">{{ editions|length|num }}</span> <span class="panel-hint">{{ t('quality.edition_hint') }}</span></h2>
+  {% if editions %}
+  <div class="scroll-x"><table class="data-table plain">
+    <thead><tr><th>{{ t('game.kept') }}</th><th>{{ t('quality.excluded_duplicates') }}</th><th>{{ t('game.cv_group') }}</th></tr></thead>
+    <tbody>{% for representative, members in editions %}
+      <tr>
+        {% for member in members if member.appid == representative %}<td><a href="/games/{{ member.appid }}">{{ member.name }}</a> <span class="muted mono small">{{ member.appid }}</span></td>{% endfor %}
+        <td>{% for member in members if member.appid != representative %}<a href="/games/{{ member.appid }}">{{ member.name }}</a> <span class="muted mono small">{{ member.appid }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+        <td class="mono small">{{ members[0].cv_group }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('common.none_title') }}</p>{% endif %}
+</section>
+{% endblock %}

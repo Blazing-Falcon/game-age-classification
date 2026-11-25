@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block scripts %}<script src="{{ static('gallery.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="gallery-page" x-data="gallery({{ open_image if open_image else 'null' }})"
+     :class="{ 'show-labels': showLabels, 'reveal-all': revealAll }" @keydown.window="onKey($event)">
+  <header class="page-head">
+    <h1>{{ t('nav.gallery') }}</h1>
+    <p class="lede">
+      {{ t('gallery.count', images=total|num, games=games|num) }}
+      {{ t('gallery.pool_all' if filters.everything else 'gallery.pool_dataset') }}
+    </p>
+  </header>
+
+  <div class="gallery-bar">
+    <form class="gallery-filters" method="get" action="/gallery" @change="$el.requestSubmit()">
+      <label class="seed-field">{{ t('gallery.seed') }}
+        <input type="number" name="seed" min="1" max="999999" value="{{ filters.seed }}" aria-label="{{ t('gallery.seed') }}">
+      </label>
+      <button type="submit" name="shuffle" value="1" class="secondary compact">{{ t('gallery.shuffle') }}</button>
+      <fieldset class="chip-group" aria-label="{{ t('common.label') }}">
+        {% for value in label_options %}
+        <label class="chip-check">
+          <input type="checkbox" name="label" value="{{ value }}" {% if value in filters.labels %}checked{% endif %}>
+          <span class="age age-{{ value }}">{{ value if value != "none" else t('common.none') }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <details class="dropdown genre-dropdown">
+        <summary>{% if filters.genres %}{{ filters.genres|join(", ") }}{% else %}{{ t('common.any_genre') }}{% endif %}</summary>
+        <ul>
+          {% for genre in genres %}
+          <li><label><input type="checkbox" name="genre" value="{{ genre }}" {% if genre in filters.genres %}checked{% endif %}>{{ genre }}</label></li>
+          {% endfor %}
+        </ul>
+      </details>
+      <select name="content_flag" aria-label="{{ t('common.content_flag') }}">
+        <option value="">{{ t('gallery.any_flag') }}</option>
+        {% for flag, name in content_flags.items() %}
+        <option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag|num }} · {{ t('flags.' ~ name) }}</option>
+        {% endfor %}
+      </select>
+      <label class="check"><input type="checkbox" name="all" value="1" {% if filters.everything %}checked{% endif %}> {{ t('gallery.include_excluded') }}</label>
+      <noscript><button type="submit" class="compact">{{ t('common.apply') }}</button></noscript>
+    </form>
+    <div class="gallery-toggles">
+      <label class="check"><input type="checkbox" role="switch" x-model="showLabels"> {{ t('gallery.show_labels') }}</label>
+      <label class="check"><input type="checkbox" role="switch" x-model="revealAll"> {{ t('common.reveal_flagged') }}</label>
+    </div>
+  </div>
+
+  {% if tiles %}
+  <div class="g-grid" id="gallery-grid">
+    {% include "partials/gallery_tiles.html" %}
+  </div>
+  {% else %}
+  <p class="empty-state">{{ t('gallery.no_match') }} <a href="/gallery?seed={{ filters.seed }}">{{ t('common.clear_filters') }}</a>.</p>
+  {% endif %}
+
+  <dialog class="viewer" x-ref="dialog" @cancel.prevent="close()" @click="if ($event.target === $refs.dialog) close()">
+    <div id="viewer-body" class="viewer-body" aria-live="polite"></div>
+  </dialog>
+</div>
+{% endblock %}

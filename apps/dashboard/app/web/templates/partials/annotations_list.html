@@ -1,0 +1,63 @@
+{% from "macros.html" import label_badge with context %}
+<div id="annotation-list" class="annotation-list">
+  <div class="results-bar">
+    <span>{% if page.total %}{{ t('annotations.game_count', count=page.total|num) }}{% else %}{{ t('annotations.no_match') }}{% endif %}</span>
+    {% if filters.active %}<a href="/annotations{% if filters.round == 2 %}?round=2{% endif %}">{{ t('common.clear_filters') }}</a>{% endif %}
+  </div>
+  {% if page.rows %}
+  <div class="table-wrap">
+  <table class="data-table ann-table">
+    <thead>
+      <tr>
+        <th>{{ t('common.game') }}</th>
+        <th>{{ t('common.screenshots') }}</th>
+        <th>{{ t('annotations.tags') }}</th>
+        <th>{{ t('annotations.from_tags') }}</th>
+        <th>{{ t('annotations.call') }}</th>
+        <th>{{ t('annotations.official') }}</th>
+        <th class="num">{{ t('annotations.time') }}</th>
+        <th>{{ t('annotations.saved') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in page.rows %}{% set saved = row.annotation.row %}
+      <tr>
+        <td class="name-cell">
+          <a href="/games/{{ row.game.appid }}">{{ row.game.name }}</a>
+          {% if saved.uncertain or saved.recognized %}
+          <div class="ann-flags">
+            {% if saved.uncertain %}<span class="ann-flag">{{ t('annotations.uncertain') }}</span>{% endif %}
+            {% if saved.recognized %}<span class="ann-flag">{{ t('annotations.recognized') }}</span>{% endif %}
+          </div>
+          {% endif %}
+          {% if saved.notes %}<p class="ann-notes">{{ saved.notes }}</p>{% endif %}
+        </td>
+        <td>
+          <div class="mini-strip{% if row.game.is_blurred %} is-flagged{% endif %}">
+            {% for thumb in row.thumbs %}<span class="mini{% if thumb.tagged %} is-tagged{% endif %}"><img src="/media/{{ thumb.path }}" alt="" loading="lazy"></span>{% endfor %}
+          </div>
+        </td>
+        <td class="tags-cell">
+          {% for shown in row.shown %}{% set aspect = aspects[shown.aspect] %}
+          <span class="tag-chip tone-{{ tone(shown.aspect, shown.level) }}">{{ t('aspects.' ~ shown.aspect) }}{% if aspect.levels|length > 2 %} · {{ t('levels.' ~ shown.level) }}{% endif %}{% if shown.images > 1 %}<small>×{{ shown.images|num }}</small>{% endif %}</span>
+          {% else %}<span class="muted small">{{ t('common.none') }}</span>{% endfor %}
+        </td>
+        <td>{% if row.visual_age %}{{ label_badge(row.visual_age) }}{% else %}<span class="muted small">{{ t('annotations.no_evidence') }}</span>{% endif %}</td>
+        <td>{{ label_badge(saved.visual_age_direct) }}</td>
+        <td class="nowrap">{{ label_badge(row.game.label) }}{% if row.agrees %}<span class="agree-mark" title="{{ t('annotations.matches') }}">=</span>{% else %}<span class="agree-mark is-different" title="{{ t('annotations.differs') }}">≠</span>{% endif %}</td>
+        <td class="num">{{ ((saved.duration_ms / 1000) if saved.duration_ms else none)|duration }}</td>
+        <td class="nowrap small">{{ saved.created_at|localdate(true) }}{% if saved.edits %}<br><span class="muted">{{ t('annotations.edited', date=saved.updated_at|localdate(true)) }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.pages > 1 %}
+  <nav class="pager" aria-label="{{ t('common.pages') }}">
+    {% if page.page > 1 %}<a href="/annotations?{{ filters.query_string(page=page.page - 1) }}" hx-get="/annotations/list?{{ filters.query_string(page=page.page - 1) }}" hx-target="#annotation-list" hx-swap="outerHTML">{{ t('common.previous') }}</a>{% endif %}
+    <span class="num">{{ t('common.page_of', page=page.page|num, pages=page.pages|num) }}</span>
+    {% if page.page < page.pages %}<a href="/annotations?{{ filters.query_string(page=page.page + 1) }}" hx-get="/annotations/list?{{ filters.query_string(page=page.page + 1) }}" hx-target="#annotation-list" hx-swap="outerHTML">{{ t('common.next') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</div>

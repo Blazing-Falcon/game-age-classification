@@ -1,0 +1,51 @@
+{% from "macros.html" import label_badge, thumb with context %}
+<div id="games-table" class="games-results">
+  <div class="results-bar">
+    <span>{% if page.total %}{{ t('games.showing', first=page.first|num, last=page.last|num, total=page.total|num) }}{% else %}{{ t('games.no_match') }}{% endif %}</span>
+    {% if filters.active %}<a href="/games">{{ t('common.clear_filters') }}</a>{% endif %}
+    {% for error in filters.errors %}<span class="notice-inline">{{ t('games.invalid_number', filter=t('games.number_filters.' ~ error)) }}</span>{% endfor %}
+  </div>
+  {% if page.rows %}
+  <div class="table-wrap">
+  <table class="data-table games-table">
+    <thead>
+      <tr>
+        <th></th>
+        <th>{{ t('common.name') }}</th>
+        <th class="num">{{ t('common.app_id') }}</th>
+        <th class="num">{{ t('common.rank') }}</th>
+        <th>{{ t('common.label') }}</th>
+        <th>{{ t('common.source') }}</th>
+        <th>{{ t('common.conflict') }}</th>
+        <th>{{ t('common.genres') }}</th>
+        <th class="num">{{ t('common.valid') }}</th>
+        <th>{{ t('common.status') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in page.rows %}{% set game = row.game %}
+      <tr>
+        <td class="thumb-cell"><a href="/games/{{ game.appid }}" tabindex="-1">{{ thumb(row.thumb, game.is_blurred) }}</a></td>
+        <td class="name-cell"><a href="/games/{{ game.appid }}">{{ game.name or t('games.not_fetched') }}</a>{% if game.type and game.type != "game" %} <span class="muted small">{{ game.type }}</span>{% endif %}</td>
+        <td class="num mono">{{ game.appid }}</td>
+        <td class="num">{{ game.steamspy_rank|num }}</td>
+        <td>{{ label_badge(game.label) }}</td>
+        <td>{{ game.label_source or "" }}</td>
+        <td>{% if game.label_conflict %}<span class="conflict-mark" title="{{ t('common.ratings_disagree') }}">{{ t('common.conflict_small') }}</span>{% endif %}</td>
+        <td class="genres-cell">{{ game.genres|join(", ") }}</td>
+        <td class="num">{{ game.n_screenshots_valid|num }}</td>
+        <td>{% if game.in_dataset %}<span class="in-dataset">{{ t('common.in_dataset_small') }}</span>{% elif game.exclusion_reason %}<span class="reason">{{ t('reasons.' ~ game.exclusion_reason) }}</span>{% else %}<span class="reason">{{ t('reasons.awaiting_finalize') }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.pages > 1 %}
+  <nav class="pager" aria-label="{{ t('common.pages') }}">
+    {% if page.page > 1 %}<a href="/games?{{ filters.query_string(page=page.page - 1) }}" hx-get="/games/table?{{ filters.query_string(page=page.page - 1) }}" hx-target="#games-table" hx-swap="outerHTML">{{ t('common.previous') }}</a>{% endif %}
+    <span class="num">{{ t('common.page_of', page=page.page|num, pages=page.pages|num) }}</span>
+    {% if page.page < page.pages %}<a href="/games?{{ filters.query_string(page=page.page + 1) }}" hx-get="/games/table?{{ filters.query_string(page=page.page + 1) }}" hx-target="#games-table" hx-swap="outerHTML">{{ t('common.next') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</div>

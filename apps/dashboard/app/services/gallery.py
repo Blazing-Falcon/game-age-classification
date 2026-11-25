@@ -1,0 +1,101 @@
+"""Gallery: screenshots in a seeded random order, and the details shown in the viewer."""
+
+from __future__ import annotations
+
+import random
+from dataclasses import dataclass, replace
+from typing import Any
+from urllib.parse import urlencode
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.labels import AGE_GROUPS
+from app.core.shuffle import seeded_key
+from app.models import Game, Screenshot
+from app.services.games import NO_LABEL, GameFilters, apply_filters
+
+SEED_MAX = 999_999
+
+
+def new_seed() -> int:
+    return random.randint(1, SEED_MAX)
+
+
+@dataclass(frozen=True)
+class GalleryFilters:
+    seed: int
+    labels: tuple[str, ...] = ()
+    genres: tuple[str, ...] = ()
+    content_flag: int | None = None
+    everything: bool = False  # every downloaded screenshot instead of the dataset images
+
+    @classmethod
+    def from_query(cls, params: Any, seed: int) -> GalleryFilters:
+        games = GameFilters.from_query(params)
+        return cls(
+            seed=seed,
+            labels=games.labels,
+            genres=games.genres,
+            content_flag=games.content_flag,
+            everything=params.get("all") == "1",
+        )
+
+    def query_string(self, **changes: Any) -> str:
+        state = replace(self, **changes)
+        pairs: list[tuple[str, Any]] = [("seed", state.seed)]
+        pairs += [("label", label) for label in state.labels]
+        pairs += [("genre", genre) for genre in state.genres]
+        if state.content_flag is not None:
+            pairs.append(("content_flag", state.content_flag))
+        if state.everything:
+            pairs.append(("all", "1"))
+        return urlencode(pairs)
+
+    def game_filters(self) -> GameFilters:
+        return GameFilters(
+            labels=self.labels,
+            genres=self.genres,
+            content_flag=self.content_flag,
+            in_dataset="" if self.everything else "1",
+        )
+
+
+def gallery_order(session: Session, filters: GalleryFilters) -> list[tuple[int, int]]:
+    """(screenshot ID, app ID) for every image in the pool, in the seed's order.
+
+    The dataset pool is every valid downloaded screenshot of each game in the dataset.
+    `everything` adds every downloaded screenshot that can be shown (blank and duplicate ones
+    included, broken ones not)."""
+    games = apply_filters(select(Game.appid), filters.game_filters()).subquery()
+    query = select(Screenshot.id, Screenshot.appid).where(
+        Screenshot.appid.in_(select(games.c.appid)),
+        Screenshot.local_path.is_not(None),
+        Screenshot.download_status == "downloaded",
+        Screenshot.qa_status != "broken" if filters.everything else Screenshot.qa_status == "ok",
+    )
+    rows = [(screenshot_id, appid) for screenshot_id, appid in session.execute(query)]
+    return sorted(rows, key=lambda row: seeded_key(filters.seed, row[0]))
+
+
+@dataclass(frozen=True)
+class Tile:
+    screenshot: Screenshot
+    game: Game
+
+
+def tiles(session: Session, ids: list[int]) -> list[Tile]:
+    """Screenshots with their games, in the given order."""
+    if not ids:
+        return []
+    rows = session.execute(
+        select(Screenshot, Game)
+        .join(Game, Game.appid == Screenshot.appid)
+        .where(Screenshot.id.in_(ids))
+    ).all()
+    by_id = {shot.id: Tile(shot, game) for shot, game in rows}
+    return [by_id[i] for i in ids if i in by_id]
+
+
+def label_choices() -> tuple[str, ...]:
+    return (*AGE_GROUPS, NO_LABEL)

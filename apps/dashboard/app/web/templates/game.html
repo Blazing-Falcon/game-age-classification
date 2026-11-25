@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "macros.html" import label_badge, reasoning, flag_name with context %}
+{% block title %}{{ game.name or game.appid }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow"><a href="/games">{{ t('nav.games') }}</a></p>
+    <h1>{{ game.name or t('game.app', id=game.appid) }}</h1>
+    <p class="lede game-meta">
+      <span class="mono">{{ game.appid }}</span>
+      <a href="https://store.steampowered.com/app/{{ game.appid }}" target="_blank" rel="noopener noreferrer">{{ t('game.steam_page') }}</a>
+      {% if game.steamspy_rank %}<span>{{ t('game.steamspy_rank', rank=game.steamspy_rank|num) }}{% if game.steamspy_owners %} · {{ t('game.owners', owners=(owners|map('num')|join('–')) if owners else game.steamspy_owners) }}{% endif %}</span>{% endif %}
+      {% if game.type and game.type != "game" %}<span>{{ t('game.type', type=game.type) }}</span>{% endif %}
+    </p>
+  </div>
+</header>
+
+<div class="label-summary">
+  <div class="label-big">{{ label_badge(game.label) }}</div>
+  <div>
+    <p class="label-reason">{{ reasoning(rating_reasons) if rating_reasons else t('game.not_fetched') }}</p>
+    <p class="label-status">
+      {% if game.in_dataset %}<span class="in-dataset">{{ t('common.in_dataset_small') }}</span>
+      {% elif game.exclusion_reason %}{{ t('game.excluded_reason', reason=t('reasons.' ~ game.exclusion_reason)) }}
+      {% else %}<span class="reason">{{ t('reasons.awaiting_finalize') }}</span>{% endif %}
+      {% if game.canonical_appid %} · {{ t('game.served_as') }} <a href="/games/{{ game.canonical_appid }}">{{ t('game.app', id=game.canonical_appid) }}</a>{% endif %}
+      {% if game.duplicate_of %} · {{ t('game.duplicate_of') }} <a href="/games/{{ game.duplicate_of }}">{{ t('game.app', id=game.duplicate_of) }}</a>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if game.fetch_error %}<p class="notice notice-error">{{ t('game.fetch_failed', error=game.fetch_error) }}</p>{% endif %}
+
+<section class="gallery-wrap {% if game.is_blurred %}flagged{% endif %}"
+         x-data="{ revealed: {{ 'false' if game.is_blurred else 'true' }}, open: false, image: '', more: false,
+                   show(el) { this.image = el.dataset.image; this.open = true } }"
+         :class="{ 'revealed': revealed }">
+  <div class="gallery-head">
+    <h2 class="section-title">{{ t('common.screenshots') }}
+      <span class="muted">{{ t('game.valid_shots', valid=game.n_screenshots_valid|num, total=game.n_screenshots_available|num) }}</span>
+    </h2>
+    {% if game.is_blurred %}
+    <button type="button" class="secondary compact" @click="revealed = !revealed"
+            x-text="revealed ? {{ t('game.hide_images')|tojson|forceescape }} : {{ t('game.show_images')|tojson|forceescape }}">{{ t('game.show_images') }}</button>
+    {% endif %}
+  </div>
+  {% if game.is_blurred %}<p class="blur-note">{{ t('game.blur', flags=flags|map(attribute=0)|join(', ')) }}</p>{% endif %}
+
+  {% if shots %}
+  <div class="gallery">
+    {% for shot in shots %}
+    {% set has_image = shot.download_status == "downloaded" and shot.qa_status and shot.qa_status != "broken" and shot.local_path %}
+    <figure class="shot" {% if loop.index0 >= shots_shown %}x-show="more" x-cloak{% endif %}>
+      {% if has_image %}<button type="button" class="shot-button" @click="show($el)"
+              data-image="/media/{{ shot.local_path }}"
+              aria-label="{{ t('game.open_screenshot', index=shot.order_idx|num) }}">{% endif %}
+        <span class="thumb">
+          {% if has_image %}
+            <img src="/media/{{ shot.local_path }}" alt="{{ t('game.screenshot_index', index=shot.order_idx|num) }}" loading="lazy">
+          {% else %}
+            <span class="thumb-empty">{{ t('status.' ~ (shot.qa_status if shot.qa_status == 'broken' else shot.download_status)) }}</span>
+          {% endif %}
+        </span>
+      {% if has_image %}</button>{% endif %}
+      <figcaption>
+        <span class="num">#{{ shot.order_idx|num }}</span>
+        {% if shot.qa_status %}<span class="qa qa-{{ shot.qa_status }}">{{ t('status.' ~ shot.qa_status) }}</span>{% endif %}
+        {% if shot.download_error %}<span class="qa qa-broken" title="{{ shot.download_error }}">{{ t('status.failed') }}</span>{% endif %}
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% if shots|length > shots_shown %}
+  <button type="button" class="secondary compact show-more" @click="more = !more"
+          x-text="more ? {{ t('game.show_fewer')|tojson|forceescape }} : {{ t('game.show_all', count=shots|length|num)|tojson|forceescape }}">{{ t('game.show_all', count=shots|length|num) }}</button>
+  {% endif %}
+  {% else %}
+  <p class="muted">{{ t('game.no_screenshots') }}</p>
+  {% endif %}
+
+  <div class="lightbox" x-show="open" x-cloak x-transition.opacity
+       @click.self="open = false" @keydown.escape.window="open = false" role="dialog" aria-modal="true">
+    <img :src="image || null" alt="{{ t('common.screenshot') }}">
+    <button type="button" class="lightbox-close" @click="open = false">{{ t('common.close') }}</button>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <section class="panel">
+    <h2 class="panel-title">{{ t('game.ratings') }}</h2>
+    {% if ratings %}
+    <div class="scroll-x"><table class="rating-table">
+      <thead><tr><th>{{ t('game.board') }}</th><th>{{ t('common.rating') }}</th><th>{{ t('game.descriptors') }}</th></tr></thead>
+      <tbody>
+        {% for row in ratings %}
+        <tr class="{% if row.board in ('pegi', 'esrb') %}primary-board{% endif %}">
+          <td class="mono">{{ row.board }}{% if row.unofficial %} <span class="unofficial" title="{{ t('game.generated') }}">{{ t('game.unofficial') }}</span>{% endif %}</td>
+          <td>{{ row.rating or "–" }}</td>
+          <td>
+            {{ row.descriptors|join("; ") }}
+            {% if row.interactive %}<br><span class="muted">{{ t('game.interactive', items=row.interactive|join('; ')) }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <p class="muted">{{ t('game.no_ratings') }}</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">{{ t('game.details') }}</h2>
+    <dl class="kv">
+      <dt>{{ t('game.content_flags') }}</dt>
+      <dd>{% for flag, name in flags %}<span class="flag">{{ flag|num }} {{ flag_name(flag, name) }}</span>{% else %}{{ t('common.none') }}{% endfor %}
+        {% if game.content_notes %}<p class="muted small">{{ game.content_notes }}</p>{% endif %}</dd>
+      <dt>{{ t('common.genres') }}</dt><dd>{{ game.genres|join(", ") or "–" }}</dd>
+      <dt>{{ t('game.developers') }}</dt><dd>{{ game.developers|join(", ") or "–" }}</dd>
+      <dt>{{ t('game.publishers') }}</dt><dd>{{ game.publishers|join(", ") or "–" }}</dd>
+      <dt>{{ t('game.release_date') }}</dt><dd>{{ (game.release_date|localdate) if game.release_date else game.release_date_text or "–" }}</dd>
+      <dt>{{ t('game.required_age') }}</dt><dd>{{ game.required_age|num }}</dd>
+      <dt>{{ t('game.developer_group') }}</dt><dd class="mono">{{ game.dev_group or "–" }}</dd>
+      <dt>{{ t('game.cv_group') }}</dt><dd class="mono">{{ game.cv_group or "–" }}</dd>
+      <dt>{{ t('game.edition_group') }}</dt>
+      <dd>{% if edition %}{% for member in edition %}<a href="/games/{{ member.appid }}">{{ member.name or member.appid }}</a>{% if member.appid == game.edition_group %} <span class="muted">{{ t('game.kept_parenthesis') }}</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}–{% endif %}</dd>
+      {% if aliases %}<dt>{{ t('game.aliases') }}</dt><dd>{% for alias in aliases %}<a href="/games/{{ alias }}">{{ alias }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      <dt>{{ t('common.fetch_status') }}</dt><dd>{{ t('status.' ~ game.fetch_status) }}{% if game.last_fetched_at %} · {{ game.last_fetched_at|localdate(true) }}{% endif %}</dd>
+      {% if game.last_job_id %}<dt>{{ t('games.scrape_job') }}</dt><dd>{{ game.last_job_id }}</dd>{% endif %}
+      <dt>{{ t('game.first_seen') }}</dt><dd>{{ game.first_seen_at|localdate(true) }}</dd>
+    </dl>
+  </section>
+</div>
+
+<details class="log-panel raw-panel" hx-get="/games/{{ game.appid }}/raw" hx-trigger="toggle once" hx-target="find .raw-body">
+  <summary>{{ t('game.raw_response') }}</summary>
+  <div class="raw-body"><p class="muted">{{ t('common.loading') }}</p></div>
+</details>
+{% endblock %}

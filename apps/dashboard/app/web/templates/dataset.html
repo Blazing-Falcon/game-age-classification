@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros.html" import kpi, label_badge with context %}
+
+{% macro group_bars(title, by_group, total) %}
+<section class="panel">
+  <h2>{{ title }}</h2>
+  {% set peak = by_group.values()|max if by_group else 0 %}
+  <div class="group-progress">
+    {% for group in groups %}
+    {% set count = by_group.get(group, 0) %}
+    <div class="group-row">
+      {{ label_badge(group) }}
+      <span class="meter" aria-hidden="true"><span class="seg-{{ group }}" style="width: {{ 100 * count / peak if peak else 0 }}%"></span></span>
+      <span class="num">{{ count|num }} <span class="muted">{{ count|pct(total) }}</span></span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endmacro %}
+
+{% block title %}{{ t('nav.dataset') }}{% endblock %}
+{% block content %}
+{% set counts = manifest.counts %}
+<div class="kpi-row">
+  {{ kpi(t('dataset.games'), counts.games|num, t('dataset.games_hint', scraped=counts.games_all|num)) }}
+  {{ kpi(t('common.screenshots'), counts.images|num, t('dataset.screenshot_hint')) }}
+  {{ kpi(t('common.label_source'), (counts.label_source.get('PEGI', 0)|num) ~ ' / ' ~ (counts.label_source.get('ESRB', 0)|num), t('dataset.source_hint')) }}
+  {{ kpi(t('common.ratings_disagree'), counts.label_conflicts|num, t('dataset.conflict_hint')) }}
+</div>
+
+<div class="overview-grid">
+  {{ group_bars(t('dataset.games_by_age'), counts.labels, counts.games) }}
+  {{ group_bars(t('dataset.screenshots_by_age'), counts.images_by_label, counts.images) }}
+</div>
+
+<section class="panel funnel dataset-funnel" aria-labelledby="funnel-title">
+  <h2 id="funnel-title">{{ t('dataset.funnel') }}</h2>
+  <p>{{ t('dataset.funnel_hint') }}</p>
+  {% include "partials/funnel.html" %}
+</section>
+
+<section class="panel" id="download" aria-labelledby="dl-title">
+  <div class="download-head">
+    <div>
+      <h2 id="dl-title">{{ t('dataset.download_title') }}</h2>
+      <p>{{ t('dataset.download_meta', name=manifest.name, games=counts.games|num, screenshots=counts.images|num, date=manifest.created_at|localdate) }}</p>
+    </div>
+    {% if size is not none %}
+    <a href="/dataset/download/{{ zip_name }}" role="button">{{ t('dataset.archive', size=((size / 1024**3)|num(2)) ~ ' GiB') }}</a>
+    {% else %}
+    <span>{{ t('dataset.archive_unavailable') }}</span>
+    {% endif %}
+  </div>
+  {% if digest %}<p class="download-digest">{{ t('dataset.sha256') }} <code>{{ digest }}</code></p>{% endif %}
+  <div class="download-files">
+    <span>{{ t('dataset.separate_files') }}</span>
+    {% for name in files %}<a href="/dataset/download/{{ name }}">{{ name }}</a>{% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+<div class="scroll-x">
+  <table class="data-table funnel-table">
+    <thead><tr><th>{{ t('funnel.step') }}</th><th class="num">{{ t('funnel.remaining') }}</th><th class="num">{{ t('funnel.removed') }}</th><th>{{ t('funnel.why') }}</th></tr></thead>
+    <tbody>
+      {% for row in manifest.funnel %}
+      <tr{% if loop.last %} class="funnel-final"{% endif %}>
+        <td>{{ t('funnel.steps.' ~ row.step) }}
+          <span class="meter" aria-hidden="true"><span style="width: {{ 100 * row.remaining / manifest.counts.games_all if manifest.counts.games_all else 0 }}%"></span></span>
+        </td>
+        <td class="num">{{ row.remaining|num }}</td>
+        <td class="num">{{ row.removed|num if row.removed else '' }}</td>
+        <td class="funnel-why">
+          {% for reason, count in row.reasons.items() if count %}
+          {{ t('reasons.' ~ reason) }} {{ count|num }}{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

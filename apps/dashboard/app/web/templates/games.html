@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ t('nav.games') }}</h1>
+  <p class="lede">{{ t('games.intro') }}</p>
+</header>
+
+<form id="game-filters" class="filter-bar" method="get" action="/games"
+      hx-get="/games/table" hx-target="#games-table" hx-swap="outerHTML"
+      hx-trigger="change, keyup changed delay:400ms from:#filter-q">
+  <div class="filter-row">
+    <input id="filter-q" type="search" name="q" value="{{ filters.q }}" placeholder="{{ t('games.search') }}" aria-label="{{ t('games.search') }}">
+    <fieldset class="chip-group" aria-label="{{ t('common.label') }}">
+      {% for value in label_choices %}
+      <label class="chip-check">
+        <input type="checkbox" name="label" value="{{ value }}" {% if value in filters.labels %}checked{% endif %}>
+        <span class="age {% if value == 'none' %}age-none{% else %}age-{{ value }}{% endif %}">{{ value if value != "none" else t('common.none') }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <select name="in_dataset" aria-label="{{ t('common.in_dataset') }}">
+      <option value="">{{ t('games.dataset_any') }}</option>
+      <option value="1" {% if filters.in_dataset == "1" %}selected{% endif %}>{{ t('common.in_dataset') }}</option>
+      <option value="0" {% if filters.in_dataset == "0" %}selected{% endif %}>{{ t('games.excluded') }}</option>
+    </select>
+    <select name="sort" aria-label="{{ t('games.sort') }}">
+      {% for value in sorts %}
+      <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ t('games.sort_option', value=t('games.sorts.' ~ value)) }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <details class="more-filters" {% if filters.label_source or filters.conflict or filters.exclusion_reason or filters.genres or filters.content_flag is not none or filters.fetch_status or filters.min_valid is not none or filters.job is not none %}open{% endif %}>
+    <summary>{{ t('games.more_filters') }}</summary>
+    <div class="filter-grid">
+      <label>{{ t('common.label_source') }}
+        <select name="label_source">
+          <option value="">{{ t('common.any') }}</option>
+          {% for value in ("PEGI", "ESRB") %}<option value="{{ value }}" {% if filters.label_source == value %}selected{% endif %}>{{ value }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t('common.conflict') }}
+        <select name="conflict">
+          <option value="">{{ t('common.any') }}</option>
+          <option value="1" {% if filters.conflict == "1" %}selected{% endif %}>{{ t('common.ratings_disagree') }}</option>
+          <option value="0" {% if filters.conflict == "0" %}selected{% endif %}>{{ t('games.no_conflict') }}</option>
+        </select>
+      </label>
+      <label>{{ t('games.exclusion_reason') }}
+        <select name="exclusion_reason">
+          <option value="">{{ t('common.any') }}</option>
+          {% for reason in reasons %}<option value="{{ reason }}" {% if filters.exclusion_reason == reason %}selected{% endif %}>{{ t('reasons.' ~ reason) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t('common.content_flag') }}
+        <select name="content_flag">
+          <option value="">{{ t('common.any') }}</option>
+          {% for flag, name in content_flags.items() %}<option value="{{ flag }}" {% if filters.content_flag == flag %}selected{% endif %}>{{ flag|num }} · {{ t('flags.' ~ name) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t('common.fetch_status') }}
+        <select name="fetch_status">
+          <option value="">{{ t('common.any') }}</option>
+          {% for value in fetch_statuses %}<option value="{{ value }}" {% if filters.fetch_status == value %}selected{% endif %}>{{ t('status.' ~ value) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>{{ t('games.min_valid') }}
+        <input type="number" name="min_valid" min="0" value="{{ filters.min_valid if filters.min_valid is not none else '' }}">
+      </label>
+      <label>{{ t('games.scrape_job') }}
+        <input type="number" name="job" min="1" value="{{ filters.job if filters.job is not none else '' }}" placeholder="{{ t('common.id') }}">
+      </label>
+      <div class="genre-picker">
+        <span class="genre-label">{{ t('common.genres') }}</span>
+        <details class="dropdown">
+          <summary>{% if filters.genres %}{{ filters.genres|join(", ") }}{% else %}{{ t('common.any_genre') }}{% endif %}</summary>
+          <ul>
+            {% for genre in genres %}
+            <li><label><input type="checkbox" name="genre" value="{{ genre }}" {% if genre in filters.genres %}checked{% endif %}>{{ genre }}</label></li>
+            {% else %}
+            <li class="muted">{{ t('games.no_genres') }}</li>
+            {% endfor %}
+          </ul>
+        </details>
+      </div>
+    </div>
+  </details>
+  <noscript><button type="submit" class="compact">{{ t('common.apply') }}</button></noscript>
+</form>
+
+{% include "partials/games_table.html" %}
+{% endblock %}

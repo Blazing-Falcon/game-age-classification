@@ -1,0 +1,77 @@
+# Copy to config.yaml and edit. Relative paths resolve against this file's folder.
+
+paths:
+  db_path: ./data/db/app.sqlite     # must be on local disk
+  images_dir: ./data/images
+  raw_dir: ./data/raw
+  exports_dir: ./data/exports
+
+db:
+  expected_revision: "0003"
+
+dataset:
+  export_name: dataset_20261125_102221
+
+labels:
+  pegi: {"3": anak, "7": anak, "12": remaja, "16": remaja, "18": dewasa}
+  # ESRB is used only without a usable PEGI rating. M (17+) is PEGI 18 in 62% of games with both
+  # ratings; E10+ splits between PEGI anak and remaja, so it gives no label (null).
+  esrb: {"ec": anak, "e": anak, "e10": null, "e10+": null, "t": remaja, "m": dewasa, "ao": dewasa}
+
+content_flags:
+  names:                            # Steam content descriptor IDs
+    1: some_nudity_or_sexual_content
+    2: frequent_violence_or_gore
+    3: adult_only_sexual_content    # Steamworks: AdultOnlySexualContent (18+ affirmation)
+    4: frequent_nudity_or_sexual_content  # Steamworks: GratuitousSexualContent (18+ affirmation)
+    5: general_mature_content
+
+ui:
+  timezone: Asia/Jakarta
+  page_size: 50
+  default_language: id
+  game_screenshots_shown: 15
+  gallery_seed: 925688              # order the gallery opens with; Shuffle picks another
+
+annotation:
+  # Each aspect lists its levels from the default to the highest.
+  aspects:
+    violence: {levels: [none, mild, moderate, gross]}
+    blood: {levels: [none, unrealistic, realistic]}
+    gore: {levels: [none, present]}
+    weapons: {levels: [none, fantasy, realistic]}
+    sexual: {levels: [none, suggestive, explicit]}
+    tobacco: {levels: [none, present]}
+    alcohol: {levels: [none, present]}
+    drugs: {levels: [none, present]}
+    horror: {levels: [none, mild, strong]}
+    gambling: {levels: [none, theme, simulated]}
+    discrimination: {levels: [none, present]}
+    human_realism: {levels: [none, stylized, realistic]}
+    not_gameplay: {levels: [none, menu, logo, key_art, text]}
+  # An image is dewasa if any dewasa condition or every condition of a dewasa_all_of
+  # group matches, else remaja if any remaja condition matches, else no visual age if a
+  # no_evidence condition matches, else anak.
+  # A game's visual age is the oldest visual age among its images. The conditions follow PEGI's
+  # criteria (PEGI 3 and 7 anak, 12 and 16 remaja, 18 dewasa); weapons, unrealistic blood, mild
+  # violence, and mild horror do not raise the age on their own.
+  visual_age:
+    dewasa:
+      violence: [gross]
+      gore: [present]
+      sexual: [explicit]
+      discrimination: [present]
+    # Realistic blood with strong horror marks PEGI 18 games as often as gore does.
+    dewasa_all_of:
+      - {blood: [realistic], horror: [strong]}
+    remaja:
+      violence: [moderate]
+      blood: [realistic]
+      horror: [strong]
+      sexual: [suggestive]
+      tobacco: [present]
+      alcohol: [present]
+      drugs: [present]
+      gambling: [theme, simulated]
+    no_evidence:
+      not_gameplay: [menu, logo, key_art, text]
