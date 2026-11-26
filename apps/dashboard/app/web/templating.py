@@ -55,13 +55,21 @@ def build(settings: Settings) -> Jinja2Templates:
 
     @pass_context
     def num(
-        context: Context, value: int | float | None, digits: int = 0, *, scientific: bool = False
+        context: Context,
+        value: int | float | None,
+        digits: int | None = 0,
+        *,
+        scientific: bool = False,
+        grouped: bool = True,
+        signed: bool = False,
     ) -> str:
         return format_number(
             None if isinstance(value, Undefined) else value,
             context["request"].state.language,
             digits,
             scientific=scientific,
+            grouped=grouped,
+            signed=signed,
         )
 
     @pass_context

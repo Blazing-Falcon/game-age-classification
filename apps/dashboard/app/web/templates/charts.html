@@ -1,0 +1,607 @@
+{% macro frame(id, title, subtitle, legend=(), table=true) %}
+<div class="panel chart-panel">
+  <figure class="chart" role="figure" aria-labelledby="{{ id }}-title">
+    <figcaption class="chart-caption">
+      <h3 id="{{ id }}-title">{{ title }}</h3>
+      <p>{{ subtitle }}</p>
+    </figcaption>
+    {% if legend|length >= 2 %}
+    <ul class="chart-legend" aria-label="{{ t('charts.legend') }}">
+      {% for shape, label in legend %}
+      <li><span class="chart-key chart-key-{{ shape }}" aria-hidden="true"></span>{{ label }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {{ caller('plot') }}
+    {% if table %}
+    <footer>
+      <details class="chart-data">
+        <summary>{{ t('charts.data') }}</summary>
+        <div class="scroll-x">{{ caller('data') }}</div>
+      </details>
+    </footer>
+    {% endif %}
+  </figure>
+</div>
+{% endmacro %}
+
+{% macro tip(value, label) -%}
+tabindex="0" role="img" aria-label="{{ value }} · {{ label }}" data-tip='{{ [value, label]|tojson }}'
+{%- endmacro %}
+
+{% macro ticks(scale, digits=none, percent=false, grouped=true) %}
+<div class="chart-ticks" aria-hidden="true">
+  {% for tick in scale.ticks %}
+  <span style="--at:{{ tick.position }}%">{{ tick.value|pct(1, digits) if percent else tick.value|num(digits, grouped=grouped) }}</span>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro guides(scale, reference=none) %}
+<div class="chart-guides" aria-hidden="true">
+  {% for tick in scale.ticks %}
+  <span style="--at:{{ tick.position }}%"></span>
+  {% endfor %}
+  {% if reference is not none %}<span class="chart-reference" style="--at:{{ reference.position }}%"></span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro bar(mark, label, style='muted', digits=3, percent=false) %}
+{% set value = mark.value|pct(1, digits) if percent else mark.value|num(digits) %}
+<div class="chart-bar-row" style="--end:{{ mark.position }}%">
+  <span class="chart-track" aria-hidden="true"></span>
+  <span class="chart-bar chart-fill-{{ style }}" {{ tip(value, label) }}></span>
+  <span class="chart-value" aria-hidden="true">{{ value }}</span>
+</div>
+{% endmacro %}
+
+{% macro interval_range(interval) -%}
+{{ t('charts.interval_range', low=interval.low|num(3), high=interval.high|num(3)) }}
+{%- endmacro %}
+
+{% macro list_label(key, catalog) -%}
+{%- if catalog == 'config' -%}
+{{ t('charts.config_name', index=(key|int + 1)|num(grouped=false)) }}
+{%- elif catalog -%}
+{{ t(catalog ~ key) }}
+{%- else -%}
+{{ key }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro fold_name(index) -%}
+{{ t('charts.fold', fold=(index|int + 1)|num(grouped=false)) }}
+{%- endmacro %}
+
+{% macro reference_row(reference, label) %}
+{% if reference %}
+<div class="chart-reference-row"><span></span><div>
+  <span class="chart-reference-label" style="--at:{{ reference.position }}%">{{ label }}</span>
+</div></div>
+{% endif %}
+{% endmacro %}
+
+{% macro fold_list(plot, series, row_catalog, group_catalog='', reference_label='', configs=()) %}
+<div class="chart-list chart-with-reference{% if configs %} chart-config-list{% endif %}">
+  {{ guides(plot.scale, plot.reference) }}
+  {{ reference_row(plot.reference, reference_label) }}
+  {% for group in plot.groups %}
+  {% if group.key %}<div class="chart-group">{{ t(group_catalog ~ group.key) }}</div>{% endif %}
+  {% for row in group.rows %}
+  {% set label = list_label(row.key, row_catalog) %}
+  <div class="chart-row">
+    <span class="chart-label">
+      {% if configs %}
+      <span {{ tip(config_params(configs[row.config]), label) }}>{{ label }}</span>
+      {% if row.chosen %}<span class="chart-chosen">{{ chosen_folds(row.chosen) }}</span>{% endif %}
+      {% else %}{{ label }}
+      {% endif %}
+    </span>
+    <div class="chart-point-track">
+      {% for fold in row.folds %}
+      {% set fold_label = fold_name(loop.index0) %}
+      <span class="chart-dot chart-fold-dot" style="--at:{{ fold.position }}%"
+            {{ tip(fold.value|num(3), label ~ ' · ' ~ fold_label) }}></span>
+      {% endfor %}
+      <span class="chart-mean{% if row.emphasized %} chart-mean-accent{% endif %}" style="--at:{{ row.mean.position }}%"
+            {{ tip(row.mean.value|num(3), label ~ ' · ' ~ series) }}></span>
+      <span class="chart-right num" aria-hidden="true">{{ row.mean.value|num(3) }}</span>
+    </div>
+  </div>
+  {% endfor %}
+  {% endfor %}
+  <div class="chart-row chart-axis-row"><span></span>{{ ticks(plot.scale) }}</div>
+</div>
+{% endmacro %}
+
+{% macro config_params(config) -%}
+{{ t('charts.config_params', lr=config.lr|num(1, scientific=true), width=config.width_mult|num(none), dropout=config.dropout|num(none), decay=config.weight_decay|num(1, scientific=true), batch=config.batch_size|num) }}
+{%- endmacro %}
+
+{% macro chosen_folds(folds) -%}
+{%- if folds|length == 1 -%}
+{{ t('charts.chosen_fold', fold=(folds[0] + 1)|num(grouped=false)) }}
+{%- elif folds -%}
+{%- set labels -%}
+  {%- for fold in folds -%}
+    {%- if not loop.first -%}{{ t('charts.fold_conjunction') if loop.last else ', ' }}{%- endif -%}
+    {{ (fold + 1)|num(grouped=false) }}
+  {%- endfor -%}
+{%- endset -%}
+{{ t('charts.chosen_folds', folds=labels) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro fold_table(plot, series, row_catalog, group_catalog='', group_label='', row_label='', configs=()) %}
+<table class="data-table chart-table">
+  <thead><tr>
+    {% if group_catalog %}<th scope="col">{{ group_label }}</th>{% endif %}
+    <th scope="col">{{ row_label or t('research.model') }}</th>
+    {% if configs %}<th scope="col">{{ t('charts.parameters') }}</th>{% endif %}
+    <th scope="col" class="num">{{ series }}</th>
+    {% for fold in range(plot.groups[0].rows[0].folds|length) %}<th scope="col" class="num">{{ fold_name(fold) }}</th>{% endfor %}
+    {% if configs %}<th scope="col">{{ t('charts.note') }}</th><th scope="col" class="num">{{ t('research.cnn.outer') }}</th>{% endif %}
+  </tr></thead>
+  <tbody>{% for group in plot.groups %}{% for row in group.rows %}
+    <tr>
+      {% if group_catalog %}<td>{{ t(group_catalog ~ group.key) }}</td>{% endif %}
+      <th scope="row">{{ list_label(row.key, row_catalog) }}</th>
+      {% if configs %}<td>{{ config_params(configs[row.config]) }}</td>{% endif %}
+      <td class="num">{{ row.mean.value|num(3) }}</td>
+      {% for fold in row.folds %}<td class="num">{{ fold.value|num(3) }}</td>{% endfor %}
+      {% if configs %}<td>{{ chosen_folds(row.chosen) }}</td><td class="num">{{ configs[row.config].outer_f1|num(3) }}</td>{% endif %}
+    </tr>
+  {% endfor %}{% endfor %}</tbody>
+</table>
+{% endmacro %}
+
+{% macro grouped_bars(rows, scale, series, fills, stage_catalog, model_catalog) %}
+<div class="chart-list chart-grouped-bars">
+  {{ guides(scale) }}
+  {% for row in rows %}
+  {% set stage = t(stage_catalog ~ row.key) %}
+  {% set model = t(model_catalog ~ row.model) %}
+  <div class="chart-row">
+    <span class="chart-label">{{ stage }}<small>{{ model }}</small></span>
+    <div>
+      {% for mark in row.marks %}
+      {{ bar(mark, stage ~ ' · ' ~ model ~ ' · ' ~ series[loop.index0], 'accent' if loop.first and row.emphasized else fills[loop.index0]) }}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="chart-row chart-axis-row"><span></span>{{ ticks(scale) }}</div>
+</div>
+{% endmacro %}
+
+{% macro grouped_bar_table(rows, series, stage_catalog, model_catalog) %}
+<table class="data-table chart-table">
+  <thead><tr>
+    <th scope="col">{{ t('charts.stage') }}</th><th scope="col">{{ t('research.model') }}</th>
+    {% for name in series %}<th scope="col" class="num">{{ name }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>{% for row in rows %}
+    <tr>
+      <th scope="row">{{ t(stage_catalog ~ row.key) }}</th><td>{{ t(model_catalog ~ row.model) }}</td>
+      {% for mark in row.marks %}<td class="num">{{ mark.value|num(3) }}</td>{% endfor %}
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% endmacro %}
+
+{% macro dumbbell(panels, scale, series, row_catalog, group_catalog='') %}
+<div class="chart-list chart-dumbbell">
+  {{ guides(scale) }}
+  {% for key, rows in panels %}
+  {% if key %}<div class="chart-group">{{ t(group_catalog ~ key) }}</div>{% endif %}
+  {% for row in rows %}
+  {% set label = t(row_catalog ~ row.key) %}
+  {% set context = t(group_catalog ~ key) ~ ' · ' ~ label if key else label %}
+  <div class="chart-row">
+    <span class="chart-label">{{ label }}</span>
+    <div class="chart-pair">
+      <span class="chart-pair-line" aria-hidden="true"
+            style="--at:{{ row.span.left }}%;--length:{{ row.span.width }}%;--distance:{{ row.span.width }}"></span>
+      <span class="chart-dot chart-before" style="--at:{{ row.before.position }}%"
+            {{ tip(row.before.value|num(3), series[0] ~ ' · ' ~ context) }}></span>
+      <span class="chart-dot chart-after" style="--at:{{ row.after.position }}%"
+            {{ tip(row.after.value|num(3), series[1] ~ ' · ' ~ context) }}></span>
+      <span class="chart-right num">{{ row.difference|num(3, signed=true) }}</span>
+    </div>
+  </div>
+  {% endfor %}
+  {% endfor %}
+  <div class="chart-row chart-axis-row"><span></span>{{ ticks(scale) }}</div>
+</div>
+{% endmacro %}
+
+{% macro dumbbell_table(panels, series, row_catalog, group_catalog='') %}
+<table class="data-table chart-table">
+  <thead><tr>
+    {% if group_catalog %}<th scope="col">{{ t('research.model') }}</th>{% endif %}
+    <th scope="col">{{ t('charts.metric') }}</th>
+    {% for name in series %}<th scope="col" class="num">{{ name }}</th>{% endfor %}
+    <th scope="col" class="num">{{ t('charts.difference') }}</th>
+  </tr></thead>
+  <tbody>
+    {% for key, rows in panels %}{% for row in rows %}
+    <tr>
+      {% if key %}<td>{{ t(group_catalog ~ key) }}</td>{% endif %}
+      <th scope="row">{{ t(row_catalog ~ row.key) }}</th>
+      <td class="num">{{ row.before.value|num(3) }}</td><td class="num">{{ row.after.value|num(3) }}</td>
+      <td class="num">{{ row.difference|num(3, signed=true) }}</td>
+    </tr>
+    {% endfor %}{% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro heat_scale(label=none, percent=true) %}
+<div class="chart-heat-scale" aria-label="{{ label or t('charts.row_share') }}">
+  <span>{{ 0|pct(1, 0) if percent else 0|num }}</span>
+  <div class="chart-heat-strip" aria-hidden="true">
+    {% for bin in range(1, 8) %}<span class="chart-heat-{{ bin }}"></span>{% endfor %}
+  </div>
+  <span>{{ 1|pct(1, 0) if percent else 1|num }}</span>
+</div>
+{% endmacro %}
+
+{% macro heatmap(matrix, age_groups) %}
+<div class="chart-heatmap">
+  <div class="chart-predicted">{{ t('charts.predicted_class') }}</div>
+  <div class="chart-true">{{ t('charts.true_class') }}</div>
+  {% for group in age_groups %}
+  <div class="chart-heat-label chart-heat-col" style="grid-column:{{ loop.index + 2 }}"><i class="chart-swatch-{{ group }}" aria-hidden="true"></i>{{ group }}</div>
+  {% endfor %}
+  {% for row in matrix.rows %}
+  {% set actual = age_groups[loop.index0] %}
+  {% set grid_row = loop.index + 2 %}
+  <div class="chart-heat-label chart-heat-row" style="grid-row:{{ grid_row }}"><i class="chart-swatch-{{ actual }}" aria-hidden="true"></i>{{ actual }}</div>
+  {% for cell in row %}
+  {% set share = cell.share|pct(1, 1) %}
+  {% set count = cell.count|num %}
+  <div class="chart-heat-cell chart-heat-{{ cell.bin }}" style="grid-row:{{ grid_row }};grid-column:{{ loop.index + 2 }}"
+       {{ tip(t('charts.heat_value', share=share, count=count), t('charts.heat_classes', actual=actual, predicted=age_groups[loop.index0])) }}>
+    <strong aria-hidden="true">{{ cell.share|pct(1, 0) }}</strong><span aria-hidden="true">{{ count }}</span>
+  </div>
+  {% endfor %}
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro heat_selector(id, matrices, selected, age_groups, model_catalog='research.models.', strategy_catalog='research.strategies.', mode='model', field='matrix') %}
+<div data-heat-selector>
+  <form method="get" action="#{{ id }}-title" class="chart-select">
+    <input type="hidden" name="lang" value="{{ request.state.language }}">
+    {% if mode == 'pair' %}
+    <label for="{{ id }}-model">{{ t('research.model') }}</label>
+    <select id="{{ id }}-model" name="model" aria-controls="{{ id }}-matrices">
+      {% for model in matrices|map(attribute='model')|unique %}
+      <option value="{{ model }}"{% if model == selected.model %} selected{% endif %}>{{ t(model_catalog ~ model) }}</option>
+      {% endfor %}
+    </select>
+    <label for="{{ id }}-arm">{{ t('research.arm') }}</label>
+    <select id="{{ id }}-arm" name="arm" aria-controls="{{ id }}-matrices">
+      {% for arm in matrices|map(attribute='strategy')|unique %}
+      <option value="{{ arm }}"{% if arm == selected.strategy %} selected{% endif %}>{{ t(strategy_catalog ~ arm) }}</option>
+      {% endfor %}
+    </select>
+    {% else %}
+    <label for="{{ id }}-model">{{ t('research.arm' if mode == 'strategy' else 'research.model') }}</label>
+    <select id="{{ id }}-model" name="{{ field }}" aria-controls="{{ id }}-matrices">
+      {% for item in matrices %}
+      {% set model = t(model_catalog ~ item.model) %}
+      {% set strategy = t(strategy_catalog ~ item.strategy) %}
+      <option value="{{ matrix_key(item, mode) }}"{% if item == selected %} selected{% endif %}>{{ strategy if mode == 'strategy' else t('charts.model_strategy', model=model, strategy=strategy) }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    {% for key, value in request.query_params.multi_items() if key not in ('lang', field, 'model', 'arm') %}
+    <input type="hidden" name="{{ key }}" value="{{ value }}">
+    {% endfor %}
+    <noscript><button type="submit">{{ t('charts.show_matrix') }}</button></noscript>
+  </form>
+  <div id="{{ id }}-matrices" aria-live="polite">
+    {% for item in matrices %}
+    <div data-matrix="{{ matrix_key(item, mode) }}"{% if mode == 'pair' %} data-arm="{{ item.strategy }}"{% endif %}{% if item != selected %} hidden{% endif %}>
+      <p class="chart-matrix-caption">{{ t('charts.matrix_caption', model=t(model_catalog ~ item.model), strategy=t(strategy_catalog ~ item.strategy), count=item.total|num) }}</p>
+      {{ heatmap(item, age_groups) }}
+    </div>
+    {% endfor %}
+  </div>
+  {{ heat_scale() }}
+</div>
+{% endmacro %}
+
+{% macro matrix_key(item, mode) -%}
+{{ item.strategy if mode == 'strategy' else item.model ~ '-' ~ item.strategy if mode == 'combined' else item.model }}
+{%- endmacro %}
+
+{% macro series_label(key, catalog) -%}
+{{ t(catalog ~ key) if catalog else fold_name(key) }}
+{%- endmacro %}
+
+{% macro line_multiples(data, panel_catalog, metric_label, phase_label=none, series_catalog='') %}
+<div class="chart-multiples chart-lines">
+  {{ line_panels(data, panel_catalog, metric_label, phase_label, series_catalog) }}
+</div>
+{% endmacro %}
+
+{% macro line_panels(data, panel_catalog, metric_label, phase_label=none, series_catalog='') %}
+  {% for panel in data.panels %}
+  {% set name = list_label(panel.key, panel_catalog) %}
+  <div class="chart-mini">
+    <h4>{{ name }}</h4>
+    {% if metric_label %}<div class="chart-line-axis-y{% if phase_label %} chart-line-has-phase{% endif %}">{{ metric_label }}</div>{% endif %}
+    <div class="chart-line-frame">
+      <div class="chart-line-y-ticks" aria-hidden="true">
+        {% for tick in data.y.ticks %}<span style="--at:{{ tick.position }}%">{{ tick.value|num(none) }}</span>{% endfor %}
+      </div>
+      <div class="chart-line-plot" data-line-plot role="group" aria-label="{{ t('charts.line_keyboard', model=name) }}">
+        {% if phase_label and panel.phase_end is not none %}
+        <div class="chart-phase-band" style="--length:{{ panel.phase_end }}%" aria-hidden="true"></div>
+        <span class="chart-phase-label">{{ phase_label }}</span>
+        {% endif %}
+        <div class="chart-line-grid" aria-hidden="true">
+          {% for tick in data.y.ticks %}<span style="--at:{{ tick.position }}%"></span>{% endfor %}
+        </div>
+        <svg class="chart-line-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {% for curve in panel.curves %}
+          <polyline{% if series_catalog %} class="chart-curve-{{ curve.key }}"{% endif %} vector-effect="non-scaling-stroke" points="{% for point in curve.points %}{{ point.x }},{{ point.y }} {% endfor %}" />
+          {% endfor %}
+        </svg>
+        <span class="chart-crosshair" hidden aria-hidden="true"></span>
+        {% for curve in panel.curves if curve.best %}
+        {% set fold = series_label(curve.key, series_catalog) %}
+        {% set epoch = curve.best.epoch|num(grouped=false) %}
+        <span class="chart-dot chart-line-best" style="--at:{{ curve.best.x }}%;--top:{{ curve.best.y }}%" data-best-epoch="{{ curve.best.epoch }}"
+              {{ tip(curve.best.value|num(3), t('charts.best_fold_epoch', fold=fold, epoch=epoch)) }}></span>
+        {% endfor %}
+        {% if panel.label %}<span class="chart-best-label{% if panel.label_left %} chart-best-label-left{% endif %}"
+              style="--at:{{ panel.label.x }}%;--top:{{ panel.label.y }}%" aria-hidden="true">{{ panel.label.value|num(3) }}</span>{% endif %}
+        <script type="application/json" data-line-epochs>[
+          {% for item in panel.epochs %}
+          {"epoch": {{ item.epoch }}, "x": {{ item.x }}, "lines": [
+            {{ t('charts.epoch_value', epoch=item.epoch|num(grouped=false))|tojson }}
+            {% for value in item.values %},
+            {{ t('charts.fold_value', fold=series_label(panel.curves[loop.index0].key, series_catalog), value=value|num(3) if value is not none else t('charts.no_epoch'))|tojson }}
+            {% endfor %}
+          ]}{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ]</script>
+      </div>
+      <div></div>{{ ticks(data.x, grouped=false) }}
+    </div>
+    <div class="chart-line-axis-x">{{ t('charts.epoch') }}</div>
+  </div>
+  {% endfor %}
+{% endmacro %}
+
+{% macro line_table(data, panel_catalog, series_catalog='') %}
+{% for panel in data.panels %}
+<table class="data-table chart-table">
+  <caption>{{ list_label(panel.key, panel_catalog) }}</caption>
+  <thead><tr>
+    <th scope="col">{{ t('charts.epoch') }}</th>
+    {% for curve in panel.curves %}<th scope="col" class="num">{{ series_label(curve.key, series_catalog) }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>{% for item in panel.epochs %}
+    <tr>
+      <th scope="row" class="num">{{ item.epoch|num(grouped=false) }}</th>
+      {% for value in item.values %}
+      <td class="num">{% if panel.curves[loop.index0].best and panel.curves[loop.index0].best.epoch == item.epoch %}
+        <strong>{{ value|num(3) }}</strong><span class="chart-data-best">{{ t('charts.best_epoch') }}</span>
+      {% else %}{{ value|num(3) }}{% endif %}</td>
+      {% endfor %}
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% endfor %}
+{% endmacro %}
+
+{% macro class_key(group) -%}
+<span class="chart-key chart-key-{{ group }}" aria-hidden="true"></span>
+{%- endmacro %}
+
+{% macro stack_label(key, catalog, fold_keys) -%}
+{%- if fold_keys and key != 'test' -%}
+{{ fold_name(key) }}
+{%- else -%}
+{{ list_label(key, catalog) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro stack_bars(data, series, row_catalog='', percent=false, fold_keys=false, class_rows=false) %}
+<div class="chart-list chart-stacks">
+  {{ guides(data.scale) }}
+  {% for row in data.rows %}
+  {% set label = stack_label(row.key, row_catalog, fold_keys) %}
+  <div class="chart-row">
+    <span class="chart-label{% if class_rows %} chart-class-label{% endif %}">{% if class_rows and row.key != 'unlabeled' %}{{ class_key(row.key) }}{% endif %}{{ label }}</span>
+    <div class="chart-stack">
+      {% for segment in row.segments %}{% if segment.count %}
+      {% set key, name = series[loop.index0] %}
+      {% set value = t('charts.count_share', count=segment.count|num, share=segment.share|pct(1)) %}
+      <span class="chart-segment chart-segment-{{ key }}{% if loop.last %} chart-segment-last{% endif %}"
+            style="--at:{{ segment.span.left }}%;--length:{{ segment.span.width }}%;--label-px:{{ 42 if percent else segment.label_width }}px"
+            {{ tip(value, label ~ ' · ' ~ name) }}>
+        <span aria-hidden="true">{{ segment.share|pct(1) if percent else segment.count|num }}</span>
+      </span>
+      {% endif %}{% endfor %}
+      <span class="chart-right num">{{ t('charts.sample_size', count=row.total|num) if percent else row.total|num }}</span>
+    </div>
+  </div>
+  {% endfor %}
+  <div class="chart-row chart-axis-row"><span></span>{{ ticks(data.scale, 0, percent) }}</div>
+</div>
+{% endmacro %}
+
+{% macro stack_table(data, series, row_name, row_catalog='', percent=false, fold_keys=false) %}
+<table class="data-table chart-table">
+  <thead><tr>
+    <th scope="col">{{ row_name }}</th>
+    {% for key, name in series %}<th scope="col" class="num">{{ name }}</th>{% endfor %}
+    <th scope="col" class="num">{{ t('charts.total') }}</th>
+  </tr></thead>
+  <tbody>{% for row in data.rows %}
+    <tr>
+      <th scope="row">{{ stack_label(row.key, row_catalog, fold_keys) }}</th>
+      {% for segment in row.segments %}
+      <td class="num">{{ t('charts.count_share', count=segment.count|num, share=segment.share|pct(1)) if percent else segment.count|num }}</td>
+      {% endfor %}
+      <td class="num">{{ row.total|num }}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% endmacro %}
+
+{% macro value_bars(rows, scale, series, row_catalog='', digits=3, percent=false, class_rows=false) %}
+<div class="chart-list">
+  {{ guides(scale) }}
+  {{ value_rows(rows, series, row_catalog, digits, percent, class_rows) }}
+  <div class="chart-row chart-axis-row"><span></span>{{ ticks(scale, 0 if percent or digits == 0 else none, percent) }}</div>
+</div>
+{% endmacro %}
+
+{% macro value_rows(rows, series, row_catalog='', digits=3, percent=false, class_rows=false) %}
+{% for row in rows %}
+{% set label = list_label(row.key, row_catalog) %}
+<div class="chart-row chart-value-row">
+  <span class="chart-label{% if class_rows %} chart-class-label{% endif %}">{% if class_rows %}{{ class_key(row.key) }}{% endif %}{{ label }}</span>
+  <div>
+    {% if series %}
+      {% for mark in row.marks %}
+      {{ bar(mark, label ~ ' · ' ~ series[loop.index0][1], series[loop.index0][0], digits, percent) }}
+      {% endfor %}
+    {% else %}
+      {{ bar(row.marks[0], label, 'accent' if row.emphasized else 'muted', 2 if percent and 0 < row.marks[0].value < 0.001 else digits, percent) }}
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+{% endmacro %}
+
+{% macro value_table(rows, series, row_name, row_catalog='', digits=3, percent=false, secondary='') %}
+<table class="data-table chart-table">
+  <thead><tr>
+    <th scope="col">{{ row_name }}</th>
+    {% for key, name in series %}<th scope="col" class="num">{{ name }}</th>{% endfor %}
+    {% if secondary %}<th scope="col" class="num">{{ secondary }}</th>{% endif %}
+  </tr></thead>
+  <tbody>{% for row in rows %}
+    <tr>
+      <th scope="row">{{ list_label(row.key, row_catalog) }}</th>
+      {% for mark in row.marks %}
+      <td class="num">{{ mark.value|pct(1, 2 if 0 < mark.value < 0.001 else 1) if percent else mark.value|num(digits) }}</td>
+      {% endfor %}
+      {% if secondary %}<td class="num">{{ row.detail|num if percent else row.detail|pct(1) }}</td>{% endif %}
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% endmacro %}
+
+{% macro point_value(point, signed=false) -%}
+{{ point.mark.value|num(3, signed=signed) }}{% if point.interval %} {{ interval_range(point.interval) }}{% endif %}
+{%- endmacro %}
+
+{% macro point_list(plot, model_catalog, group_catalog='', arm_catalog='research.arms.', reference_label='', series=(), interval_pairs=false) %}
+<div class="chart-list chart-with-reference{% if series %} chart-paired{% else %} chart-with-intervals{% endif %}{% if interval_pairs %} chart-interval-pairs{% endif %}">
+  {{ guides(plot.scale, plot.reference) }}
+  {% if series %}
+  <div class="chart-row">
+    <div class="chart-series-values chart-series-header">
+      {% for key, name in series %}
+      <span><i class="chart-key chart-key-{{ 'ring' if loop.first else 'dot' }}" aria-hidden="true"></i><span>{{ name }}</span></span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {{ reference_row(plot.reference, reference_label) }}
+  {% for group in plot.groups %}
+  {% if group.key %}<div class="chart-group">{{ t(group_catalog ~ group.key) }}</div>{% endif %}
+  {% for row in group.rows %}
+  {% set label = t(model_catalog ~ row.key) %}
+  <div class="chart-row chart-model-row">
+    <span class="chart-label">{{ label }}</span>
+    <div class="chart-point-track">
+      {% for point in row.points %}
+      {% set value = point_value(point, signed=plot.reference is not none) %}
+      {% set arm = t(arm_catalog ~ point.series) %}
+      {% if point.interval %}
+      <span aria-hidden="true" class="chart-interval{% if interval_pairs %} chart-lane-{{ point.series }}{% endif %}{% if point.emphasized %} chart-interval-accent{% endif %}"
+            style="--at:{{ point.interval.span.left }}%;--length:{{ point.interval.span.width }}%"></span>
+      {% endif %}
+      <span class="chart-dot{% if series and point.series == series[0][0] %} chart-before{% endif %}{% if interval_pairs %} chart-lane-{{ point.series }}{% endif %}{% if point.emphasized %} chart-ring-accent{% elif not series %} chart-fold-dot{% endif %}"
+            style="--at:{{ point.mark.position }}%" {{ tip(value, label ~ ' · ' ~ arm) }}></span>
+      {% if not series %}
+      <span class="chart-right num">{{ value }}</span>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% if series %}
+    <div class="chart-series-values num">
+      {% for key, name in series %}
+      {% set point = row.points|selectattr('series', 'equalto', key)|first %}
+      <span{% if point and point.emphasized %} class="chart-emphasized-value"{% endif %}>{{ point.mark.value|num(3, signed=plot.reference is not none) if point else none|num }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endfor %}
+  <div class="chart-row chart-axis-row"><span></span>{{ ticks(plot.scale) }}</div>
+</div>
+{% endmacro %}
+
+{% macro point_table(plot, model_catalog, series, row_name, group_catalog='') %}
+<table class="data-table chart-table">
+  <thead><tr>
+    {% if group_catalog %}<th scope="col">{{ t('research.approach') }}</th>{% endif %}
+    <th scope="col">{{ row_name }}</th>
+    {% for key, name in series %}<th scope="col" class="num">{{ name }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>{% for group in plot.groups %}{% for row in group.rows %}
+    <tr>
+      {% if group_catalog %}<td>{{ t(group_catalog ~ group.key) }}</td>{% endif %}
+      <th scope="row">{{ t(model_catalog ~ row.key) }}</th>
+      {% for key, name in series %}
+      {% set point = row.points|selectattr('series', 'equalto', key)|first %}
+      <td class="num">{{ point_value(point, signed=plot.reference is not none) if point else none|num }}</td>
+      {% endfor %}
+    </tr>
+  {% endfor %}{% endfor %}</tbody>
+</table>
+{% endmacro %}
+
+{% macro metric_heatmap(families, groups, model_catalog, group_catalog, arm_catalog) %}
+<div class="chart-metric-heatmap">
+  <div></div>
+  {% for group in groups %}<div class="chart-heat-label">{{ class_key(group) }}{{ group }}</div>{% endfor %}
+  {% for family, rows in families %}
+  <h4 class="chart-group">{{ t(group_catalog ~ family) }}</h4>
+  {% for row in rows %}
+  {% set name = t(model_catalog ~ row.key) %}
+  <div class="chart-metric-model" style="--runs:{{ row.runs|length }}">{{ name }}</div>
+  {% for arm, cells in row.runs %}
+  {% set strategy = t(arm_catalog ~ arm) %}
+  <div class="chart-metric-arm">{{ strategy|lower }}</div>
+  {% for cell in cells %}
+  <div class="chart-heat-cell chart-heat-{{ cell.bin }}" {{ tip(cell.value|num(3), name ~ ' · ' ~ strategy ~ ' · ' ~ groups[loop.index0]) }}><strong aria-hidden="true">{{ cell.value|num(3) }}</strong></div>
+  {% endfor %}{% endfor %}
+  {% endfor %}
+  {% endfor %}
+</div>
+{{ heat_scale(t('charts.f1'), percent=false) }}
+{% endmacro %}
+
+{% macro flow_arrow(across=false) %}
+<svg class="chart-flow-arrow{% if across %} chart-flow-across{% endif %}" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1v16m-5-5 5 5 5-5"/></svg>
+{% endmacro %}
+
+{% macro flow_box(label, value=none, note=none) %}
+<div class="chart-flow-box">
+  <span>{{ label }}</span>
+  {% if value is not none %}<strong class="num">{{ value }}</strong>{% endif %}
+  {% if note %}<small>{{ note }}</small>{% endif %}
+</div>
+{% endmacro %}

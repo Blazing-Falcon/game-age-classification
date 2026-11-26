@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ t('nav.research') if section == 'overview' else t('research.tabs.' ~ section) }}{% endblock %}
+{% block scripts %}
+<script src="{{ static('charts.js') }}" defer></script>
+{% endblock %}
 {% block section_header %}
 <div class="dataset-header">
   <div class="section-inner">

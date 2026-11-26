@@ -488,16 +488,18 @@ research:
   models:
     linear_svc: SVM linear
     svc_rbf: SVM RBF
+    aug_linear_svc: SVM linear + augmentation
+    aug_svc_rbf: SVM RBF + augmentation
     t2: Small CNN
     t3: Small CNN with random search
-    t1_mobilenet_v3_large: MobileNetV3
+    t1_mobilenet_v3_large: MobileNetV3-Large
     t1_resnet50: ResNet-50
     t1_vgg16: VGG16
     t1_vgg16_fc7: VGG16 fc7
     r_clip_vitb16: CLIP ViT-B/16
     t5_pe_core_b16: PE-Core B-16
     t5_pe_core_l14_336: PE-Core L-14-336
-    t4_mobilenet_v3_large: MobileNetV3
+    t4_mobilenet_v3_large: MobileNetV3-Large
     t4_resnet50: ResNet-50
     t4_vgg16: VGG16
   overview:
@@ -589,43 +591,203 @@ research:
       t4_resnet50: ResNet-50, fine-tuned
       t4_vgg16: VGG16, fine-tuned
   figures:
-    rekap_tahap: Macro F1 by experiment stage.
-    rekap_peringkat: Cross-validation macro F1 ranking.
-    rekap_heatmap: Cross-validation F1 by age group and model.
-    rekap_uji: Final model test results.
-    dataset_kelas: Target screenshot counts by age group.
-    dataset_split: Age group shares across the cross-validation folds and test set.
-    alur_data: From source data to the modelling dataset.
-    dataset_aspek: Content aspect distributions by age group.
-    pca: Principal component analysis of handcrafted features.
-    svm_hasil: Cross-validation results for SVM linear and SVM RBF.
-    svm_confusion: SVM linear confusion matrices for cross-validation and the test set.
-    augmentasi_distribusi: Class distribution by augmentation arm.
-    augmentasi_hasil: Cross-validation results for the v3, augmentation and duplication arms.
-    augmentasi_confusion: Cross-validation confusion matrices by augmentation arm.
     augmentasi_contoh: Examples of screenshot augmentation.
     keluaran_filter: Example outputs of the handcrafted feature filters.
-    cnn_arsitektur: CNN architecture used for T2 and T3.
-    cnn_hasil: Cross-validation results for T2 and T3.
-    cnn_confusion: Cross-validation confusion matrices for T2 and T3.
-    cnn_pencarian: Inner validation macro F1 for the T3 configurations.
-    cnn_kurva: CNN learning curves by epoch.
-    test_confusion: Confusion matrix on {images} test screenshots.
-    tl_kurva: Validation macro F1 per epoch for the fine-tuned models.
-    tl_beku: Cross-validation results for frozen image encoders.
-    tl_finetune: Cross-validation results for fine-tuned image encoders.
-    tl_confusion: Cross-validation confusion matrices for transfer learning.
-    class_counts: Experiment H class counts by split.
-    test_macro_f1: Experiment H test macro F1 and bootstrap intervals by arm.
-    val_vs_test: Validation and test macro F1 for Experiment H.
-    aug_minus_none: Test macro F1 difference with augmentation, with paired bootstrap intervals.
-    val_macro_f1_runs: Experiment H validation macro F1 by run.
-    per_class_f1_heatmap: Experiment H test F1 by class and run.
-    val_curves_t2: Experiment H validation curves for T2.
-    val_t3_configs: Experiment H validation scores for T3 configurations.
-    val_curves_t4: Experiment H validation curves for fine-tuning.
-    confusion_grid_C: Experiment H confusion matrices for classical models.
-    confusion_grid_D: Experiment H confusion matrices for the fixed CNN.
-    confusion_grid_H: Experiment H confusion matrices for the CNN with random search.
-    confusion_grid_TL: Experiment H confusion matrices for transfer learning.
-    confusion_run: 'Test confusion matrix for {model} ({arm}).'
+
+charts:
+  count: Count
+  total: Total
+  f1: F1
+  pegi: PEGI
+  esrb: ESRB
+  before: Before augmentation
+  after: After augmentation
+  count_share: '{count} ({share})'
+  sample_size: 'n = {count}'
+  zero_difference: No difference
+  config_name: 'Configuration {index}'
+  chosen_fold: 'chosen in fold {fold}'
+  chosen_folds: 'chosen in folds {folds}'
+  fold_conjunction: ' and '
+  config_params: 'Learning rate {lr} · width {width}× · dropout {dropout} · weight decay {decay} · batch size {batch}'
+  parameters: Parameters
+  dimensions_3d: '{h} × {w} × {c}'
+  evaluation:
+    cv: Cross-validation
+    test: Test set
+  age_labels:
+    anak: anak
+    remaja: remaja
+    dewasa: dewasa
+    unlabeled: No label
+  dataset:
+    flow: From app IDs to target screenshots
+    flow_summary: 'The study retained {targets} target screenshots after starting with {apps} app IDs.'
+    apps: App IDs
+    rated: Games with a PEGI or ESRB rating
+    caps: 'Up to {usual} per game and up to {adult} per dewasa training game.'
+    removed: Screenshots removed
+    removed_reason: 'Removed · {reason}'
+    no_age: No visual age
+    not_gameplay: Non-gameplay tagged remaja or dewasa
+    age_mismatch: anak screenshots from games without an anak label
+    grouped_split: Split by cv_group
+    train_games: Training games
+    test_games: Test games
+    train_targets: Target screenshots for cross-validation
+    test_targets: Target screenshots for the test set
+    ratings: Games per label and rating source
+    ratings_summary: 'remaja is the largest group with {count} games.'
+    fold_shares: Class shares per fold and in the test set
+    fold_shares_summary: 'dewasa makes up {cv} of fold 1 and {test} of the test set.'
+    aspects: Content aspects in the screenshots
+    aspects_summary: 'Weapons appear in {share} of the {count} screenshots.'
+    aspect: Content aspect
+  classical:
+    scores: SVM linear and SVM RBF
+    scores_summary: 'Mean CV macro F1 is {linear} for SVM linear and {rbf} for SVM RBF.'
+    classes: F1 per age group
+    classes_summary: 'Mean F1 dewasa is {linear} for SVM linear and {rbf} for SVM RBF.'
+    confusion: Confusion matrices
+    confusion_summary: 'Cross-validation pools {cv} predictions per model, and the test set contains {test} target screenshots.'
+    counts: Training images before and after augmentation
+    counts_summary: 'Augmentation increases the dewasa count from {before} to {after}.'
+    shares: Class shares before and after augmentation
+    shares_summary: 'The dewasa share rises from {before} to {after}.'
+    arm_scores: Macro F1 by arm
+    arm_scores_summary: 'The v3 baseline scores {baseline}, duplication scores {dup}, and augmentation scores {aug} with SVM linear.'
+    differences: Difference to v3 by metric
+    differences_summary: 'For SVM linear, the mean F1 dewasa changes are {dup} with duplication and {aug} with augmentation.'
+    arm_confusion: Confusion matrices by arm
+    arm_confusion_summary: 'Each SVM linear matrix pools {count} cross-validation predictions.'
+    examples: Examples
+    training:
+      before: Before augmentation
+      after: After augmentation
+    arms:
+      v3: v3 baseline
+      dup: Duplication
+      aug: Augmentation
+    metrics:
+      precision_dewasa: Precision dewasa
+      recall_dewasa: Recall dewasa
+      f1_dewasa: F1 dewasa
+      f1_remaja: F1 remaja
+      f1_anak: F1 anak
+  cnn:
+    architecture: Architecture of the small CNN
+    architecture_summary: 'The fixed CNN uses a {width}× width multiplier and {dropout} dropout.'
+    input: Input
+    block: 'Block {index}'
+    operations: '{repeats} × (Conv {kernel} × {kernel}, BatchNorm, ReLU), then MaxPool {pool} × {pool} in each block.'
+    pooling: Global average pooling
+    linear: Linear layer
+    class_count: '{count} classes'
+    output: Output
+    scores: SVM linear, small CNN and CNN with random search
+    scores_summary: 'Random search raises mean CV macro F1 from {fixed} to {search}.'
+    classes_summary: 'The mean F1 dewasa of the CNN rises from {fixed} to {search} after random search.'
+    confusion_summary: 'Each CNN matrix pools {count} cross-validation predictions.'
+    search: Random search
+    search_summary: 'The search tested {count} configurations, and the fixed configuration averaged {fixed} inner validation macro F1.'
+    fixed_reference: 'Fixed CNN {score}'
+    curves: Training curves of the small CNN
+    curves_summary: 'The highest inner validation macro F1 across the five folds is {best}.'
+    loss: Training loss
+    validation: Inner validation macro F1
+  holdout:
+    confusion_summary: 'Each matrix covers {count} Experiment H test screenshots.'
+    splits: Images per split and age group
+    splits_summary: 'Augmentation increases the training set from {before} to {after} images.'
+    roles:
+      train: Training set
+      train_aug: Training set with augmentation
+      val: Validation set
+      test: Test set
+    scores: Test macro F1 with 95% bootstrap interval
+    scores_summary: 'PE-Core L-14-336 reaches {score} without augmentation.'
+    effect: Effect of augmentation
+    effect_summary: 'SVM linear changes by {difference} macro F1 on the test set, with a 95% paired bootstrap interval.'
+    effect_column: Test macro F1 difference
+    effect_series:
+      aug: With augmentation minus without augmentation
+    metrics: Per-class F1 on the test set
+    metrics_summary: 'The heatmap shows all three age groups for {runs} runs.'
+    validation: Validation curves
+    cnn_curves: Validation curves of the small CNN
+    cnn_curves_summary: 'The best validation macro F1 is {best} across the two chosen runs.'
+    transfer_curves: Validation curves of the fine-tuned backbones
+    transfer_curves_summary: 'The best validation macro F1 across the three backbones and two arms is {best}.'
+    search: Random-search configurations
+    search_summary: 'The search evaluates {count} configurations with and without augmentation.'
+    arms:
+      none: Without augmentation
+      aug: With augmentation
+  data: Data
+  note: Note
+  interval_range: '[{low}, {high}]'
+  legend: Legend
+  stage: Stage
+  metric: Metric
+  difference: Difference
+  fold: 'Fold {fold}'
+  outer_folds: Outer folds
+  fold_scores: Fold scores
+  mean_macro_f1: Mean macro F1
+  before_frozen: Frozen
+  after_finetuned: Fine-tuned
+  reference: '{model} {value}'
+  true_class: True class
+  predicted_class: Predicted class
+  row_share: Share of true class
+  heat_value: '{share} · {count} screenshots'
+  heat_classes: 'True {actual} · Predicted {predicted}'
+  model_strategy: '{model} ({strategy})'
+  matrix_caption: '{model} ({strategy}) · {count} screenshots'
+  show_matrix: Show matrix
+  epoch: Epoch
+  epoch_value: 'Epoch {epoch}'
+  inner_macro_f1: Inner validation macro F1
+  head_only: Head-only phase
+  best_epoch: Best epoch
+  best_fold_epoch: '{fold} · Best epoch {epoch}'
+  fold_value: '{value} · {fold}'
+  no_epoch: No recorded value
+  line_keyboard: '{model}. Use the left and right arrow keys to inspect epochs.'
+  stages:
+    classical: Classical
+    augmentation: Classical with augmentation
+    fixed_cnn: CNN from scratch, fixed
+    search_cnn: CNN with random search
+    imagenet_frozen: ImageNet encoder, frozen
+    imagenet_finetuned: ImageNet encoder, fine-tuned
+    image_text: Image-text encoder, frozen
+  ranking_groups:
+    classical: Classical
+    augmentation: Classical with augmentation
+    cnn: CNN from scratch
+    frozen: Feature extraction
+    finetune: Fine-tuning
+  backbones:
+    mobilenet_v3_large: MobileNetV3-Large
+    resnet50: ResNet-50
+    vgg16: VGG16
+  metrics:
+    macro: Macro F1
+    anak: F1 anak
+    remaja: F1 remaja
+    dewasa: F1 dewasa
+  research:
+    progression: From handcrafted features to pretrained encoders
+    progression_summary: 'Cross-validation macro F1 rose from {start} for SVM linear to {end} for the best frozen image-text encoder, and F1 dewasa from {dewasa_start} to {dewasa_end}.'
+    ranking: Cross-validation ranking
+    ranking_summary: 'PE-Core L-14-336 leads with a mean macro F1 of {score} over {folds} folds.'
+    test_matrix: Test confusion matrix
+    test_matrix_summary: '{model} correctly classified {correct} of {count} test screenshots.'
+    test_pair: SVM linear and the final model on the test set
+    test_pair_summary: 'Macro F1 rose from {before} with SVM linear to {after} with PE-Core L-14-336.'
+    finetune_pair: Frozen versus fine-tuned
+    finetune_pair_summary: 'Fine-tuning raised mean cross-validation macro F1 from {before} to {after} for {model}.'
+    cv_matrix: Cross-validation confusion matrices
+    cv_matrix_summary: 'Each matrix pools predictions from {folds} folds.'
+    curves_summary: 'The first {epochs} epochs trained only the head, and the highest inner validation macro F1 was {best}.'

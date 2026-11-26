@@ -1,6 +1,6 @@
 {% extends "research/base.html" %}
 {% from "macros.html" import kpi with context %}
-{% from "research/components.html" import figures with context %}
+{% import "charts.html" as chart with context %}
 {% set data = study.dataset %}
 {% block lede %}{{ t('research.dataset.intro', targets=data.targets|num, games=data.target_games|num) }}{% endblock %}
 {% block content %}
@@ -12,20 +12,98 @@
 <section class="panel research-table-panel">
   <header>
     <h2>{{ t('research.dataset.classes') }}</h2>
-    <p>{{ t('research.dataset.class_counts', anak=data.classes.anak|num, remaja=data.classes.remaja|num, dewasa=data.classes.dewasa|num) }}</p>
   </header>
-  <div class="scroll-x"><table class="data-table research-table">
+  <div class="scroll-x"><table class="data-table research-table dataset-class-table">
     <thead><tr><th scope="col">{{ t('common.age_group') }}</th><th scope="col" class="num">{{ t('common.screenshots') }}</th><th scope="col" class="num">{{ t('dashboard.share') }}</th></tr></thead>
     <tbody>
       {% for group in groups %}
-      <tr><td><span class="swatch seg-{{ group }}" aria-hidden="true"></span>{{ group }}</td><td class="num">{{ data.classes[group]|num }}</td><td class="num">{{ data.classes[group]|pct(data.targets) }}</td></tr>
+      <tr>
+        <td><span class="swatch seg-{{ group }}" aria-hidden="true"></span>{{ group }}</td>
+        <td class="num">{{ data.classes[group]|num }}</td>
+        <td class="num">
+          <div class="dataset-class-share">
+            <span class="meter" aria-hidden="true"><span class="seg-{{ group }}" style="width: {{ data.classes[group] / data.targets * 100 }}%"></span></span>
+            <span>{{ data.classes[group]|pct(data.targets) }}</span>
+          </div>
+        </td>
+      </tr>
       {% endfor %}
     </tbody>
   </table></div>
 </section>
-{{ figures(('dataset_kelas', 'dataset_split')) }}
-<details class="panel research-more">
-  <summary>{{ t('research.dataset.more') }}</summary>
-  {{ figures(('alur_data', 'dataset_aspek', 'pca')) }}
-</details>
+{% set plots = study.dataset_charts %}
+{% set copy = 'charts.dataset.' %}
+{% set class_series = (('anak', 'anak'), ('remaja', 'remaja'), ('dewasa', 'dewasa')) %}
+{% set rating_series = (('pegi', t('charts.pegi')), ('esrb', t('charts.esrb'))) %}
+{% set caps = t(copy ~ 'caps', usual=plots.per_game|num, adult=plots.per_adult_train|num) %}
+
+{% call(part) chart.frame('dataset-flow', t(copy ~ 'flow'), t(copy ~ 'flow_summary', apps=plots.app_ids|num, targets=data.targets|num)) %}
+  {% if part == 'plot' %}
+  <div class="chart-flow chart-dataset-flow">
+    {{ chart.flow_box(t(copy ~ 'apps'), plots.app_ids|num) }}
+    {{ chart.flow_arrow() }}
+    {{ chart.flow_box(t(copy ~ 'rated'), plots.rated_games|num) }}
+    {{ chart.flow_arrow() }}
+    <div class="chart-flow-fork">
+      {{ chart.flow_box(t('common.screenshots'), plots.screenshots|num, caps) }}
+      {{ chart.flow_arrow(across=true) }}
+      <div class="chart-flow-removals">
+        <p>{{ t(copy ~ 'removed') }}</p>
+        {% for key, count in plots.removals %}{{ chart.flow_box(t(copy ~ key), count|num) }}{% endfor %}
+      </div>
+    </div>
+    {{ chart.flow_arrow() }}
+    {{ chart.flow_box(t(copy ~ 'grouped_split')) }}
+    {{ chart.flow_arrow() }}
+    <div class="chart-flow-branches">
+      {% for split, games, images in plots.splits %}
+      <div>
+        {{ chart.flow_box(t(copy ~ split ~ '_games'), games|num) }}
+        {{ chart.flow_arrow() }}
+        {{ chart.flow_box(t(copy ~ split ~ '_targets'), images|num) }}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <table class="data-table chart-table">
+    <thead><tr><th scope="col">{{ t('charts.stage') }}</th><th scope="col" class="num">{{ t('charts.count') }}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">{{ t(copy ~ 'apps') }}</th><td class="num">{{ plots.app_ids|num }}</td></tr>
+      <tr><th scope="row">{{ t(copy ~ 'rated') }}</th><td class="num">{{ plots.rated_games|num }}</td></tr>
+      <tr><th scope="row">{{ t('common.screenshots') }}<span class="chart-data-best">{{ caps }}</span></th><td class="num">{{ plots.screenshots|num }}</td></tr>
+      {% for key, count in plots.removals %}
+      <tr><th scope="row">{{ t(copy ~ 'removed_reason', reason=t(copy ~ key)) }}</th><td class="num">{{ count|num }}</td></tr>
+      {% endfor %}
+      {% for split, games, images in plots.splits %}
+      <tr><th scope="row">{{ t(copy ~ split ~ '_games') }}</th><td class="num">{{ games|num }}</td></tr>
+      <tr><th scope="row">{{ t(copy ~ split ~ '_targets') }}</th><td class="num">{{ images|num }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('rating-sources', t(copy ~ 'ratings'), t(copy ~ 'ratings_summary', count=plots.ratings.rows[1].total|num), rating_series) %}
+  {% if part == 'plot' %}
+    {{ chart.stack_bars(plots.ratings, rating_series, 'charts.age_labels.', class_rows=true) }}
+  {% else %}
+    {{ chart.stack_table(plots.ratings, rating_series, t('common.age_group'), 'charts.age_labels.') }}
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('fold-shares', t(copy ~ 'fold_shares'),
+    t(copy ~ 'fold_shares_summary', cv=plots.fold_shares.rows[0].segments[2].share|pct(1), test=plots.fold_shares.rows[-1].segments[2].share|pct(1)), class_series) %}
+  {% if part == 'plot' %}
+    {{ chart.stack_bars(plots.fold_shares, class_series, 'research.holdout.roles.', percent=true, fold_keys=true) }}
+  {% else %}
+    {{ chart.stack_table(plots.fold_shares, class_series, t('research.holdout.role'), 'research.holdout.roles.', percent=true, fold_keys=true) }}
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('content-aspects', t(copy ~ 'aspects'),
+    t(copy ~ 'aspects_summary', share=plots.aspects[0].marks[0].value|pct(1), count=plots.screenshots|num)) %}
+  {% if part == 'plot' %}
+    {{ chart.value_bars(plots.aspects, study.charts.f1_scale, (), 'aspects.', digits=1, percent=true) }}
+  {% else %}
+    {{ chart.value_table(plots.aspects, (('share', t('dashboard.share')),), t(copy ~ 'aspect'), 'aspects.', digits=0, percent=true, secondary=t('charts.count')) }}
+  {% endif %}
+{% endcall %}
 {% endblock %}

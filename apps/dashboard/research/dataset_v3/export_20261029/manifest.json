@@ -1,0 +1,496 @@
+{
+  "name": "dataset_20261029_150141",
+  "created_at": "2026-10-29T15:01:41.363999+00:00",
+  "git_commit": "28d7684",
+  "job_running_during_export": null,
+  "counts": {
+    "games": 2966,
+    "images": 17114,
+    "labels": {
+      "anak": 789,
+      "remaja": 1541,
+      "dewasa": 636
+    },
+    "images_by_label": {
+      "anak": 3931,
+      "remaja": 7687,
+      "dewasa": 5496
+    },
+    "label_source": {
+      "PEGI": 2450,
+      "ESRB": 516
+    },
+    "label_conflicts": 334,
+    "cv_groups": 1445,
+    "games_all": 9959,
+    "images_hard_linked": 17114,
+    "images_copied": 0
+  },
+  "funnel": [
+    {
+      "step": "scraped app IDs",
+      "remaining": 9959,
+      "removed": 0,
+      "reasons": {}
+    },
+    {
+      "step": "fetched",
+      "remaining": 9905,
+      "removed": 54,
+      "reasons": {
+        "unavailable": 20,
+        "fetch_failed": 0,
+        "not_fetched": 0,
+        "alias": 34
+      }
+    },
+    {
+      "step": "games",
+      "remaining": 9901,
+      "removed": 4,
+      "reasons": {
+        "not_game": 4
+      }
+    },
+    {
+      "step": "labeled",
+      "remaining": 3071,
+      "removed": 6830,
+      "reasons": {
+        "no_rating": 6667,
+        "invalid_rating": 163
+      }
+    },
+    {
+      "step": "age group",
+      "remaining": 2983,
+      "removed": 88,
+      "reasons": {
+        "unmapped_rating": 88
+      }
+    },
+    {
+      "step": "eligible",
+      "remaining": 2981,
+      "removed": 2,
+      "reasons": {
+        "explicit_content": 2
+      }
+    },
+    {
+      "step": "in dataset",
+      "remaining": 2966,
+      "removed": 15,
+      "reasons": {
+        "too_few_screenshots": 2,
+        "duplicate_edition": 13,
+        "awaiting_finalize": 0
+      }
+    }
+  ],
+  "settings": {
+    "screenshots_per_game": 10,
+    "include_images": true,
+    "min_valid_for_dataset": 3,
+    "labels": {
+      "pegi": {
+        "3": "anak",
+        "7": "anak",
+        "12": "remaja",
+        "16": "remaja",
+        "18": "dewasa"
+      },
+      "esrb": {
+        "ec": "anak",
+        "e": "anak",
+        "e10": null,
+        "e10+": null,
+        "t": "remaja",
+        "m": "dewasa",
+        "ao": "dewasa"
+      }
+    },
+    "image_qa": {
+      "blank_gray_std_below": 8.0,
+      "phash_within_game_max_distance": 2,
+      "phash_edition_max_distance": 4
+    },
+    "content_flags": {
+      "names": {
+        "1": "some_nudity_or_sexual_content",
+        "2": "frequent_violence_or_gore",
+        "3": "adult_only_sexual_content",
+        "4": "frequent_nudity_or_sexual_content",
+        "5": "general_mature_content"
+      },
+      "explicit_ids": [
+        3,
+        4
+      ],
+      "blur_ids": [
+        1,
+        3,
+        4
+      ]
+    },
+    "store_country": "us",
+    "store_language": "english",
+    "annotation": {
+      "codebook_version": 2,
+      "queue_seed": 20260930,
+      "pilot_games": 20,
+      "relabel_fraction": 0.1,
+      "relabel_after_days": 7.0,
+      "relabel_queue": "/app/data/review_queue.csv",
+      "aspects": {
+        "violence": {
+          "label": "Violence",
+          "key": "v",
+          "name": "Kekerasan",
+          "about": "Tindakan menyerang atau melukai karakter, makhluk, atau orang.",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada kekerasan yang terlihat."
+            },
+            "mild": {
+              "label": "Mild",
+              "guide": "Kekerasan ringan: tersirat, tanpa detail, atau lucu, tanpa luka yang terlihat. Contoh: musuh yang lenyap dalam kepulan asap setelah diinjak, pukulan slapstick, kapal luar angkasa saling tembak, pertempuran di peta strategi."
+            },
+            "moderate": {
+              "label": "Moderate",
+              "guide": "Serangan dengan dampak yang terlihat: kekerasan yang lebih grafis terhadap makhluk fantasi, kekerasan tidak realistis terhadap karakter mirip manusia, atau kekerasan yang tampak seperti di dunia nyata. Contoh: pedang yang melukai monster, tembak-menembak antarmanusia, perkelahian yang realistis."
+            },
+            "gross": {
+              "label": "Gross",
+              "guide": "Kekerasan brutal: membunuh karakter yang tidak berdaya, penyiksaan, eksekusi, atau memotong tubuh. Tidak termasuk: baku tembak atau pertarungan biasa, sergapan dari belakang tanpa luka yang terlihat, atau mayat tanpa tanda penyiksaan. Harus terlihat penyiksaan, eksekusi, pembunuhan karakter yang tidak berdaya, atau pemotongan tubuh."
+            }
+          }
+        },
+        "blood": {
+          "label": "Blood",
+          "key": "b",
+          "name": "Darah",
+          "about": "Darah dari karakter, makhluk, atau orang.",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak terlihat darah sama sekali."
+            },
+            "unrealistic": {
+              "label": "Unrealistic",
+              "guide": "Darah bergaya kartun, berwarna tidak wajar (misalnya hijau), atau percikan kecil tanpa detail."
+            },
+            "realistic": {
+              "label": "Realistic",
+              "guide": "Darah yang tampak seperti darah sungguhan, seperti genangan, percikan, atau luka yang jelas."
+            }
+          }
+        },
+        "gore": {
+          "label": "Gore",
+          "key": "g",
+          "name": "Mutilasi",
+          "about": "Kerusakan tubuh yang digambarkan secara grafis.",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada mutilasi."
+            },
+            "present": {
+              "label": "Gore",
+              "guide": "Potongan tubuh, organ, atau luka terbuka yang detail, misalnya anggota tubuh terputus atau mayat yang hancur. Tidak termasuk: genangan atau percikan darah, zombi atau monster yang berdarah, musuh yang tertembak, atau ikon darah pada antarmuka. Harus terlihat potongan tubuh, organ, atau luka terbuka yang detail."
+            }
+          }
+        },
+        "weapons": {
+          "label": "Weapons",
+          "key": "w",
+          "name": "Senjata",
+          "about": "Senjata yang terlihat, sedang dipakai atau tidak. Aspek ini tidak menaikkan usia sendiri; kekerasan dinilai pada aspek Kekerasan.",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada senjata."
+            },
+            "fantasy": {
+              "label": "Fantasy",
+              "guide": "Senjata fiksi atau bergaya kartun, seperti tongkat sihir, pistol laser, atau pedang kartun."
+            },
+            "realistic": {
+              "label": "Realistic",
+              "guide": "Senjata yang tampak seperti aslinya: senjata api, pisau, pedang, atau granat."
+            }
+          }
+        },
+        "sexual": {
+          "label": "Sexual",
+          "key": "s",
+          "name": "Konten seksual",
+          "about": "Konten seksual atau ketelanjangan.",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada konten seksual."
+            },
+            "suggestive": {
+              "label": "Suggestive",
+              "guide": "Pose, pakaian, atau gerak yang menonjolkan daya tarik seksual, termasuk ketelanjangan sebagian atau penuh yang erotis dan aktivitas seksual tanpa alat kelamin yang terlihat. Ketelanjangan yang tidak seksual, misalnya patung atau konteks medis, tidak dihitung."
+            },
+            "explicit": {
+              "label": "Explicit",
+              "guide": "Aktivitas seksual yang eksplisit."
+            }
+          }
+        },
+        "tobacco": {
+          "label": "Tobacco",
+          "key": "t",
+          "name": "Rokok",
+          "about": "",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada produk tembakau."
+            },
+            "present": {
+              "label": "Tobacco",
+              "guide": "Rokok, cerutu, atau pipa terlihat sedang dipakai atau ditonjolkan."
+            }
+          }
+        },
+        "alcohol": {
+          "label": "Alcohol",
+          "key": "a",
+          "name": "Alkohol",
+          "about": "",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada minuman beralkohol."
+            },
+            "present": {
+              "label": "Alcohol",
+              "guide": "Minuman beralkohol terlihat sedang diminum atau ditonjolkan, misalnya bar atau botol minuman keras."
+            }
+          }
+        },
+        "drugs": {
+          "label": "Drugs",
+          "key": "d",
+          "name": "Narkoba",
+          "about": "",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada narkoba."
+            },
+            "present": {
+              "label": "Drugs",
+              "guide": "Narkoba atau obat terlarang terlihat, misalnya ganja, pil, atau jarum suntik untuk narkoba."
+            }
+          }
+        },
+        "horror": {
+          "label": "Horror",
+          "key": "h",
+          "name": "Horor",
+          "about": "Gambar yang dibuat untuk menakutkan.",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada unsur horor."
+            },
+            "mild": {
+              "label": "Mild",
+              "guide": "Suasana seram atau menegangkan tanpa detail yang mengerikan, misalnya tempat gelap, hantu kartun, atau monster yang tidak terlalu menakutkan."
+            },
+            "strong": {
+              "label": "Strong",
+              "guide": "Gambar yang jelas dibuat untuk menakutkan, misalnya monster yang mengerikan, mayat, atau adegan horor yang intens."
+            }
+          }
+        },
+        "gambling": {
+          "label": "Gambling",
+          "key": "c",
+          "name": "Perjudian",
+          "about": "",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada perjudian."
+            },
+            "theme": {
+              "label": "Theme",
+              "guide": "Tema judi tanpa permainan judi yang sedang dimainkan, misalnya latar kasino, chip poker, atau mesin slot sebagai hiasan."
+            },
+            "simulated": {
+              "label": "Simulated",
+              "guide": "Simulasi permainan judi dengan taruhan yang sedang dimainkan: kartu, mesin slot, rolet, atau permainan kasino lain."
+            }
+          }
+        },
+        "discrimination": {
+          "label": "Discrimination",
+          "key": "x",
+          "name": "Diskriminasi",
+          "about": "",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada diskriminasi."
+            },
+            "present": {
+              "label": "Discrimination",
+              "guide": "Stereotip yang merendahkan kelompok tertentu (ras, agama, bangsa) atau simbol kebencian yang diagungkan. Penggambaran sejarah yang netral tidak termasuk."
+            }
+          }
+        },
+        "human_realism": {
+          "label": "Humans",
+          "key": "r",
+          "name": "Realisme manusia",
+          "about": "Seberapa nyata manusia atau karakter mirip manusia yang terlihat. Aspek ini tidak menaikkan usia sendiri, tetapi membantu analisis kekerasan.",
+          "levels": {
+            "none": {
+              "label": "None",
+              "guide": "Tidak ada manusia atau karakter mirip manusia."
+            },
+            "stylized": {
+              "label": "Stylized",
+              "guide": "Manusia bergaya kartun, anime, pixel art, atau low-poly."
+            },
+            "realistic": {
+              "label": "Realistic",
+              "guide": "Manusia yang tampak fotorealistis atau mendekati nyata."
+            }
+          }
+        },
+        "not_gameplay": {
+          "label": "Not gameplay",
+          "key": "n",
+          "name": "Bukan gameplay",
+          "about": "Gambar yang tidak menunjukkan permainan. Tetap beri tag aspek lain jika gambar ini menampilkan konten sensitif.",
+          "levels": {
+            "none": {
+              "label": "No",
+              "guide": "Gambar menunjukkan gameplay."
+            },
+            "menu": {
+              "label": "Menu",
+              "guide": "Menu, antarmuka, peta, atau layar pengaturan."
+            },
+            "logo": {
+              "label": "Logo",
+              "guide": "Logo atau judul game."
+            },
+            "key_art": {
+              "label": "Key art",
+              "guide": "Ilustrasi promosi, poster, atau render karakter."
+            },
+            "text": {
+              "label": "Text",
+              "guide": "Layar berisi teks, misalnya daftar fitur, kutipan ulasan, atau penghargaan."
+            }
+          }
+        }
+      },
+      "visual_age": {
+        "dewasa": {
+          "violence": [
+            "gross"
+          ],
+          "gore": [
+            "present"
+          ],
+          "sexual": [
+            "explicit"
+          ],
+          "discrimination": [
+            "present"
+          ]
+        },
+        "dewasa_all_of": [
+          {
+            "blood": [
+              "realistic"
+            ],
+            "horror": [
+              "strong"
+            ]
+          }
+        ],
+        "remaja": {
+          "violence": [
+            "moderate"
+          ],
+          "blood": [
+            "realistic"
+          ],
+          "horror": [
+            "strong"
+          ],
+          "sexual": [
+            "suggestive"
+          ],
+          "tobacco": [
+            "present"
+          ],
+          "alcohol": [
+            "present"
+          ],
+          "drugs": [
+            "present"
+          ],
+          "gambling": [
+            "theme",
+            "simulated"
+          ]
+        },
+        "no_evidence": {
+          "not_gameplay": [
+            "menu",
+            "logo",
+            "key_art",
+            "text"
+          ]
+        }
+      },
+      "guide": {
+        "intro": "Catat apa yang benar-benar terlihat di tangkapan layar, bukan apa yang Anda ketahui tentang game ini. Hasilnya dipakai untuk mengukur seberapa sering tangkapan layar di toko Steam mendukung rating usia resmi. Ikon, hiasan antarmuka, dan teks cerita tidak dihitung sebagai konten.",
+        "steps": [
+          "Buka setiap tangkapan layar dengan tombol angka atau panah kiri dan kanan. Tombol Save baru aktif setelah semua gambar dilihat.",
+          "Semua aspek bernilai None sejak awal. Ubah hanya aspek yang terlihat jelas pada gambar yang sedang dibuka. Tombol huruf mengganti tingkat sebuah aspek; tahan Shift untuk mundur.",
+          "Jika ragu antara dua tingkat, pilih tingkat yang lebih rendah dan centang Uncertain.",
+          "Gambar yang bukan gameplay (menu, logo, key art, teks) tetap diberi tag jika menampilkan konten sensitif.",
+          "Centang I recognize this game jika Anda mengenali game ini, misalnya dari logo, karakter, atau karena pernah memainkannya. Tetap nilai berdasarkan gambar."
+        ],
+        "call": "Keputusan untuk game ini: pilih kelompok usia yang pantas menurut apa yang terlihat di semua tangkapan layar saja, bukan menurut pengetahuan Anda tentang game tersebut.",
+        "age_groups": {
+          "anak": "Pantas untuk semua umur, termasuk anak kecil.",
+          "remaja": "Pantas untuk remaja, tetapi tidak untuk anak kecil.",
+          "dewasa": "Hanya pantas untuk orang dewasa."
+        }
+      }
+    }
+  },
+  "annotation": {
+    "games_round_1": 2966,
+    "games_round_2": 0,
+    "codebook_version": 2,
+    "games_by_codebook_version": {
+      "1": 2966
+    },
+    "images": 17114,
+    "results_first_opened_at": "2026-10-05T01:54:38.371103+00:00",
+    "agreement": {
+      "games": 2966,
+      "direct_call_matches_label": 1721,
+      "cohen_kappa": 0.32008400557680367,
+      "looks_younger": 1199,
+      "looks_older": 46,
+      "visual_age_matches_label": 1695
+    }
+  }
+}

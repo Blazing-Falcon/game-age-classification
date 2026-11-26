@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import prediction_rule with context %}
+{% from "macros.html" import prediction_rule, prediction_steps with context %}
 {% block title %}{{ t('predict.title') }}{% endblock %}
 {% block scripts %}<script src="{{ static('predict.js') }}" defer></script>{% endblock %}
 {% block content %}
@@ -57,11 +57,8 @@
 
     <aside class="panel predict-how" aria-labelledby="predict-how-title">
       <h2 id="predict-how-title">{{ t('predict.how') }}</h2>
-      <ol class="prediction-steps">
-        <li>{{ t('predict.steps.embed', model=model.name) if model else t('predict.steps.embed_generic') }}</li>
-        <li>{{ t('predict.steps.classify') }}</li>
-        <li>{{ prediction_rule(rule) }}</li>
-      </ol>
+      {{ prediction_steps((t('predict.steps.embed', model=model.name) if model else t('predict.steps.embed_generic'),
+          t('predict.steps.classify'), prediction_rule(rule))) }}
       <dl>
         {% if model and model.display.cv_macro_f1 is not none %}
         <dt>{{ t('predict.cv_macro_f1') }}</dt><dd class="num">{{ model.display.cv_macro_f1|num(3) }}</dd>

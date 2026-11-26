@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import age_share, kpi, label_badge, prediction_rule with context %}
+{% from "macros.html" import age_share, kpi, label_badge, prediction_rule, prediction_steps with context %}
 {% from "research/components.html" import best_table with context %}
 {% block content %}
 {% set counts = manifest.counts %}
@@ -68,11 +68,8 @@
 <div class="dash-grid dash-research">
   <section class="panel" aria-labelledby="prediction-title">
     <h2 id="prediction-title">{{ t('dashboard.prediction.title') }}</h2>
-    <ol class="prediction-steps">
-      <li>{{ t('dashboard.prediction.upload') }}</li>
-      <li>{{ t('dashboard.prediction.score') }}</li>
-      <li>{{ prediction_rule(rule) }}</li>
-    </ol>
+    {{ prediction_steps((t('dashboard.prediction.upload'),
+        t('dashboard.prediction.score'), prediction_rule(rule))) }}
     {% if example %}
     {% set probabilities = example.mean.model_dump() %}
     <div class="prediction-example">

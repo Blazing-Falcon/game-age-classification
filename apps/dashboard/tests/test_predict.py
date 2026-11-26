@@ -181,7 +181,8 @@ def test_prediction_pages_use_bundle_rule_and_display(
         assert all(text in predict.text for text in (name, "Test macro F1", f"0{decimal}000"))
         assert "CV macro F1" not in predict.text
         for response in (predict, dashboard):
-            rule_step = response.text.split('<ol class="prediction-steps">')[1].split("<li>")[3]
+            steps_html = response.text.split('<ol class="prediction-steps"', 1)[1].split("</ol>")[0]
+            rule_step = steps_html.split("<li>")[3]
             assert step in rule_step
             if family != "mean":
                 assert f"15{decimal}25%" in rule_step

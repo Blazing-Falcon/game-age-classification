@@ -1,12 +1,8 @@
 """Read the pinned research snapshot and assemble the page data at startup."""
 
-import csv
-import hashlib
-import json
 import re
 import struct
 from collections import Counter, defaultdict
-from collections.abc import Iterator
 from dataclasses import dataclass
 from math import isclose
 from pathlib import Path
@@ -31,6 +27,19 @@ from app.core.research import (
     cv_result,
     prediction_report,
 )
+from app.services.research_chart_data import (
+    ClassicalCharts,
+    CnnCharts,
+    DatasetCharts,
+    DatasetCounts,
+    HoldoutCharts,
+    classical_charts,
+    cnn_charts,
+    dataset_charts,
+    holdout_charts,
+)
+from app.services.research_charts import ResearchCharts, build_charts
+from app.services.research_snapshot import read_json, read_rows, snapshot_files
 
 RESEARCH_ROOT = PROJECT_ROOT / "research"
 LOCAL_FIGURE_DIR = PROJECT_ROOT / "data/research/figures"
@@ -43,19 +52,6 @@ class Figure:
     url: str
     width: int
     height: int
-
-
-@dataclass(frozen=True)
-class DatasetCounts:
-    games: int
-    target_games: int
-    test_games: int
-    classes: dict[str, int]
-    splits: dict[str, int]
-
-    @property
-    def targets(self) -> int:
-        return sum(self.classes.values())
 
 
 @dataclass(frozen=True)
@@ -85,6 +81,7 @@ class SearchConfig:
     batch_size: int
     inner_f1: float
     outer_f1: float
+    inner_folds: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -103,6 +100,7 @@ class HoldoutScore:
     test: float
     lo: float
     hi: float
+    classes: tuple[float, ...]
 
 
 Probability = Annotated[float, Field(ge=0, le=1)]
@@ -142,7 +140,6 @@ class PredictionExample(BaseModel):
 class Research:
     branch: str
     commit: str
-    figures: dict[str, Figure]
     dataset: DatasetCounts
     cv: dict[str, CvResult]
     best_by_approach: tuple[CvResult, ...]
@@ -157,16 +154,11 @@ class Research:
     holdout: dict[str, dict[str, HoldoutScore]]
     holdout_report: ClassificationReport
     prediction_example: PredictionExample | None
-
-
-def read_json(path: Path) -> Any:
-    with path.open(encoding="utf-8", newline="") as handle:
-        return json.load(handle)
-
-
-def read_rows(path: Path) -> Iterator[dict[str, str]]:
-    with path.open(encoding="utf-8", newline="") as handle:
-        yield from csv.DictReader(handle)
+    charts: ResearchCharts
+    dataset_charts: DatasetCharts
+    classical_charts: ClassicalCharts
+    cnn_charts: CnnCharts
+    holdout_charts: HoldoutCharts
 
 
 def figure_header(file: Path, url: str) -> Figure:
@@ -186,23 +178,6 @@ def local_figure(name: str) -> Figure | None:
     if file.is_relative_to(directory) and file.is_file():
         return figure_header(file, f"/research/local-figures/{name}")
     return None
-
-
-def snapshot_files(root: Path, manifest: dict[str, Any]) -> dict[str, Path]:
-    files: dict[str, Path] = {}
-    for entry in manifest["files"]:
-        name = entry["path"]
-        file = (root / name).resolve()
-        if name in files or not file.is_relative_to(root):
-            raise ConfigError(f"Invalid research manifest path: {name}")
-        if not file.is_file():
-            raise ConfigError(f"Research snapshot file missing: {name}")
-        with file.open("rb") as handle:
-            digest = hashlib.file_digest(handle, "sha256").hexdigest()
-        if digest != entry["sha256"]:
-            raise ConfigError(f"Research snapshot SHA-256 mismatch: {name}")
-        files[name] = file
-    return files
 
 
 def parse_cv_fold(row: dict[str, str], prefix: str = "") -> CvFold:
@@ -227,7 +202,7 @@ def parse_cv_fold(row: dict[str, str], prefix: str = "") -> CvFold:
 
 def load_cv(
     deep_path: Path, baseline_path: Path, rbf_path: Path, gate: dict[str, Any]
-) -> tuple[dict[str, CvResult], int]:
+) -> tuple[dict[str, CvResult], dict[str, dict[int, CvFold]], int]:
     folds: dict[str, dict[int, CvFold]] = defaultdict(dict)
     for row in read_rows(deep_path):
         folds[row["candidate"]][int(row["fold"])] = parse_cv_fold(row, "outer_")
@@ -256,31 +231,10 @@ def load_cv(
     ):
         raise ConfigError("Research E5 gate does not match the paired CV scores")
 
-    return {
-        model: cv_result(model, list(entries.values())) for model, entries in folds.items()
-    }, candidate_count
-
-
-def load_dataset(games: Path, images: Path) -> DatasetCounts:
-    classes: Counter[str] = Counter()
-    splits: Counter[str] = Counter()
-    target_games = set()
-    test_games = set()
-    for row in read_rows(images):
-        if row["in_target_v2"] != "1":
-            continue
-        split = row["exp1_split"]
-        classes[row["visual_age_v2"]] += 1
-        splits[split] += 1
-        target_games.add(row["appid"])
-        if split == "test":
-            test_games.add(row["appid"])
-    return DatasetCounts(
-        sum(bool(row["label_v2"]) for row in read_rows(games)),
-        len(target_games),
-        len(test_games),
-        dict(classes),
-        dict(splits),
+    return (
+        {model: cv_result(model, list(entries.values())) for model, entries in folds.items()},
+        folds,
+        candidate_count,
     )
 
 
@@ -315,12 +269,13 @@ def load_search(files: dict[str, Path]) -> tuple[SearchConfig, ...]:
         if name.startswith("results/dl/runs/t3/stock/") and name.endswith("/done.json"):
             run = read_json(file)
             configs[run["cfg"]["config_index"]].append(run)
-    if len(configs) != 12 or any(
+    if configs.keys() != set(range(12)) or any(
         {run["fold"] for run in runs} != set(range(5)) for runs in configs.values()
     ):
         raise ConfigError("Research T3 search must have twelve configurations with five folds each")
     results = []
     for index, runs in sorted(configs.items()):
+        runs.sort(key=lambda run: run["fold"])
         config = runs[0]["cfg"]
         results.append(
             SearchConfig(
@@ -332,6 +287,7 @@ def load_search(files: dict[str, Path]) -> tuple[SearchConfig, ...]:
                 config["batch_size"],
                 fmean(run["best_val_macro_f1"] for run in runs),
                 fmean(run["outer"]["macro_f1"] for run in runs),
+                tuple(run["best_val_macro_f1"] for run in runs),
             )
         )
     return tuple(results)
@@ -352,6 +308,7 @@ def load_holdout(
             float(row["test_macro_f1"]),
             float(row["test_macro_f1_lo"]),
             float(row["test_macro_f1_hi"]),
+            tuple(float(row[f"f1_{group}"]) for group in AGE_GROUPS),
         )
     counts = tuple(
         HoldoutSplit(
@@ -378,13 +335,8 @@ def load_research() -> Research:
         manifest = read_json(manifest_file)
         files = snapshot_files(root, manifest)
 
-        figures = {
-            name: figure_header(file, f"/research/{name}")
-            for name, file in files.items()
-            if name.endswith(".png") and name.startswith(("figures/", "reports/"))
-        }
         gate = read_json(files["results/dl/gate.json"])
-        cv, candidate_count = load_cv(
+        cv, folds, candidate_count = load_cv(
             files["results/dl/fold_scores.csv"],
             *(files[f"results/cv/main__{model}.folds.csv"] for model in CLASSICAL),
             gate,
@@ -401,13 +353,39 @@ def load_research() -> Research:
             key=lambda result: result.report.macro.f1,
             reverse=True,
         )
-        e5_test = prediction_report(
+        transfer.append(cv[BASELINE])
+        e5_predictions = tuple(
             (row["true"], row["pred"]) for row in read_rows(files["results/dl/test/preds.csv"])
         )
+        e5_test = prediction_report(e5_predictions)
         if not isclose(
             e5_test.macro.f1, read_json(files["results/dl/test/metrics.json"])["macro_f1"]
         ):
             raise ConfigError("Research E5 predictions do not match the recorded test macro F1")
+
+        for arm in ("aug", "dup"):
+            for model in CLASSICAL:
+                folds[f"{arm}_{model}"] = {
+                    int(row["fold"]): parse_cv_fold(row)
+                    for row in read_rows(files[f"results/augment/cv/{arm}__{model}.folds.csv"])
+                }
+        chart_cv = {
+            **cv,
+            **{
+                model: cv_result(model, list(entries.values()))
+                for model, entries in folds.items()
+                if model not in cv
+            },
+        }
+        test_predictions = {
+            model: tuple(
+                (row["target"], row["pred"])
+                for row in read_rows(files[f"results/test_all_images_predictions{suffix}.csv"])
+                if row["status"] == "targeted"
+            )
+            for model, suffix in ((BASELINE, ""), ("svc_rbf", "_svm_rbf"))
+        }
+        svm_test = prediction_report(test_predictions[BASELINE])
 
         holdout, splits, holdout_report = load_holdout(
             files["results/holdout/test_summary.csv"],
@@ -422,26 +400,46 @@ def load_research() -> Research:
             else None
         )
 
+        search = load_search(files)
+        dataset, dataset_plots = dataset_charts(files, folds, e5_test.support)
+
         return Research(
             branch=manifest["branch"],
             commit=manifest["commit"],
-            figures=figures,
-            dataset=load_dataset(
-                files["dataset_v2/games_v2.csv"], files["dataset_v3/images_v3.csv"]
-            ),
+            dataset=dataset,
             cv=cv,
             best_by_approach=best,
-            transfer=(*transfer, cv[BASELINE]),
+            transfer=tuple(transfer),
             folds=5,
             candidate_count=candidate_count,
             e5_test=e5_test,
             gate=Comparison(gate["mean_diff"], gate["t"], gate["p"]),
             augmentation=load_augmentation(files["results/augment/gate.json"]),
-            t3_search=load_search(files),
+            t3_search=search,
             holdout_splits=splits,
             holdout=holdout,
             holdout_report=holdout_report,
             prediction_example=example,
+            charts=build_charts(
+                files, chart_cv, folds, tuple(transfer), e5_test, svm_test, e5_predictions
+            ),
+            dataset_charts=dataset_plots,
+            classical_charts=classical_charts(
+                files,
+                chart_cv,
+                folds,
+                test_predictions,
+                Counter(row["target"] for row in read_rows(files["results/augment/params.csv"])),
+            ),
+            cnn_charts=cnn_charts(files, cv, folds, search),
+            holdout_charts=holdout_charts(
+                files,
+                holdout,
+                splits,
+                Counter(
+                    row["target"] for row in read_rows(files["results/holdout/aug_params.csv"])
+                ),
+            ),
         )
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise ConfigError(f"Cannot load research snapshot at {root}: {exc}") from exc

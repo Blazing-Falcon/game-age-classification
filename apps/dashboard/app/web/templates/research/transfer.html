@@ -1,20 +1,60 @@
 {% extends "research/base.html" %}
-{% from "research/components.html" import cv_table, report_panel, figure, figures with context %}
+{% from "research/components.html" import cv_table, report_panel with context %}
+{% import "charts.html" as chart with context %}
 {% block lede %}{{ t('research.transfer.intro', score=final.report.macro.f1|num(3), tuned=study.best_by_approach[2].report.macro.f1|num(3)) }}{% endblock %}
 {% block content %}
+{% set charts = study.charts %}
+{% set backbone_catalog = 'charts.backbones.' %}
+{% set metric_catalog = 'charts.metrics.' %}
+{% set final_name = t('research.models.' ~ final.model) %}
+{% set test_series = (t('research.models.' ~ baseline.model), final_name) %}
+{% set tune_series = (t('charts.before_frozen'), t('charts.after_finetuned')) %}
 {{ cv_table(study.transfer, strategy=true) }}
 <p class="research-note">{{ t('research.transfer.gate', difference=study.gate.difference|num(3), p=study.gate.p|num(1, scientific=true)) }}</p>
 <section class="research-section">
   <h2>{{ t('research.transfer.test') }}</h2>
   <p>{{ t('research.transfer.test_summary', score=study.e5_test.macro.f1|num(3), images=study.dataset.splits.test|num, games=study.dataset.test_games|num) }}</p>
-  <div class="research-grid">
+  <div class="research-grid research-test-grid">
     {{ report_panel(study.e5_test, t('research.classification_report'), 4) }}
-    {{ figure(study.figures['reports/figures_dl/test_confusion.png'], t('research.figures.test_confusion', images=study.dataset.splits.test|num)) }}
+    {% call(part) chart.frame('test-confusion', t('charts.research.test_matrix'),
+        t('charts.research.test_matrix_summary', model=final_name, correct=charts.test_matrix.correct|num, count=charts.test_matrix.total|num), table=false) %}
+      {{ chart.heatmap(charts.test_matrix, groups) }}
+      {{ chart.heat_scale() }}
+    {% endcall %}
   </div>
+  {% call(part) chart.frame('test-pair', t('charts.research.test_pair'),
+      t('charts.research.test_pair_summary', before=charts.test_pairs[-1].before.value|num(3), after=charts.test_pairs[-1].after.value|num(3)),
+      (('ring', test_series[0]), ('dot', test_series[1]))) %}
+    {% if part == 'plot' %}
+      {{ chart.dumbbell((('', charts.test_pairs),), charts.test_scale, test_series, metric_catalog) }}
+    {% else %}
+      {{ chart.dumbbell_table((('', charts.test_pairs),), test_series, metric_catalog) }}
+    {% endif %}
+  {% endcall %}
 </section>
 <section class="research-section">
-  <h2>{{ t('research.transfer.curves') }}</h2>
-  {{ figure(study.figures['figures/report/tl_kurva.png'], t('research.figures.tl_kurva')) }}
-  {{ figures(('tl_beku', 'tl_finetune', 'tl_confusion')) }}
+  {% set gain = charts.best_finetune_gain %}
+  {% call(part) chart.frame('finetune-pair', t('charts.research.finetune_pair'),
+      t('charts.research.finetune_pair_summary', model=t(backbone_catalog ~ charts.best_finetune_backbone), before=gain.before.value|num(3), after=gain.after.value|num(3)),
+      (('ring', tune_series[0]), ('dot', tune_series[1]))) %}
+    {% if part == 'plot' %}
+      {{ chart.dumbbell(charts.finetune_pairs, charts.finetune_scale, tune_series, metric_catalog, backbone_catalog) }}
+    {% else %}
+      {{ chart.dumbbell_table(charts.finetune_pairs, tune_series, metric_catalog, backbone_catalog) }}
+    {% endif %}
+  {% endcall %}
+  {% call(part) chart.frame('cv-confusion', t('charts.research.cv_matrix'),
+      t('charts.research.cv_matrix_summary', folds=study.folds|num), table=false) %}
+    {{ chart.heat_selector('cv-confusion', charts.cv_matrices, selected.matrix, groups) }}
+  {% endcall %}
+  {% call(part) chart.frame('finetune-curves', t('research.transfer.curves'),
+      t('charts.research.curves_summary', epochs=charts.curves.phase_epochs|num, best=charts.curves.best|num(3)),
+      (('line', t('charts.outer_folds')), ('best', t('charts.best_epoch')))) %}
+    {% if part == 'plot' %}
+      {{ chart.line_multiples(charts.curves, backbone_catalog, t('charts.inner_macro_f1'), t('charts.head_only')) }}
+    {% else %}
+      {{ chart.line_table(charts.curves, backbone_catalog) }}
+    {% endif %}
+  {% endcall %}
 </section>
 {% endblock %}

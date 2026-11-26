@@ -1,0 +1,16 @@
+candidate,fold,choice
+t4_mobilenet_v3_large,0,0.0001
+t4_mobilenet_v3_large,1,0.0001
+t4_mobilenet_v3_large,2,0.0001
+t4_mobilenet_v3_large,3,0.0001
+t4_mobilenet_v3_large,4,0.0001
+t4_resnet50,0,0.0001
+t4_resnet50,1,0.0001
+t4_resnet50,2,0.0001
+t4_resnet50,3,0.0001
+t4_resnet50,4,0.0001
+t4_vgg16,0,3e-05
+t4_vgg16,1,3e-05
+t4_vgg16,2,0.0001
+t4_vgg16,3,3e-05
+t4_vgg16,4,0.0001

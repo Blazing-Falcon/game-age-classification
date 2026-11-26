@@ -38,6 +38,17 @@
   {%- endif -%}
 {%- endmacro %}
 
+{% macro prediction_steps(steps) -%}
+<ol class="prediction-steps" role="list">
+  {% for step in steps %}
+  <li>
+    <span class="prediction-step-number num" aria-hidden="true">{{ loop.index|num(grouped=false) }}</span>
+    <span>{{ step }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
 {% macro kpi(title, value, foot) -%}
 <div class="stat">
   <span class="stat-label">{{ title }}</span>

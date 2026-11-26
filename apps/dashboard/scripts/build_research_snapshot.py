@@ -1,4 +1,4 @@
-"""Rebuild the M2 snapshot from the pinned local checkout."""
+"""Rebuild the research snapshot from the pinned local checkout."""
 
 import hashlib
 import json
@@ -15,6 +15,7 @@ SCREENSHOT_FIGURES = {"augmentasi_contoh.png", "keluaran_filter.png"}
 SOURCE_PATTERNS = (
     "dataset_v2/games_v2.csv",
     "dataset_v3/images_v3.csv",
+    "dataset_v3/export_20261029/manifest.json",
     "splits/holdout_split.csv",
     "results/cv/main__linear_svc.folds.csv",
     "results/cv/main__linear_svc.preds.csv",
@@ -27,8 +28,11 @@ SOURCE_PATTERNS = (
         for kind in ("folds", "preds")
     ),
     "results/augment/gate.json",
+    "results/augment/params.csv",
     "results/dl/fold_scores.csv",
     "results/dl/experiments.csv",
+    "results/dl/t3_choices.csv",
+    "results/dl/t4_choices.csv",
     "results/dl/confusion_*.csv",
     "results/dl/runs/t2/*/*/fold*/done.json",
     "results/dl/runs/t2/*/*/fold*/log.csv",
@@ -50,12 +54,10 @@ SOURCE_PATTERNS = (
     "results/holdout/dl_units/**/log.csv",
     "results/holdout/head_c_choices.csv",
     "results/holdout/aug_params.csv",
-    "reports/figures_dl/*.png",
-    "reports/figures_holdout/**/*.png",
 )
 
 
-def build() -> None:
+def build(*, copy_local_figures: bool = True) -> None:
     source = ROOT / ".agent/research_src"
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
     branch = subprocess.check_output(
@@ -71,22 +73,10 @@ def build() -> None:
             raise SystemExit(f"Missing research source: {pattern}")
         paths.update(matches)
 
-    references = ROOT / "reference/dashboard_app/report_figures"
-    report_figures = sorted(references.glob("*.png"))
-    if not SCREENSHOT_FIGURES.issubset(path.name for path in report_figures):
-        raise SystemExit(f"Missing screenshot figures in {references}")
-
     destination = ROOT / "research"
     entries = []
-    copies = [
-        (path, path.relative_to(source), path.relative_to(source), COMMIT) for path in sorted(paths)
-    ]
-    copies.extend(
-        (path, Path("figures/report") / path.name, path.relative_to(ROOT), None)
-        for path in report_figures
-        if path.name not in SCREENSHOT_FIGURES
-    )
-    for path, relative, source_path, commit in copies:
+    for path in sorted(paths):
+        relative = path.relative_to(source)
         output = destination / relative
         output.parent.mkdir(parents=True, exist_ok=True)
         data = path.read_bytes()
@@ -94,16 +84,18 @@ def build() -> None:
         entries.append(
             {
                 "path": relative.as_posix(),
-                "source_path": source_path.as_posix(),
-                "commit": commit,
+                "source_path": relative.as_posix(),
+                "commit": COMMIT,
                 "sha256": hashlib.sha256(data).hexdigest(),
             }
         )
 
-    local = ROOT / "data/research/figures"
-    local.mkdir(parents=True, exist_ok=True)
-    for name in sorted(SCREENSHOT_FIGURES):
-        shutil.copyfile(references / name, local / name)
+    if copy_local_figures:
+        references = ROOT / "reference/dashboard_app/report_figures"
+        local = ROOT / "data/research/figures"
+        local.mkdir(parents=True, exist_ok=True)
+        for name in sorted(SCREENSHOT_FIGURES):
+            shutil.copyfile(references / name, local / name)
 
     manifest = {
         "repository": REPOSITORY,

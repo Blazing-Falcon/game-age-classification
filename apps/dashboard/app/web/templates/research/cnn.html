@@ -1,5 +1,6 @@
 {% extends "research/base.html" %}
-{% from "research/components.html" import cv_table, report_panel, figures with context %}
+{% from "research/components.html" import cv_table, report_panel with context %}
+{% import "charts.html" as chart with context %}
 {% block lede %}{{ t('research.cnn.intro', fixed=cnn[0].report.macro.f1|num(3), tuned=cnn[1].report.macro.f1|num(3), configs=study.t3_search|length|num) }}{% endblock %}
 {% block content %}
 {{ cv_table(cnn) }}
@@ -8,33 +9,108 @@
   <div class="research-grid">
     {% for row in cnn %}{{ report_panel(row.report, t('research.models.' ~ row.model)) }}{% endfor %}
   </div>
-  {{ figures(('cnn_arsitektur', 'cnn_hasil', 'cnn_confusion')) }}
+
 </section>
-<section class="research-section">
-  <div class="panel research-table-panel">
-    <header>
-      {% set best = study.t3_search|max(attribute='outer_f1') %}
-      <h2>{{ t('research.cnn.search') }}</h2>
-      <p>{{ t('research.cnn.search_intro', config=best.index, score=best.outer_f1|num(3)) }}</p>
-    </header>
-    <div class="scroll-x"><table class="data-table research-table">
-      <thead><tr>
-        {% for name in ('config', 'lr', 'width', 'dropout', 'decay', 'batch', 'inner', 'outer') %}
-        <th scope="col" class="num">{{ t('research.cnn.' ~ name) }}</th>
-        {% endfor %}
-      </tr></thead>
-      <tbody>
-        {% for row in study.t3_search %}
-        <tr>
-          <td class="num">{{ row.index }}</td><td class="num">{{ row.lr|num(9) }}</td>
-          <td class="num">{{ row.width_mult|num(2) }}</td><td class="num">{{ row.dropout|num(2) }}</td>
-          <td class="num">{{ row.weight_decay|num(6) }}</td><td class="num">{{ row.batch_size|num }}</td>
-          <td class="num">{{ row.inner_f1|num(3) }}</td><td class="num">{{ row.outer_f1|num(3) }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table></div>
+{% set plots = study.cnn_charts %}
+{% set copy = 'charts.cnn.' %}
+{% set model_catalog = 'research.models.' %}
+{% set metric = t('charts.mean_macro_f1') %}
+{% set architecture = plots.architecture %}
+{% set operations = t(copy ~ 'operations', repeats=architecture.convolutions|num, kernel=architecture.kernel|num, pool=architecture.pool|num) %}
+{% set input_size = t('charts.dimensions_3d', h=architecture.input[0]|num, w=architecture.input[1]|num, c=architecture.input[2]|num) %}
+{% set pooled = architecture.blocks[-1][2]|num %}
+{% set rate = architecture.dropout|pct(1, 0) %}
+{% set output = t(copy ~ 'class_count', count=architecture.classes|num) %}
+
+{% call(part) chart.frame('cnn-architecture', t(copy ~ 'architecture'),
+    t(copy ~ 'architecture_summary', width=architecture.width|num(1), dropout=rate)) %}
+  {% if part == 'plot' %}
+  <div class="chart-flow">
+    {{ chart.flow_box(t(copy ~ 'input'), input_size) }}
+    {{ chart.flow_arrow() }}
+    <p class="chart-curve-caption">{{ operations }}</p>
+    <div class="chart-flow-blocks">
+      {% for h, w, channels in architecture.blocks %}
+      {{ chart.flow_box(t(copy ~ 'block', index=loop.index|num(grouped=false)),
+        t('charts.dimensions_3d', h=h|num, w=w|num, c=channels|num)) }}
+      {% if not loop.last %}{{ chart.flow_arrow(across=true) }}{% endif %}
+      {% endfor %}
+    </div>
+    {{ chart.flow_arrow() }}
+    <div class="chart-flow-blocks">
+      {{ chart.flow_box(t(copy ~ 'pooling'), pooled) }}
+      {{ chart.flow_arrow(across=true) }}
+      {{ chart.flow_box(t('research.cnn.dropout'), rate) }}
+      {{ chart.flow_arrow(across=true) }}
+      {{ chart.flow_box(t(copy ~ 'linear'), output) }}
+    </div>
   </div>
-  {{ figures(('cnn_pencarian', 'cnn_kurva')) }}
-</section>
+  {% else %}
+  <table class="data-table chart-table">
+    <thead><tr><th scope="col">{{ t('charts.stage') }}</th><th scope="col">{{ t(copy ~ 'output') }}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">{{ t(copy ~ 'input') }}</th><td class="num">{{ input_size }}</td></tr>
+      {% for h, w, channels in architecture.blocks %}
+      <tr><th scope="row">{{ t(copy ~ 'block', index=loop.index|num(grouped=false)) }}<span class="chart-data-best">{{ operations }}</span></th><td class="num">{{ t('charts.dimensions_3d', h=h|num, w=w|num, c=channels|num) }}</td></tr>
+      {% endfor %}
+      <tr><th scope="row">{{ t(copy ~ 'pooling') }}</th><td class="num">{{ pooled }}</td></tr>
+      <tr><th scope="row">{{ t('research.cnn.dropout') }}</th><td class="num">{{ rate }}</td></tr>
+      <tr><th scope="row">{{ t(copy ~ 'linear') }}</th><td class="num">{{ output }}</td></tr>
+    </tbody>
+  </table>
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('cnn-scores', t(copy ~ 'scores'),
+    t(copy ~ 'scores_summary', fixed=cnn[0].report.macro.f1|num(3), search=cnn[1].report.macro.f1|num(3)),
+    (('mean', metric), ('fold', t('charts.fold_scores')))) %}
+  {% if part == 'plot' %}{{ chart.fold_list(plots.scores, metric, model_catalog) }}
+  {% else %}{{ chart.fold_table(plots.scores, metric, model_catalog) }}{% endif %}
+{% endcall %}
+{% call(part) chart.frame('cnn-classes', t('charts.classical.classes'),
+    t(copy ~ 'classes_summary', fixed=cnn[0].report.classes.dewasa.f1|num(3), search=cnn[1].report.classes.dewasa.f1|num(3))) %}
+  {% if part == 'plot' %}
+  <div class="chart-list">
+    {{ chart.guides(study.charts.f1_scale) }}
+    {% for group, rows in plots.classes %}
+    <div class="chart-group">{{ group }}</div>
+    {{ chart.value_rows(rows, (), model_catalog) }}
+    {% endfor %}
+    <div class="chart-row chart-axis-row"><span></span>{{ chart.ticks(study.charts.f1_scale) }}</div>
+  </div>
+  {% else %}
+  <table class="data-table chart-table">
+    <thead><tr><th scope="col">{{ t('common.age_group') }}</th><th scope="col">{{ t('research.model') }}</th><th scope="col" class="num">{{ t('charts.f1') }}</th></tr></thead>
+    <tbody>{% for group, rows in plots.classes %}{% for row in rows %}
+      <tr><td>{{ group }}</td><th scope="row">{{ t(model_catalog ~ row.key) }}</th><td class="num">{{ row.marks[0].value|num(3) }}</td></tr>
+    {% endfor %}{% endfor %}</tbody>
+  </table>
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('cnn-confusion', t('charts.classical.confusion'),
+    t(copy ~ 'confusion_summary', count=plots.matrices[0].total|num), table=false) %}
+  {{ chart.heat_selector('cnn-confusion', plots.matrices, selected.matrix, groups, strategy_catalog='charts.evaluation.') }}
+{% endcall %}
+{% set reference = plots.search.reference %}
+{% set validation = t('charts.inner_macro_f1') %}
+{% call(part) chart.frame('cnn-search', t(copy ~ 'search'), t(copy ~ 'search_summary', count=study.t3_search|length|num, fixed=reference.value|num(3)),
+    (('mean', validation), ('fold', t('charts.fold_scores')))) %}
+  {% if part == 'plot' %}
+    {{ chart.fold_list(plots.search, validation, 'config', reference_label=t(copy ~ 'fixed_reference', score=reference.value|num(3)), configs=study.t3_search) }}
+  {% else %}
+    {{ chart.fold_table(plots.search, validation, 'config', row_label=t('research.cnn.config'), configs=study.t3_search) }}
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('cnn-curves', t(copy ~ 'curves'),
+    t(copy ~ 'curves_summary', best=plots.validation.best|num(3)),
+    (('line', t('charts.outer_folds')), ('best', t('charts.best_epoch')))) %}
+  {% if part == 'plot' %}
+  <div class="chart-multiples chart-lines">
+    {{ chart.line_panels(plots.loss, copy, none) }}
+    {{ chart.line_panels(plots.validation, copy, none) }}
+  </div>
+  {% else %}
+    {{ chart.line_table(plots.loss, copy) }}
+    {{ chart.line_table(plots.validation, copy) }}
+  {% endif %}
+{% endcall %}
 {% endblock %}

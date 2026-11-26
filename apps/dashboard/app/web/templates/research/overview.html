@@ -1,6 +1,7 @@
 {% extends "research/base.html" %}
 {% from "macros.html" import kpi with context %}
-{% from "research/components.html" import best_table, figures with context %}
+{% from "research/components.html" import best_table with context %}
+{% import "charts.html" as chart with context %}
 {% block lede %}{{ t('research.overview.intro', count=study.candidate_count|num, folds=study.folds|num) }}{% endblock %}
 {% block content %}
 {% set data = study.dataset %}
@@ -35,8 +36,30 @@
     {% endfor %}
   </div>
 </section>
-<details class="panel research-more">
-  <summary>{{ t('research.overview.figures') }}</summary>
-  {{ figures(('rekap_tahap', 'rekap_peringkat', 'rekap_heatmap', 'rekap_uji')) }}
-</details>
+{% set charts = study.charts %}
+{% set model_catalog = 'research.models.' %}
+{% set stage_catalog = 'charts.stages.' %}
+{% set group_catalog = 'charts.ranking_groups.' %}
+{% set progression_series = (t('research.macro_f1'), t('research.class_f1', group='dewasa')) %}
+{% set mean_macro_f1 = t('charts.mean_macro_f1') %}
+{% call(part) chart.frame('progression', t('charts.research.progression'),
+    t('charts.research.progression_summary', start=charts.stages[0].marks[0].value|num(3), end=charts.stages[-1].marks[0].value|num(3),
+      dewasa_start=charts.stages[0].marks[1].value|num(3), dewasa_end=charts.stages[-1].marks[1].value|num(3)),
+    (('bar', progression_series[0]), ('dewasa', progression_series[1]))) %}
+  {% if part == 'plot' %}
+    {{ chart.grouped_bars(charts.stages, charts.f1_scale, progression_series, ('muted', 'dewasa'), stage_catalog, model_catalog) }}
+  {% else %}
+    {{ chart.grouped_bar_table(charts.stages, progression_series, stage_catalog, model_catalog) }}
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('cv-ranking', t('charts.research.ranking'),
+    t('charts.research.ranking_summary', score=final.report.macro.f1|num(3), folds=study.folds|num),
+    (('mean', mean_macro_f1), ('fold', t('charts.fold_scores')))) %}
+  {% if part == 'plot' %}
+    {% set reference = t('charts.reference', model=t(model_catalog ~ baseline.model), value=charts.ranking.reference.value|num(3)) %}
+    {{ chart.fold_list(charts.ranking, mean_macro_f1, model_catalog, group_catalog, reference) }}
+  {% else %}
+    {{ chart.fold_table(charts.ranking, mean_macro_f1, model_catalog, group_catalog, t('research.approach')) }}
+  {% endif %}
+{% endcall %}
 {% endblock %}

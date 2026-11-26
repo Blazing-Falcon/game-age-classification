@@ -1,8 +1,17 @@
 {% extends "research/base.html" %}
-{% from "research/components.html" import report_panel, figure, figures with context %}
+{% from "research/components.html" import report_panel with context %}
+{% import "charts.html" as chart with context %}
 {% block lede %}{{ t('research.holdout.intro', score=holdout_final.test|num(3)) }}{% endblock %}
 {% block content %}
-{% set charts = 'reports/figures_holdout/' %}
+{% set plots = study.holdout_charts %}
+{% set copy = 'charts.holdout.' %}
+{% set model_catalog = 'research.holdout.models.' %}
+{% set group_catalog = 'research.holdout.families.' %}
+{% set arm_catalog = 'research.arms.' %}
+{% set chart_arm_catalog = copy ~ 'arms.' %}
+{% set arms = (('none', t(chart_arm_catalog ~ 'none')), ('aug', t(chart_arm_catalog ~ 'aug'))) %}
+{% set class_series = (('anak', 'anak'), ('remaja', 'remaja'), ('dewasa', 'dewasa')) %}
+{% set curves = (('line', arms[0][1]), ('line-accent', arms[1][1])) %}
 <section class="panel research-table-panel">
   <header>
     <h2>{{ t('research.holdout.split') }}</h2>
@@ -34,7 +43,6 @@
       <thead>
         <tr>
           <th scope="col" rowspan="2">{{ t('research.model') }}</th>
-          <th scope="col" rowspan="2">{{ t('research.approach') }}</th>
           {% for arm in ('none', 'aug') %}<th scope="colgroup" colspan="2">{{ t('research.arms.' ~ arm) }}</th>{% endfor %}
         </tr>
         <tr>
@@ -45,13 +53,18 @@
         </tr>
       </thead>
       <tbody>
+        {% set group = namespace(family=none) %}
         {% for model, arms in study.holdout.items() %}
+        {% set family = t('research.holdout.families.' ~ arms.none.family) %}
+        {% if family != group.family %}{% set group.family = family %}
+        <tr class="table-group"><th scope="rowgroup" colspan="5">{{ family }}</th></tr>
+        {% endif %}
         <tr{% if arms.none.run == holdout_final.run %} class="research-best"{% endif %}>
-          <td>{{ t('research.holdout.models.' ~ model) }}</td><td>{{ t('research.holdout.families.' ~ arms.none.family) }}</td>
+          <th scope="row" class="table-model">{{ t('research.holdout.models.' ~ model) }}</th>
           {% for arm in ('none', 'aug') %}
           {% set row = arms.get(arm) %}
           <td class="num">{{ row.validation|num(3) }}</td>
-          <td class="num">{{ row.test|num(3) }}{% if row %} [{{ row.lo|num(3) }}–{{ row.hi|num(3) }}]{% endif %}</td>
+          <td class="num">{{ row.test|num(3) }}{% if row %} <small class="table-interval">{{ t('charts.interval_range', low=row.lo|num(3), high=row.hi|num(3)) }}</small>{% endif %}</td>
           {% endfor %}
         </tr>
         {% endfor %}
@@ -63,22 +76,70 @@
   <h2>{{ t('research.holdout.final_report', model=t('research.holdout.models.' ~ final.model)) }}</h2>
   <div class="research-grid">
     {{ report_panel(study.holdout_report, t('research.classification_report')) }}
-    {{ figure(study.figures[charts ~ 'confusion/' ~ holdout_final.run ~ '.png'], t('research.figures.confusion_run', model=t('research.holdout.models.' ~ final.model), arm=t('research.arms.none'))) }}
+    {% call(part) chart.frame('holdout-confusion', t('charts.classical.confusion'),
+        t(copy ~ 'confusion_summary', count=selected.matrix.total|num), table=false) %}
+      {{ chart.heat_selector('holdout-confusion', plots.matrices, selected.matrix, groups, model_catalog, arm_catalog, mode='pair') }}
+    {% endcall %}
   </div>
-  {{ figures(('class_counts', 'test_macro_f1', 'val_vs_test', 'aug_minus_none'), charts) }}
-  <details class="panel research-more">
-    <summary>{{ t('research.holdout.diagnostics') }}</summary>
-    {{ figures(('val_macro_f1_runs', 'per_class_f1_heatmap', 'val_curves_t2', 'val_t3_configs', 'val_curves_t4', 'confusion_grid_C', 'confusion_grid_D', 'confusion_grid_H', 'confusion_grid_TL'), charts) }}
-  </details>
-  <details class="panel research-more">
-    <summary>{{ t('research.holdout.confusions') }}</summary>
-    <div class="research-grid">
-      {% for model, arms in study.holdout.items() %}
-      {% for arm, row in arms.items() if row.run != holdout_final.run %}
-      {{ figure(study.figures[charts ~ 'confusion/' ~ row.run ~ '.png'], t('research.figures.confusion_run', model=t('research.holdout.models.' ~ model), arm=t('research.arms.' ~ arm))) }}
-      {% endfor %}
-      {% endfor %}
-    </div>
-  </details>
 </section>
+
+{% call(part) chart.frame('holdout-splits', t(copy ~ 'splits'), t(copy ~ 'splits_summary',
+    before=plots.splits.rows[0].total|num, after=plots.splits.rows[1].total|num), class_series) %}
+  {% if part == 'plot' %}
+    {{ chart.stack_bars(plots.splits, class_series, copy ~ 'roles.') }}
+  {% else %}
+    {{ chart.stack_table(plots.splits, class_series, t('research.holdout.role'), copy ~ 'roles.') }}
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('holdout-scores', t(copy ~ 'scores'),
+    t(copy ~ 'scores_summary', score=holdout_final.test|num(3))) %}
+  {% if part == 'plot' %}
+    {{ chart.point_list(plots.scores, model_catalog, group_catalog, arm_catalog=chart_arm_catalog, series=arms, interval_pairs=true) }}
+  {% else %}
+    {{ chart.point_table(plots.scores, model_catalog, arms, t('research.model'), group_catalog) }}
+  {% endif %}
+{% endcall %}
+{% call(part) chart.frame('holdout-effect', t(copy ~ 'effect'), t(copy ~ 'effect_summary', difference=plots.differences.groups[0].rows[0].points[0].mark.value|num(3, signed=true))) %}
+  {% if part == 'plot' %}
+    {{ chart.point_list(plots.differences, model_catalog, group_catalog, arm_catalog='charts.holdout.effect_series.',
+      reference_label=t('charts.zero_difference')) }}
+  {% else %}
+    {{ chart.point_table(plots.differences, model_catalog, (('aug', t(copy ~ 'effect_column')),), t('research.model'), group_catalog) }}
+  {% endif %}
+{% endcall %}
+
+<details class="panel research-more">
+  <summary>{{ t(copy ~ 'metrics') }}</summary>
+  {% call(part) chart.frame('holdout-metrics', t(copy ~ 'metrics'), t(copy ~ 'metrics_summary', runs=plots.matrices|length|num), table=false) %}
+    {{ chart.metric_heatmap(plots.metrics, groups, model_catalog, group_catalog, chart_arm_catalog) }}
+  {% endcall %}
+</details>
+<details class="panel research-more">
+  <summary>{{ t(copy ~ 'validation') }}</summary>
+  {% call(part) chart.frame('holdout-cnn-curves', t(copy ~ 'cnn_curves'),
+      t(copy ~ 'cnn_curves_summary', best=plots.cnn.best|num(3)), curves) %}
+    {% if part == 'plot' %}
+      {{ chart.line_multiples(plots.cnn, model_catalog, t('research.holdout.val_f1'), series_catalog=copy ~ 'arms.') }}
+    {% else %}
+      {{ chart.line_table(plots.cnn, model_catalog, copy ~ 'arms.') }}
+    {% endif %}
+  {% endcall %}
+  {% call(part) chart.frame('holdout-transfer-curves', t(copy ~ 'transfer_curves'),
+      t(copy ~ 'transfer_curves_summary', best=plots.transfer.best|num(3)), curves) %}
+    {% if part == 'plot' %}
+      {{ chart.line_multiples(plots.transfer, 'charts.backbones.', t('research.holdout.val_f1'), series_catalog=copy ~ 'arms.') }}
+    {% else %}
+      {{ chart.line_table(plots.transfer, 'charts.backbones.', copy ~ 'arms.') }}
+    {% endif %}
+  {% endcall %}
+  {% set search_series = (('bar', arms[0][1]), ('accent', arms[1][1])) %}
+  {% call(part) chart.frame('holdout-search', t(copy ~ 'search'),
+      t(copy ~ 'search_summary', count=plots.search|length|num), search_series) %}
+    {% if part == 'plot' %}
+      {{ chart.value_bars(plots.search, study.charts.f1_scale, search_series, 'config') }}
+    {% else %}
+      {{ chart.value_table(plots.search, search_series, t('research.cnn.config'), 'config') }}
+    {% endif %}
+  {% endcall %}
+</details>
 {% endblock %}

@@ -100,7 +100,7 @@ def weighted_scores(classes: dict[str, Scores], support: dict[str, int]) -> Scor
 
 
 def cv_result(model: str, folds: Sequence[CvFold]) -> CvResult:
-    if model in CLASSICAL:
+    if model.removeprefix("aug_").removeprefix("dup_") in CLASSICAL:
         approach = "classical"
     elif model in CNN:
         approach = "cnn"

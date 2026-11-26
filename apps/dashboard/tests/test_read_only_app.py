@@ -145,6 +145,20 @@ def test_number_formats(language, integer, decimal, percentage):
     assert format_number(0.8, language, 3) == decimal[:2] + "800"
 
 
+@pytest.mark.parametrize(("language", "separator"), [("id", ","), ("en", ".")])
+def test_number_formats_scientific_notation_and_unsigned_zero(language, separator):
+    assert format_number(0.000615472, language, 1, scientific=True) == f"6{separator}2e-4"
+    assert format_number(0.001, language, 1, scientific=True) == f"1{separator}0e-3"
+    assert format_number(-0.0006, language, 3, signed=True) == f"-0{separator}001"
+    assert format_number(0.0006, language, 3, signed=True) == f"+0{separator}001"
+    for value in (-0.0004, -0.0, 0, 0.0004):
+        assert format_number(value, language, 3) == f"0{separator}000"
+        assert format_number(value, language, 3, signed=True) == f"0{separator}000"
+    assert format_number(-0.0, language, None, signed=True) == "0"
+    assert format_number(-0.0, language, 1, scientific=True, signed=True) == f"0{separator}0e0"
+    assert format_number(-0.0004, language, 1, percent=True, signed=True) == f"0{separator}0%"
+
+
 def test_language_precedence_cookie_and_switch(client):
     default = client.get("/")
     assert '<html lang="id">' in default.text and "set-cookie" not in default.headers

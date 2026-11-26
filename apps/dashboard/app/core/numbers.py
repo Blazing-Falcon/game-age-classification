@@ -15,6 +15,7 @@ def format_number(
     percent: bool = False,
     grouped: bool = True,
     scientific: bool = False,
+    signed: bool = False,
 ) -> str:
     if value is None:
         return "–"
@@ -23,12 +24,14 @@ def format_number(
         decimal = Decimal(str(value))
         if percent:
             decimal = decimal.scaleb(2)
-        formatted = f"{decimal.normalize():{separator}f}" + ("%" if percent else "")
+        formatted = f"{decimal.normalize():z{separator}f}" + ("%" if percent else "")
     elif scientific:
-        mantissa, exponent = f"{value:.{digits}e}".split("e")
+        mantissa, exponent = f"{value:z.{digits}e}".split("e")
         formatted = f"{mantissa}e{int(exponent)}"
     elif isinstance(value, int) and not digits and not percent:
         formatted = f"{value:{separator}}"
     else:
-        formatted = f"{value:{separator}.{digits}{'%' if percent else 'f'}}"
+        formatted = f"{value:z{separator}.{digits}{'%' if percent else 'f'}}"
+    if signed and value > 0 and formatted.partition("e")[0].strip("0.,%"):
+        formatted = "+" + formatted
     return formatted.translate(INDONESIAN_SEPARATORS) if language == "id" else formatted

@@ -59,16 +59,8 @@
 {% endmacro %}
 
 {% macro figure(asset, caption) %}
-<figure class="panel research-figure">
+<figure class="research-figure">
   <img src="{{ asset.url }}" alt="{{ caption }}" loading="lazy" width="{{ asset.width }}" height="{{ asset.height }}">
   <figcaption>{{ caption }}</figcaption>
 </figure>
-{% endmacro %}
-
-{% macro figures(names, directory='figures/report/') %}
-<div class="research-grid">
-  {% for name in names %}
-  {{ figure(study.figures[directory ~ name ~ '.png'], t('research.figures.' ~ name)) }}
-  {% endfor %}
-</div>
 {% endmacro %}
