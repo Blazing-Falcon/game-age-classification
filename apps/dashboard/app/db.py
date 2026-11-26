@@ -12,6 +12,7 @@ from sqlalchemy import String, create_engine
 from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import QueuePool
 from sqlalchemy.types import TypeDecorator
 
 from app.config import ConfigError
@@ -89,8 +90,14 @@ class Database:
     def __init__(self, db_path: Path) -> None:
         ensure_local_disk(db_path)
         uri = f"{db_path.resolve().as_uri()}?mode=ro&immutable=1"
+        # The "sqlite://" URL would select SingletonThreadPool, which closes the connections of
+        # other threads once more than five threads have used it; request threads share a queue.
         self.engine = create_engine(
-            "sqlite://", creator=lambda: connect(uri, uri=True, check_same_thread=False)
+            "sqlite://",
+            creator=lambda: connect(uri, uri=True, check_same_thread=False),
+            poolclass=QueuePool,
+            pool_size=10,
+            max_overflow=30,
         )
         self._read = sessionmaker(self.engine, autoflush=False, expire_on_commit=False)
 

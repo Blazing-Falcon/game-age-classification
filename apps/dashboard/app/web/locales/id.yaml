@@ -302,6 +302,7 @@ rating:
   invalid_rating: tidak ada rating yang dapat digunakan
   no_rating: tidak ada rating PEGI atau ESRB
 quality:
+  show_rows: Tampilkan semua {count} baris
   intro: Pemeriksaan kualitas data. Tiap bagian menghitung semua temuan dan menampilkan hingga {rows}
     baris.
   fetch_title: Data tidak tersedia atau gagal diambil
@@ -331,9 +332,6 @@ quality:
 annotations:
   intro: Anotasi tersimpan untuk tangkapan layar dan kesesuaiannya dengan label resmi gim.
   annotated_games: Gim yang dianotasi
-  round: Putaran
-  round_one: Putaran 1
-  relabel: Anotasi ulang
   call: Penilaian
   call_any: 'Penilaian: semua'
   call_option: 'Penilaian: {group}'
@@ -349,7 +347,6 @@ annotations:
   differs: Penilaian berbeda dari label resmi
   uncertain: Ragu
   recognized: Gim dikenali
-  has_notes: Dengan catatan
   notes: Catatan
   game_count: 'Jumlah gim: {count}, terbaru dahulu'
   no_match: Tidak ada anotasi yang cocok
@@ -615,6 +612,8 @@ charts:
   config_params: 'Laju belajar {lr} · lebar {width}× · dropout {dropout} · peluruhan bobot {decay} · ukuran batch {batch}'
   parameters: Parameter
   dimensions_3d: '{h} × {w} × {c}'
+  dimensions_2d: '{h} × {w}'
+  channels: '{count} kanal'
   evaluation:
     cv: Validasi silang
     test: Set uji

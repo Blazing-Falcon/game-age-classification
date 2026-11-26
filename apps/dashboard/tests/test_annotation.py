@@ -52,5 +52,8 @@ def test_official_labels_and_agreement_are_available_immediately(seeded_settings
         assert "Kart Party" in matches.text and "Blade Saga" not in matches.text
         disagreements = client.get("/annotations/list?agreement=disagree&official=remaja")
         assert "Blade Saga" in disagreements.text and "Kart Party" not in disagreements.text
-        relabel = client.get("/annotations/list?round=2&agreement=agree")
-        assert "Blade Saga" in relabel.text and "Kart Party" not in relabel.text
+        for removed in ('name="round"', 'name="uncertain"', 'name="recognized"', 'name="notes"'):
+            assert removed not in html
+        stale = client.get("/annotations/list?round=2&uncertain=1&agreement=agree")
+        assert stale.headers["HX-Push-Url"] == "/annotations?agreement=agree"
+        assert "Kart Party" in stale.text

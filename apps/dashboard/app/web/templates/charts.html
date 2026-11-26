@@ -598,8 +598,8 @@ tabindex="0" role="img" aria-label="{{ value }} · {{ label }}" data-tip='{{ [va
 <svg class="chart-flow-arrow{% if across %} chart-flow-across{% endif %}" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1v16m-5-5 5 5 5-5"/></svg>
 {% endmacro %}
 
-{% macro flow_box(label, value=none, note=none) %}
-<div class="chart-flow-box">
+{% macro flow_box(label, value=none, note=none, kind=none) %}
+<div class="chart-flow-box{% if kind %} chart-flow-{{ kind }}{% endif %}">
   <span>{{ label }}</span>
   {% if value is not none %}<strong class="num">{{ value }}</strong>{% endif %}
   {% if note %}<small>{{ note }}</small>{% endif %}

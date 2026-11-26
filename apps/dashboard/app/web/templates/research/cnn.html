@@ -25,26 +25,22 @@
 {% call(part) chart.frame('cnn-architecture', t(copy ~ 'architecture'),
     t(copy ~ 'architecture_summary', width=architecture.width|num(1), dropout=rate)) %}
   {% if part == 'plot' %}
-  <div class="chart-flow">
-    {{ chart.flow_box(t(copy ~ 'input'), input_size) }}
-    {{ chart.flow_arrow() }}
-    <p class="chart-curve-caption">{{ operations }}</p>
-    <div class="chart-flow-blocks">
-      {% for h, w, channels in architecture.blocks %}
-      {{ chart.flow_box(t(copy ~ 'block', index=loop.index|num(grouped=false)),
-        t('charts.dimensions_3d', h=h|num, w=w|num, c=channels|num)) }}
-      {% if not loop.last %}{{ chart.flow_arrow(across=true) }}{% endif %}
-      {% endfor %}
-    </div>
-    {{ chart.flow_arrow() }}
-    <div class="chart-flow-blocks">
-      {{ chart.flow_box(t(copy ~ 'pooling'), pooled) }}
-      {{ chart.flow_arrow(across=true) }}
-      {{ chart.flow_box(t('research.cnn.dropout'), rate) }}
-      {{ chart.flow_arrow(across=true) }}
-      {{ chart.flow_box(t(copy ~ 'linear'), output) }}
-    </div>
+  <div class="chart-pipeline">
+    {{ chart.flow_box(t(copy ~ 'input'), t('charts.dimensions_2d', h=architecture.input[0]|num, w=architecture.input[1]|num),
+      t('charts.channels', count=architecture.input[2]|num), kind='io') }}
+    {% for h, w, channels in architecture.blocks %}
+    {{ chart.flow_arrow(across=true) }}
+    {{ chart.flow_box(t(copy ~ 'block', index=loop.index|num(grouped=false)),
+      t('charts.dimensions_2d', h=h|num, w=w|num), t('charts.channels', count=channels|num), kind='block') }}
+    {% endfor %}
+    {{ chart.flow_arrow(across=true) }}
+    {{ chart.flow_box(t(copy ~ 'pooling'), pooled) }}
+    {{ chart.flow_arrow(across=true) }}
+    {{ chart.flow_box(t('research.cnn.dropout'), rate) }}
+    {{ chart.flow_arrow(across=true) }}
+    {{ chart.flow_box(t(copy ~ 'linear'), output, kind='io') }}
   </div>
+  <p class="chart-pipeline-note"><span class="chart-key-block" aria-hidden="true"></span>{{ operations }}</p>
   {% else %}
   <table class="data-table chart-table">
     <thead><tr><th scope="col">{{ t('charts.stage') }}</th><th scope="col">{{ t(copy ~ 'output') }}</th></tr></thead>

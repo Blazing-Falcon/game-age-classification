@@ -300,6 +300,7 @@ rating:
   invalid_rating: no usable rating
   no_rating: no PEGI or ESRB rating
 quality:
+  show_rows: Show all {count} rows
   intro: Data quality checks. Each section counts all findings and lists up to {rows} rows.
   fetch_title: Unavailable and failed fetches
   invalid_title: Invalid ratings
@@ -328,9 +329,6 @@ quality:
 annotations:
   intro: Saved screenshot annotations and their agreement with each game's official label.
   annotated_games: Annotated games
-  round: Round
-  round_one: Round 1
-  relabel: Re-label
   call: Call
   call_any: 'Call: any'
   call_option: 'Call: {group}'
@@ -346,7 +344,6 @@ annotations:
   differs: Call differs from official
   uncertain: Uncertain
   recognized: Recognized
-  has_notes: Has notes
   notes: Notes
   game_count: 'Games: {count}, newest first'
   no_match: No annotations match
@@ -612,6 +609,8 @@ charts:
   config_params: 'Learning rate {lr} · width {width}× · dropout {dropout} · weight decay {decay} · batch size {batch}'
   parameters: Parameters
   dimensions_3d: '{h} × {w} × {c}'
+  dimensions_2d: '{h} × {w}'
+  channels: '{count} channels'
   evaluation:
     cv: Cross-validation
     test: Test set

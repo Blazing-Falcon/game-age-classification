@@ -2,7 +2,7 @@
 <div id="annotation-list" class="annotation-list">
   <div class="results-bar">
     <span>{% if page.total %}{{ t('annotations.game_count', count=page.total|num) }}{% else %}{{ t('annotations.no_match') }}{% endif %}</span>
-    {% if filters.active %}<a href="/annotations{% if filters.round == 2 %}?round=2{% endif %}">{{ t('common.clear_filters') }}</a>{% endif %}
+    {% if filters.active %}<a href="/annotations">{{ t('common.clear_filters') }}</a>{% endif %}
   </div>
   {% if page.rows %}
   <div class="table-wrap">

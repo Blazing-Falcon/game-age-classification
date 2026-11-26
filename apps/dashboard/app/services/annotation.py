@@ -85,17 +85,10 @@ def image_ages(annotation: GameAnnotation, config: AnnotationConfig) -> list[str
     return [visual_age(image.attributes, config.visual_age) for image in annotation.images.values()]
 
 
-YES = "1"
-
-
 @dataclass(frozen=True)
 class ReviewFilters:
-    round: int = 1
     call: str = ""
     aspect: str = ""
-    uncertain: bool = False
-    recognized: bool = False
-    notes: bool = False
     official: str = ""
     agreement: str = ""
     page: int = 1
@@ -108,12 +101,8 @@ class ReviewFilters:
 
         page = params.get("page") or ""
         return cls(
-            round=2 if params.get("round") == "2" else 1,
             call=choice("call", AGE_GROUPS),
             aspect=choice("aspect", list(config.aspects)),
-            uncertain=params.get("uncertain") == YES,
-            recognized=params.get("recognized") == YES,
-            notes=params.get("notes") == YES,
             official=choice("official", AGE_GROUPS),
             agreement=choice("agreement", ("agree", "disagree")),
             page=int(page) if page.isdigit() and int(page) > 0 else 1,
@@ -122,21 +111,16 @@ class ReviewFilters:
     def query_string(self, **changes: Any) -> str:
         state = replace(self, **({"page": 1} | changes))
         pairs: list[tuple[str, Any]] = []
-        if state.round != 1:
-            pairs.append(("round", state.round))
         for name in ("call", "aspect", "official", "agreement"):
             if value := getattr(state, name):
                 pairs.append((name, value))
-        for name in ("uncertain", "recognized", "notes"):
-            if getattr(state, name):
-                pairs.append((name, YES))
         if state.page > 1:
             pairs.append(("page", state.page))
         return urlencode(pairs)
 
     @property
     def active(self) -> bool:
-        return bool(replace(self, round=1).query_string())
+        return bool(self.query_string())
 
 
 @dataclass(frozen=True)
@@ -171,8 +155,7 @@ def review_page(
 ) -> ReviewPage:
     config = settings.annotation
     annotations = {
-        appid: annotation
-        for (_, appid), annotation in load_annotations(session, filters.round).items()
+        appid: annotation for (_, appid), annotation in load_annotations(session, 1).items()
     }
     games = {
         game.appid: game
@@ -188,10 +171,6 @@ def review_page(
             != config.aspects[filters.aspect].default
             for image in annotation.images.values()
         ):
-            return False
-        if (filters.uncertain and not row.uncertain) or (filters.recognized and not row.recognized):
-            return False
-        if filters.notes and not row.notes:
             return False
         if filters.official and game.label != filters.official:
             return False

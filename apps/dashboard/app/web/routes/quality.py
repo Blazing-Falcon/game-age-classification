@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
@@ -10,7 +11,7 @@ from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Game, Screenshot
-from app.web.deps import db_of, render, settings_of
+from app.web.deps import cached, db_of, render, settings_of
 
 router = APIRouter()
 ROWS_SHOWN = 500  # per section; counts always cover everything
@@ -47,6 +48,19 @@ def _shots(
 
 @router.get("/quality", response_class=HTMLResponse)
 def quality(request: Request) -> HTMLResponse:
+    sections, editions = cached(request, "quality", None, lambda: _findings(request), size=1)
+    return render(
+        request,
+        "quality.html",
+        active="quality",
+        sections=sections,
+        editions=editions,
+        labels=settings_of(request).labels,
+        rows_shown=ROWS_SHOWN,
+    )
+
+
+def _findings(request: Request) -> tuple[dict[str, Any], list[tuple[int, list[Game]]]]:
     with db_of(request).read() as session:
         sections = {
             "fetch_problems": _games(session, Game.fetch_status.in_(("unavailable", "failed"))),
@@ -66,12 +80,4 @@ def quality(request: Request) -> HTMLResponse:
     editions: dict[int, list[Game]] = defaultdict(list)
     for game in members:
         editions[game.edition_group].append(game)  # type: ignore[index]
-    return render(
-        request,
-        "quality.html",
-        active="quality",
-        sections=sections,
-        editions=sorted(editions.items()),
-        labels=settings_of(request).labels,
-        rows_shown=ROWS_SHOWN,
-    )
+    return sections, sorted(editions.items())

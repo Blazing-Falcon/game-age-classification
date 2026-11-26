@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 
 from app.core.labels import AGE_GROUPS
 from app.services.annotation import ReviewFilters, results, review_page, tag_tone
-from app.web.deps import db_of, render, settings_of
+from app.web.deps import cached, db_of, render, settings_of
 
 router = APIRouter()
 
@@ -18,8 +18,12 @@ def _review_context(request: Request) -> dict[str, Any]:
     settings = settings_of(request)
     config = settings.annotation
     filters = ReviewFilters.from_query(request.query_params, config)
-    with db_of(request).read() as session:
-        page = review_page(session, settings, filters, settings.ui.page_size)
+
+    def compute_page() -> Any:
+        with db_of(request).read() as session:
+            return review_page(session, settings, filters, settings.ui.page_size)
+
+    page = cached(request, "annotation_pages", filters, compute_page, size=256)
     return {
         "filters": filters,
         "page": page,
@@ -31,8 +35,11 @@ def _review_context(request: Request) -> dict[str, Any]:
 
 @router.get("/annotations", response_class=HTMLResponse)
 def annotations_page(request: Request) -> HTMLResponse:
-    with db_of(request).read() as session:
-        summary = results(session, settings_of(request))
+    def compute_results() -> Any:
+        with db_of(request).read() as session:
+            return results(session, settings_of(request))
+
+    summary = cached(request, "annotation_results", None, compute_results, size=1)
     return render(
         request,
         "annotations.html",

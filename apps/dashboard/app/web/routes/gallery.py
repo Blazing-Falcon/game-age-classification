@@ -19,7 +19,7 @@ from app.services.gallery import (
     tiles,
 )
 from app.services.games import distinct_genres
-from app.web.deps import db_of, render, settings_of
+from app.web.deps import cached, db_of, render, settings_of
 from app.web.routes.games import label_reasoning
 
 router = APIRouter()
@@ -30,11 +30,19 @@ def _seed(request: Request) -> int | None:
     return int(raw) if raw.isdigit() and 0 < int(raw) <= SEED_MAX else None
 
 
+def _order(request: Request, filters: GalleryFilters) -> list[tuple[int, int]]:
+    def compute() -> list[tuple[int, int]]:
+        with db_of(request).read() as session:
+            return gallery_order(session, filters)
+
+    return cached(request, "gallery_orders", filters, compute, size=16)
+
+
 def _batch(request: Request, filters: GalleryFilters, page: int) -> dict[str, Any]:
     settings = settings_of(request)
     size = settings.ui.page_size
+    order = _order(request, filters)
     with db_of(request).read() as session:
-        order = gallery_order(session, filters)
         batch = tiles(session, [shot for shot, _ in order[(page - 1) * size : page * size]])
     return {
         "filters": filters,
@@ -105,7 +113,7 @@ def gallery_view(request: Request, screenshot_id: int) -> HTMLResponse:
         ).first()
         if row is None:
             raise HTTPException(status_code=404, detail=f"screenshot {screenshot_id} not found")
-        order = [shot for shot, _ in gallery_order(session, filters)]
+    order = [shot for shot, _ in _order(request, filters)]
     shot, game = row
     index = order.index(screenshot_id) if screenshot_id in order else None
     names = settings.content_flags.names

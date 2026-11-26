@@ -35,3 +35,19 @@ def test_timestamps_are_stored_as_iso_utc(db: Database, settings):
     assert stored == "2026-09-30T04:00:00.000+00:00"
     assert game.first_seen_at == created
     assert game.first_seen_at.utcoffset() == UTC.utcoffset(None)
+
+
+def test_concurrent_reads_from_many_threads_keep_their_connections(db: Database):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    barrier = Barrier(32)
+
+    def read(_: int) -> int:
+        barrier.wait()
+        with db.read() as session:
+            return session.execute(text("SELECT count(*) FROM games")).scalar_one()
+
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        counts = list(pool.map(read, range(32)))
+    assert len(set(counts)) == 1

@@ -13,10 +13,6 @@
     <form id="annotation-filters" class="filter-bar ann-filters" method="get" action="/annotations"
           hx-get="/annotations/list" hx-target="#annotation-list" hx-swap="outerHTML" hx-trigger="change">
       <div class="filter-row">
-        <div class="segmented" role="radiogroup" aria-label="{{ t('annotations.round') }}">
-          <label><input type="radio" name="round" value="1" {% if filters.round == 1 %}checked{% endif %}>{{ t('annotations.round_one') }}</label>
-          <label><input type="radio" name="round" value="2" {% if filters.round == 2 %}checked{% endif %}>{{ t('annotations.relabel') }}</label>
-        </div>
         <select name="call" aria-label="{{ t('annotations.call') }}">
           <option value="">{{ t('annotations.call_any') }}</option>
           {% for group in age_groups %}<option value="{{ group }}" {% if filters.call == group %}selected{% endif %}>{{ t('annotations.call_option', group=group) }}</option>{% endfor %}
@@ -34,9 +30,6 @@
           <option value="agree" {% if filters.agreement == "agree" %}selected{% endif %}>{{ t('annotations.matches') }}</option>
           <option value="disagree" {% if filters.agreement == "disagree" %}selected{% endif %}>{{ t('annotations.differs') }}</option>
         </select>
-        <label class="check"><input type="checkbox" name="uncertain" value="1" {% if filters.uncertain %}checked{% endif %}> {{ t('annotations.uncertain') }}</label>
-        <label class="check"><input type="checkbox" name="recognized" value="1" {% if filters.recognized %}checked{% endif %}> {{ t('annotations.recognized') }}</label>
-        <label class="check"><input type="checkbox" name="notes" value="1" {% if filters.notes %}checked{% endif %}> {{ t('annotations.has_notes') }}</label>
         <noscript><button type="submit" class="compact">{{ t('common.apply') }}</button></noscript>
       </div>
     </form>

@@ -49,18 +49,18 @@
       {{ chart.flow_arrow(across=true) }}
       <div class="chart-flow-removals">
         <p>{{ t(copy ~ 'removed') }}</p>
-        {% for key, count in plots.removals %}{{ chart.flow_box(t(copy ~ key), count|num) }}{% endfor %}
+        {% for key, count in plots.removals %}{{ chart.flow_box(t(copy ~ key), '−' ~ count|num, kind='removed') }}{% endfor %}
       </div>
     </div>
     {{ chart.flow_arrow() }}
-    {{ chart.flow_box(t(copy ~ 'grouped_split')) }}
-    {{ chart.flow_arrow() }}
+    <div class="chart-flow-split"><span>{{ t(copy ~ 'grouped_split') }}</span></div>
     <div class="chart-flow-branches">
       {% for split, games, images in plots.splits %}
       <div>
+        {{ chart.flow_arrow() }}
         {{ chart.flow_box(t(copy ~ split ~ '_games'), games|num) }}
         {{ chart.flow_arrow() }}
-        {{ chart.flow_box(t(copy ~ split ~ '_targets'), images|num) }}
+        {{ chart.flow_box(t(copy ~ split ~ '_targets'), images|num, kind='result') }}
       </div>
       {% endfor %}
     </div>
