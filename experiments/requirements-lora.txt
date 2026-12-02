@@ -1,0 +1,4 @@
+# Experiment L, on top of requirements.txt and requirements-dl.txt
+peft==0.22.0
+transformers==5.25.0
+accelerate==1.16.0
