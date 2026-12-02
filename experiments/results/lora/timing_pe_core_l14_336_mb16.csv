@@ -1,0 +1,2 @@
+backbone,r,micro_batch,step_seconds,val_seconds,peak_vram_gb,steps_per_epoch_none,steps_per_epoch_aug,lora_params,head_params,trainable_params,backbone_params,trainable_share,epoch_minutes_none,epoch_minutes_aug,projected_hours_at_cap
+pe_core_l14_336,8,16,67.63333333333334,78.98399999999674,8.474729537963867,149,172,786432,3075,789507,317152256,0.0024893627116434574,169.27251111111107,195.19862222222218,48.5961511111111

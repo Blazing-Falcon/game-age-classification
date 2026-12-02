@@ -54,6 +54,7 @@ def validation_figures():
             for xi, value in zip(x + offset, values):
                 ax.text(xi, value + .003, f"{value:.3f}", ha="center", va="bottom", fontsize=7, color=INK)
         low = group.val_macro_f1.min()
+        ax.tick_params(axis="x", labelsize=8)
         ax.set(title=LABELS[backbone], xticks=x, xticklabels=labels, ylabel="Validation macro F1",
                ylim=(max(0, low - .06), min(1, group.val_macro_f1.max() + .03)))
         style(ax)
@@ -62,7 +63,7 @@ def validation_figures():
 
     totals = frame.groupby(["backbone", "arm"]).minutes.sum().unstack().reindex(BACKBONES)
     peaks = frame.groupby("backbone").peak_vram_gb.max().reindex(BACKBONES)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
+    fig, axes = plt.subplots(1, 2, figsize=(15, 4.2))
     x = np.arange(len(BACKBONES))
     for arm, offset, color in (("none", -.2, "#2a78d6"), ("aug", .2, "#eb6834")):
         axes[0].bar(x + offset, totals[arm], width=.38, color=color, label=arm, edgecolor="white", linewidth=1)

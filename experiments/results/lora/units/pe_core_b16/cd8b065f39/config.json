@@ -1,0 +1,33 @@
+{
+  "experiment": "L",
+  "backbone": "pe_core_b16",
+  "data_arm": "none",
+  "r": 8,
+  "alpha": 16,
+  "lora_dropout": 0.1,
+  "lr": 0.0001,
+  "weight_decay": 0.0001,
+  "batch_size": 32,
+  "max_epochs": 8,
+  "patience": 3,
+  "seed": 20261123,
+  "target_modules": [
+    "backbone.trunk.blocks.0.attn.qkv",
+    "backbone.trunk.blocks.1.attn.qkv",
+    "backbone.trunk.blocks.2.attn.qkv",
+    "backbone.trunk.blocks.3.attn.qkv",
+    "backbone.trunk.blocks.4.attn.qkv",
+    "backbone.trunk.blocks.5.attn.qkv",
+    "backbone.trunk.blocks.6.attn.qkv",
+    "backbone.trunk.blocks.7.attn.qkv",
+    "backbone.trunk.blocks.8.attn.qkv",
+    "backbone.trunk.blocks.9.attn.qkv",
+    "backbone.trunk.blocks.10.attn.qkv",
+    "backbone.trunk.blocks.11.attn.qkv"
+  ],
+  "split_sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29",
+  "image_cache_hash": "0402b0e851eff36f7505710ba7fe30f6f41da947689faa03de5447988a260f2b",
+  "copy_cache_hash": null,
+  "warm_head_sha256": "0a3242fe93544bcfe8d0dd7db85ca87793e0b7d00ad841705c0a2f3cbad8da7f",
+  "config_id": "cd8b065f39"
+}
