@@ -35,7 +35,6 @@ def run_list():
             runs.append((run_name(backbone, arm), "L", backbone, "lora", arm))
             if backbone in H_FULL:
                 runs.append((h_run(H_FULL[backbone], arm), "TL", backbone, "full", arm))
-        runs.append((h_run(f"t5_{LARGE}", arm), "TL", LARGE, "frozen", arm))
     runs.append((BASELINE, "C", "linear_svc", "classical", "none"))
     return runs
 
@@ -45,8 +44,8 @@ def preflight():
         raise ValueError(f"Refusing test opening: {OPENING} already exists")
     check_split()
     selection = read_json(RESULTS_L / "selection.json")
-    if selection["split_sha256"] != split_hash() or len({r["run"] for r in selection["runs"]}) != 8:
-        raise ValueError("selection must hold 8 distinct runs on the current split")
+    if selection["split_sha256"] != split_hash() or len({r["run"] for r in selection["runs"]}) != 2 * len(BACKBONES):
+        raise ValueError(f"selection must hold {2 * len(BACKBONES)} distinct runs on the current split")
     blind = pd.read_csv(SPLIT_FILE, usecols=["image_id", "role"])
     blind = blind.loc[blind.role == "test"].reset_index(drop=True)
     entries = {r["run"]: r for r in selection["runs"]}
@@ -76,6 +75,7 @@ def differences(summary, samples):
     pairs = [("lora_minus_frozen", by[b, "lora", a], by[b, "frozen", a]) for a in ARMS for b in BACKBONES]
     pairs += [("lora_minus_full", by[b, "lora", a], by[b, "full", a]) for a in ARMS for b in CNNS]
     pairs += [("lora_b16_minus_frozen_l14", by["pe_core_b16", "lora", a], by[LARGE, "frozen", a]) for a in ARMS]
+    pairs += [("lora_l14_minus_lora_b16", by[LARGE, "lora", a], by["pe_core_b16", "lora", a]) for a in ARMS]
     pairs += [("lora_aug_minus_none", by[b, "lora", "aug"], by[b, "lora", "none"]) for b in BACKBONES]
     pairs += [("lora_minus_linear_svc_none", by[b, "lora", a], BASELINE) for a in ARMS for b in BACKBONES]
     f1 = summary.set_index("run").test_macro_f1
@@ -83,7 +83,7 @@ def differences(summary, samples):
     for comparison, a, b in pairs:
         lo, hi = np.percentile(samples[a] - samples[b], [2.5, 97.5])
         rows.append({"comparison": comparison, "run_a": a, "run_b": b, "diff": f1[a] - f1[b], "lo": lo, "hi": hi})
-    assert len(rows) == 28
+    assert len(rows) == 4 * len(BACKBONES) + 2 * len(CNNS) + 4 + len(BACKBONES)
     return pd.DataFrame(rows)
 
 

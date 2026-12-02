@@ -18,7 +18,7 @@ from dl.train import (CHANNELS_LAST, MAX_MICRO_BATCH, EpochSampler, config_id, l
 from evaluate import metrics
 from holdout.common import RUN_RESULTS, labelled_table, read_json, test_table, train_table
 from lora import models
-from lora.common import (PE_MEAN, PE_STD, RESULTS_L, RUNS_L, caches, check_split, h_run, H_FROZEN,
+from lora.common import (PE_MEAN, PE_MODELS, PE_STD, RESULTS_L, RUNS_L, caches, check_split, h_run, H_FROZEN,
                          log_experiment, warm_files)
 
 VERIFIED = {}
@@ -94,7 +94,7 @@ def datasets(cfg):
 
 
 def normalization(backbone):
-    mean, std = (PE_MEAN, PE_STD) if backbone == "pe_core_b16" else (IMAGENET_MEAN, IMAGENET_STD)
+    mean, std = (PE_MEAN, PE_STD) if backbone in PE_MODELS else (IMAGENET_MEAN, IMAGENET_STD)
     return (torch.tensor(mean, device="cuda").view(1, 3, 1, 1), torch.tensor(std, device="cuda").view(1, 3, 1, 1))
 
 
@@ -341,8 +341,8 @@ def _train_unit(cfg, runtime, directory):
     return done
 
 
-def time_steps(cfg, n_steps=30, warmup_steps=5, workers=4):
-    """Seconds per optimizer step (after warm-up steps) and peak VRAM at micro-batch 32; nothing is saved."""
+def time_steps(cfg, n_steps=30, warmup_steps=5, workers=4, micro=MAX_MICRO_BATCH):
+    """Seconds per optimizer step of 32 images (after warm-up steps) and peak VRAM; nothing is saved."""
     _, (train_set, val_set, _) = datasets(cfg)
     torch.backends.cudnn.benchmark = True
     model = build_model(cfg)
@@ -351,22 +351,24 @@ def time_steps(cfg, n_steps=30, warmup_steps=5, workers=4):
     mean, std = normalization(cfg["backbone"])
     steps = len(train_set) // cfg["batch_size"]
     optimizer, scheduler, scaler = optimizer_for(model, cfg, steps)
-    loader = make_loader(train_set, MAX_MICRO_BATCH, workers, EpochSampler(len(train_set), cfg["seed"]))
-    train_epoch(model, loader, criterion, optimizer, scheduler, scaler, 1, steps, mean, std, max_steps=warmup_steps)
+    accum = cfg["batch_size"] // micro
+    loader = make_loader(train_set, micro, workers, EpochSampler(len(train_set), cfg["seed"]))
+    train_epoch(model, loader, criterion, optimizer, scheduler, scaler, accum, steps, mean, std,
+                max_steps=warmup_steps)
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     started = time.monotonic()
-    train_epoch(model, loader, criterion, optimizer, scheduler, scaler, 1, steps, mean, std, max_steps=n_steps)
+    train_epoch(model, loader, criterion, optimizer, scheduler, scaler, accum, steps, mean, std, max_steps=n_steps)
     torch.cuda.synchronize()
     step_seconds = (time.monotonic() - started) / n_steps
     peak = torch.cuda.max_memory_allocated() / 1024 ** 3
     started = time.monotonic()
-    evaluate(model, make_loader(val_set, MAX_MICRO_BATCH, workers), mean, std)
+    evaluate(model, make_loader(val_set, micro, workers), mean, std)
     val_seconds = time.monotonic() - started
     counts = models.parameter_counts(model)
     del model, optimizer, loader
     torch.cuda.empty_cache()
-    return {"backbone": cfg["backbone"], "r": cfg["r"], "step_seconds": step_seconds, "val_seconds": val_seconds,
+    return {"backbone": cfg["backbone"], "r": cfg["r"], "micro_batch": micro, "step_seconds": step_seconds, "val_seconds": val_seconds,
             "peak_vram_gb": peak, "steps_per_epoch_none": 4768 // 32, "steps_per_epoch_aug": 5522 // 32, **counts}
 
 

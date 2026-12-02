@@ -11,7 +11,7 @@ from lora.common import BACKBONES, FIG_L, RESULTS_L, configs
 
 # Fixed categorical slots, one hue per entity; methods and backbones never trade colors.
 METHOD_COLORS = {"frozen": "#2a78d6", "lora": "#eb6834", "full": "#1baf7a"}
-BACKBONE_COLORS = dict(zip((*BACKBONES, "pe_core_l14_336"), ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4")))
+BACKBONE_COLORS = dict(zip(BACKBONES, ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4")))
 LABELS = {"mobilenet_v3_large": "MobileNetV3-L", "resnet50": "ResNet-50", "vgg16": "VGG16",
           "pe_core_b16": "PE-Core B-16", "pe_core_l14_336": "PE-Core L-14-336"}
 INK, MUTED = "#2b2b2b", "#8a8a85"
@@ -30,7 +30,7 @@ def config_label(r, lr):
 
 def validation_figures():
     frame = pd.read_csv(RESULTS_L / "validation_summary.csv")
-    fig, axes = plt.subplots(1, 4, figsize=(20, 4.6), squeeze=False)
+    fig, axes = plt.subplots(1, len(BACKBONES), figsize=(5 * len(BACKBONES), 4.6), squeeze=False)
     for ax, backbone in zip(axes.flat, BACKBONES):
         for arm, dash in zip(ARMS, ("-", "--")):
             for index, cfg in enumerate(configs(backbone, arm)):
@@ -43,7 +43,7 @@ def validation_figures():
         ax.legend(fontsize=7, frameon=False)
     save_figure(fig, FIG_L / "val_curves.png")
 
-    fig, axes = plt.subplots(1, 4, figsize=(20, 4.4), squeeze=False)
+    fig, axes = plt.subplots(1, len(BACKBONES), figsize=(5 * len(BACKBONES), 4.4), squeeze=False)
     for ax, backbone in zip(axes.flat, BACKBONES):
         group = frame.loc[frame.backbone == backbone]
         labels = group.loc[group.arm == "none"].apply(lambda r: config_label(r.r, r.lr), axis=1).tolist()
@@ -134,7 +134,7 @@ def test_figures(summary, differences, matrices):
     save_figure(fig, FIG_L / "params_vs_f1.png")
 
     values = summary[[f"f1_{c}" for c in CLASSES]].to_numpy()
-    fig, ax = plt.subplots(figsize=(7, 10))
+    fig, ax = plt.subplots(figsize=(7, 11))
     im = ax.imshow(values, cmap="Blues", vmin=0, vmax=1, aspect="auto")
     ax.set(xticks=range(3), xticklabels=CLASSES, yticks=range(len(summary)), yticklabels=summary.run)
     for (i, j), value in np.ndenumerate(values):
@@ -147,7 +147,7 @@ def test_figures(summary, differences, matrices):
         fig, ax = plt.subplots(figsize=(5, 4))
         draw_confusion(ax, matrices[row.run], row.run)
         save_figure(fig, FIG_L / "confusion" / f"{row.run}.png")
-    fig, axes = plt.subplots(4, 2, figsize=(10, 16))
+    fig, axes = plt.subplots(len(BACKBONES), 2, figsize=(10, 4 * len(BACKBONES)))
     for ax, row in zip(axes.flat, lora.itertuples()):
         draw_confusion(ax, matrices[row.run], f"{LABELS[row.backbone]} | {row.arm}")
     save_figure(fig, FIG_L / "confusion_grid_lora.png")

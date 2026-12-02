@@ -8,16 +8,16 @@ from torch import nn
 from torch.nn import functional as F
 
 from dl.models import BACKBONES  # Importing dl sets TORCH_HOME and HF_HOME to cache/.
-from lora.common import DIMS
+from lora.common import DIMS, PE_MODELS
 
 
 def feature_net(backbone, pretrained=True):
     """The frozen feature path of dl/embed.py: CNN conv base, or the PE-Core vision tower without its text tower."""
-    if backbone == "pe_core_b16":
+    if backbone in PE_MODELS:
         os.environ["HF_HUB_OFFLINE"] = "1"
         import open_clip
 
-        return open_clip.create_model("PE-Core-B-16", pretrained="meta" if pretrained else None).visual
+        return open_clip.create_model(PE_MODELS[backbone][0], pretrained="meta" if pretrained else None).visual
     from torchvision import models
 
     model = getattr(models, backbone)(weights=BACKBONES[backbone][0] if pretrained else None)
@@ -37,7 +37,7 @@ def load_head(path):
 class LoraNet(nn.Module):
     def __init__(self, backbone, head):
         super().__init__()
-        self.pe = backbone == "pe_core_b16"
+        self.pe = backbone in PE_MODELS
         self.backbone = feature_net(backbone)
         dims = DIMS[backbone]
         assert head["mean"].shape == head["scale"].shape == (dims,) and head["weight"].shape == (3, dims)

@@ -12,23 +12,31 @@ RESULTS_L = ROOT / "results" / "lora"
 RUNS_L = RUNS / "lora"
 WARM_DIR = RUNS_L / "warmstart"
 FIG_L = ROOT / "reports" / "figures_lora"
-# Training order of Steps 3 and 4.
-BACKBONES = ("mobilenet_v3_large", "resnet50", "vgg16", "pe_core_b16")
+# Training order of Steps 3 and 4, then the PE-Core L-14-336 addendum.
+BACKBONES = ("mobilenet_v3_large", "resnet50", "vgg16", "pe_core_b16", "pe_core_l14_336")
 CNNS = BACKBONES[:3]
-DIMS = {"mobilenet_v3_large": 960, "resnet50": 2048, "vgg16": 512, "pe_core_b16": 1024}
+# open_clip model name, input side and transformer block count of each PE-Core vision tower.
+PE_MODELS = {"pe_core_b16": ("PE-Core-B-16", 224, 12), "pe_core_l14_336": ("PE-Core-L-14-336", 336, 24)}
+DIMS = {"mobilenet_v3_large": 960, "resnet50": 2048, "vgg16": 512, "pe_core_b16": 1024, "pe_core_l14_336": 1024}
 H_FROZEN = {"mobilenet_v3_large": "t1_mobilenet_v3_large", "resnet50": "t1_resnet50",
-            "vgg16": "t1_vgg16", "pe_core_b16": "t5_pe_core_b16"}
+            "vgg16": "t1_vgg16", "pe_core_b16": "t5_pe_core_b16", "pe_core_l14_336": "t5_pe_core_l14_336"}
 H_FULL = {name: f"t4_{name}" for name in CNNS}
-GRIDS = {"pe_core_b16": {"r": [8, 16], "lr": [1e-4, 3e-4], "max_epochs": 8, "patience": 3}}
+GRIDS = {"pe_core_b16": {"r": [8, 16], "lr": [1e-4, 3e-4], "max_epochs": 8, "patience": 3},
+         # The B-16 config with the best mean validation macro F1 over both arms (fixed before LoRA training).
+         "pe_core_l14_336": {"r": [8], "lr": [1e-4], "max_epochs": 8, "patience": 3}}
 GRIDS.update({name: {"r": [16], "lr": [3e-4, 1e-3], "max_epochs": 25, "patience": 5} for name in CNNS})
 EXPERIMENT_COLUMNS = H_COLUMNS + ["r", "lr", "trainable_params", "peak_vram_gb"]
 CNN_CACHES = (CACHE / "images_224x400.npy", CACHE / "images_224x400_holdout_aug.npy")
-PE_CACHES = (CACHE / "images_pe224.npy", CACHE / "images_pe224_holdout_aug.npy")
 PE_MEAN = PE_STD = (0.5, 0.5, 0.5)
 
 
+def pe_caches(backbone):
+    side = PE_MODELS[backbone][1]
+    return CACHE / f"images_pe{side}.npy", CACHE / f"images_pe{side}_holdout_aug.npy"
+
+
 def caches(backbone):
-    return PE_CACHES if backbone == "pe_core_b16" else CNN_CACHES
+    return pe_caches(backbone) if backbone in PE_MODELS else CNN_CACHES
 
 
 def cache_hashes(backbone):
@@ -55,9 +63,10 @@ def target_modules(backbone):
     from lora.models import feature_net
 
     net = feature_net(backbone, pretrained=False)
-    if backbone == "pe_core_b16":
+    if backbone in PE_MODELS:
         blocks = [n for n, m in net.named_modules() if type(m).__name__ == "EvaBlock"]
-        assert len(blocks) == 12, f"expected 12 transformer blocks, found {len(blocks)}"
+        expected = PE_MODELS[backbone][2]
+        assert len(blocks) == expected, f"expected {expected} transformer blocks, found {len(blocks)}"
         names = [f"{block}.attn.qkv" for block in blocks]
         modules = dict(net.named_modules())
         assert all(isinstance(modules[n], nn.Linear) and modules[n].out_features == 3 * modules[n].in_features

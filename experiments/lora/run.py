@@ -10,11 +10,11 @@ from lora import train as lt
 from lora.common import BACKBONES, GRIDS, RESULTS_L, RUNS_L, configs
 
 
-def timing(backbones, workers):
+def timing(backbones, workers, micro, name):
     rows = []
     for backbone in backbones:
         cfg = configs(backbone, "none")[-1]
-        row = lt.time_steps(cfg, workers=workers)
+        row = lt.time_steps(cfg, workers=workers, micro=micro)
         print(row, flush=True)
         rows.append(row)
     frame = pd.DataFrame(rows)
@@ -25,7 +25,7 @@ def timing(backbones, workers):
     caps = frame.backbone.map(lambda b: GRIDS[b]["max_epochs"])
     # Upper bound: every training runs to its epoch cap; both arms.
     frame["projected_hours_at_cap"] = grid * caps * (frame.epoch_minutes_none + frame.epoch_minutes_aug) / 60
-    atomic_to_csv(frame, RESULTS_L / "timing.csv")
+    atomic_to_csv(frame, RESULTS_L / name)
     print(frame.to_string(), flush=True)
 
 
@@ -62,18 +62,20 @@ def main():
     parser.add_argument("--backbones", nargs="+", default=list(BACKBONES), choices=BACKBONES)
     parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=ARMS)
     parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument("--micro-batch", type=int, default=32)
+    parser.add_argument("--timing-file", default="timing.csv")
     parser.add_argument("--time-steps", action="store_true")
     parser.add_argument("--check-resume", action="store_true")
     args = parser.parse_args()
     if args.time_steps:
-        return timing(args.backbones, args.num_workers)
+        return timing(args.backbones, args.num_workers, args.micro_batch, args.timing_file)
     if args.check_resume:
         return check_resume(args.num_workers)
     for backbone in args.backbones:
         for arm in args.arms:
             for cfg in configs(backbone, arm):
                 print(f"== {backbone} {arm} r={cfg['r']} lr={cfg['lr']}", flush=True)
-                lt.train_unit(cfg, {"num_workers": args.num_workers})
+                lt.train_unit(cfg, {"num_workers": args.num_workers, "micro_batch": args.micro_batch})
 
 
 if __name__ == "__main__":

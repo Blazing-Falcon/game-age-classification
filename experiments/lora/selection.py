@@ -45,14 +45,14 @@ def main():
                             "trainable_params": done["trainable_params"], "minutes": done["minutes"],
                             "run_minutes": sum(u[3]["minutes"] for u in units),
                             "test_preds": f"results/lora/test_preds/{run}.csv"})
-    assert len(entries) == 8 and len({e["run"] for e in entries}) == 8
+    assert len(entries) == 2 * len(BACKBONES) and len({e["run"] for e in entries}) == len(entries)
     frame = pd.DataFrame(rows)
     frame["chosen"] = frame.config_id.isin({e["chosen"]["config_id"] for e in entries})
     atomic_to_csv(frame, RESULTS_L / "validation_summary.csv")
     atomic_write_json(RESULTS_L / "selection.json", {"split_sha256": split_hash(), "runs": entries})
     print(pd.DataFrame(entries)[["run", "chosen", "best_epoch", "val_macro_f1", "trainable_params", "minutes"]]
           .to_string(index=False))
-    print(f"runs that chose epoch 0: {sum(e['best_epoch'] == 0 for e in entries)} of 8; "
+    print(f"runs that chose epoch 0: {sum(e['best_epoch'] == 0 for e in entries)} of {len(entries)}; "
           f"trainings with best epoch 0: {int((frame.best_epoch == 0).sum())} of {len(frame)}")
     from lora import report
     report.validation_figures()
