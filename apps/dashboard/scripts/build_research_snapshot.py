@@ -1,5 +1,9 @@
-"""Rebuild the research snapshot from the pinned local checkout."""
+"""Rebuild the research snapshot from a local checkout of the experiments at the pinned commit.
 
+Usage: python -m scripts.build_research_snapshot <experiments-checkout>
+"""
+
+import argparse
 import hashlib
 import json
 import shutil
@@ -57,8 +61,7 @@ SOURCE_PATTERNS = (
 )
 
 
-def build(*, copy_local_figures: bool = True) -> None:
-    source = ROOT / ".agent/research_src"
+def build(source: Path, *, copy_local_figures: bool = True) -> None:
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
     branch = subprocess.check_output(
         ["git", "branch", "--show-current"], cwd=source, text=True
@@ -110,4 +113,6 @@ def build(*, copy_local_figures: bool = True) -> None:
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("source", type=Path, help="experiments checkout")
+    build(parser.parse_args().source.resolve())
