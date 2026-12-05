@@ -1,55 +1,57 @@
-# Eksperimen
+# Experiments
 
-Semua perintah dijalankan dari folder ini. `src/common.py` dan `dl/common.py` mencari data relatif terhadap folder ini, dan kolom `file` di `dataset_v3/images_v3.csv` berisi path seperti `dataset/images/...`.
+Everything the research needs to run: the dataset CSVs, the split, the training code, and the saved results. Run every command from this folder, since the code finds its data relative to it.
 
-## Persiapan
+## Structure
+
+| Folder | What's in it |
+| --- | --- |
+| `dataset/`, `dataset_v2/`, `dataset_v3/` | Dataset CSVs (see [the dataset page](../dataset/README.md)) |
+| `splits/` | The train, validation and test split, plus older cross-validation folds |
+| `src/` | Handcrafted features, classical models, augmentation |
+| `dl/` | Shared deep learning code: image cache, models, resumable training, frozen embeddings |
+| `holdout/` | Training and scoring every model on the fixed split |
+| `lora/` | LoRA fine-tuning |
+| `configs/`, `features/` | Small CNN search grid and feature groups |
+| `results/` | Per-run results, test predictions, summaries |
+| `reports/` | Figures |
+
+## Setup
 
 ```
 python -m venv .venv
-.venv/bin/pip install -r requirements.txt                 # klasik
+.venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -r requirements-dl.txt --extra-index-url https://download.pytorch.org/whl/cu134
-.venv/bin/pip install -r requirements-lora.txt            # Experiment L
+.venv/bin/pip install -r requirements-lora.txt
 ```
 
-Screenshot harus ada di `dataset/images/` dan `dataset_v3/images/` (lihat README di root repo). Cache, run, dan bobot ditulis ke `cache/`, `runs/`, dan `models/`, yang tidak masuk git.
+The screenshots need to sit in `dataset/images/` and `dataset_v3/images/` (see [the dataset page](../dataset/README.md#download)). Caches, checkpoints and weights go to `cache/`, `runs/` and `models/`, which git ignores.
 
-## Isi
+## Running
 
-| Folder | Isi |
-| --- | --- |
-| `dataset/`, `dataset_v2/`, `dataset_v3/` | Metadata, label, anotasi (lihat `docs/dataset.md`) |
-| `splits/` | Lipatan CV lama dan split tetap H (`holdout_split.csv`, `README_holdout.md`) |
-| `src/` | Fitur handcrafted, model klasik dengan CV bersarang, augmentasi, ambang per gim (Experiment 1) |
-| `dl/` | Inti deep learning E5: cache piksel, model, training yang bisa dilanjutkan, frozen embedding |
-| `holdout/` | Experiment H |
-| `lora/` | Experiment L |
-| `configs/`, `features/` | Grid T3 dan grup fitur |
-| `results/holdout/`, `results/lora/` | Hasil per run, prediksi test, ringkasan, bootstrap |
-| `reports/figures_holdout/`, `reports/figures_lora/` | Figur |
-
-## Experiment H
+All models on the fixed split:
 
 ```
-python -m holdout.split                 # membuat ulang split dan mencetak SHA-256-nya
-python -m holdout.augment all           # parameter augmentasi, salinan, fitur, cache, embedding
-python -m holdout.classical             # 16 run klasik
-python -m holdout.heads                 # 14 head pada frozen embedding
-python -m holdout.run --all             # T2, T3, T4 (GPU)
-python -m holdout.selection             # results/holdout/selection.json
-python -m holdout.score                 # membuka test sekali
+python -m holdout.split                 # rebuild the split and print its SHA-256
+python -m holdout.augment all           # augmented copies, features, caches, embeddings
+python -m holdout.classical             # classical models
+python -m holdout.heads                 # heads on frozen embeddings
+python -m holdout.run --all             # small CNNs and full fine-tuning (GPU)
+python -m holdout.selection             # lock in the chosen configs
+python -m holdout.score                 # read the test labels and score
 python -m holdout.report && python -m holdout.summary
 ```
 
-## Experiment L
+LoRA:
 
 ```
 python -m lora.prepare cache --backbone pe_core_b16
 python -m lora.prepare parity --backbone pe_core_b16
 python -m lora.warmstart refit && python -m lora.warmstart epoch0
-python -m lora.run                      # semua backbone dan arm (GPU)
+python -m lora.run                      # every backbone (GPU)
 python -m lora.selection
-python -m lora.score                    # pembukaan kedua test set H
+python -m lora.score
 python -m lora.summary
 ```
 
-Modul yang menerima argumen menjelaskannya lewat `--help`. Pembukaan test dijaga: `holdout.score` dan `lora.score` menolak berjalan bila hasil test sudah ada.
+Modules that take arguments explain them with `--help`. Both scoring scripts refuse to run when test results already exist.

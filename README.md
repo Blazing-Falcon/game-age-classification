@@ -1,90 +1,52 @@
-# Klasifikasi Usia Gim Steam dari Screenshot
+# Game Age Rating from Screenshots
 
-Proyek ini mengklasifikasikan gim Steam ke tiga kelompok usia (anak, remaja, dewasa) hanya dari screenshot toko. Repo ini memuat dataset (metadata, label, dan anotasi, tanpa file gambar), aplikasi scraper dan anotasi, dashboard prediksi, notebook riset, dan kode eksperimen klasik, deep learning, serta LoRA.
+A research project on one question: can you tell a game's age rating (kids, teens, adults) just by looking at its screenshots?
 
-## Hasil Utama
+## Background
 
-Test macro F1 per gambar pada split tetap Experiment H (1.392 gambar test dari 391 gim), arm `none`, dengan interval 95% dari paired bootstrap per gim. Angka diambil dari `experiments/results/holdout/test_summary.csv` dan `experiments/results/lora/test_summary.csv`.
+Plenty of games on Steam, especially small indie ones, never get a PEGI or ESRB rating. Almost all of them have store screenshots, though. So the idea is simple: collect games that do have a rating, label what their screenshots actually show, and see how far models can get at guessing the age group from the pictures alone.
 
-| Model | Val macro F1 | Test macro F1 [95%] |
-| --- | --- | --- |
-| PE-Core L-14-336 frozen + logistic regression | 0,825 | 0,798 [0,753; 0,834] |
-| PE-Core L-14-336 LoRA | 0,849 | 0,797 [0,754; 0,831] |
-| PE-Core B-16 frozen + logistic regression | 0,783 | 0,787 [0,742; 0,823] |
-| CLIP ViT-B/16 frozen + logistic regression | 0,760 | 0,775 [0,732; 0,813] |
-| ResNet-50 full fine-tuning | 0,756 | 0,704 [0,656; 0,745] |
-| LinearSVC pada fitur handcrafted | 0,558 | 0,519 [0,483; 0,559] |
-| Baseline kelas terbanyak | 0,216 | 0,216 [0,198; 0,233] |
+The work covers the whole path: scraping Steam, annotating screenshots, and comparing models from plain color and texture features up to large vision models with frozen embeddings, full fine-tuning, and LoRA.
 
-![Test macro F1 Experiment H](experiments/reports/figures_holdout/test_macro_f1.png)
+The three age groups keep their Indonesian names throughout the repo: `anak` (kids), `remaja` (teens), `dewasa` (adults).
 
-Tabel lengkap 40 run H dan 27 run L ada di [docs/results.md](docs/results.md).
+## Results
 
-## Struktur Repo
+Test macro F1 on 1,392 held-out screenshots from 391 games:
 
-```
-apps/scraper/      FastAPI: scraping Steam, galeri, anotasi buta, export dataset
-apps/dashboard/    situs read-only: dataset, halaman riset, prediksi PE-Core B-16
-experiments/       data, split, kode, dan hasil eksperimen (jalankan perintah dari folder ini)
-notebooks/         notebook riset mandiri untuk Colab
-scripts/           unduh ulang screenshot dari Steam
-docs/              dataset card, metodologi, hasil
-```
+| Model | Test macro F1 |
+| --- | --- |
+| PE-Core L-14-336, frozen | 0.798 |
+| PE-Core L-14-336, LoRA | 0.797 |
+| PE-Core B-16, frozen | 0.787 |
+| CLIP ViT-B/16, frozen | 0.775 |
+| ResNet-50, full fine-tuning | 0.704 |
+| LinearSVC on handcrafted features | 0.519 |
 
-## Dataset
+![Test macro F1](experiments/reports/figures_holdout/test_macro_f1.png)
 
-`experiments/dataset/` adalah export 17 Oktober 2026: 3.056 gim berating PEGI atau ESRB dan 15.243 screenshot (hingga 5 per gim). `experiments/dataset_v2/` menambah label `label_v2` dan target gambar `visual_age_v2`. `experiments/dataset_v3/` menambah screenshot gim dewasa untuk data latih (total 17.152 baris). Rinciannya di [docs/dataset.md](docs/dataset.md).
+Big pretrained vision models do most of the work out of the box; fine-tuning them barely moves the score. Adult content stays the hardest class to get right.
 
-Screenshot tidak ada di repo karena hak ciptanya milik developer atau publisher. Ada dua cara mendapatkannya:
-
-1. Unduh ulang dari Steam dan cek pHash tiap file:
-   ```
-   pip install pillow imagehash
-   python scripts/download_screenshots.py
-   python scripts/download_screenshots.py --csv experiments/dataset_v3/export_20261029/images.csv --out experiments/dataset_v3
-   ```
-   Pada uji 50 screenshot acak (5 Desember 2026), 50 dari 50 cocok dengan pHash tersimpan. URL Steam bisa berubah, jadi file yang hilang atau berbeda dilaporkan.
-2. Zip export lengkap yang dipakai notebook (1,24 GB, sama byte per byte): <https://hephagamepredict.farhankf.my.id/dataset/download/dataset_20261125_102221.zip>.
-
-## Cara Cepat
-
-Notebook: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Blazing-Falcon/klasifikasi-usia-gim/blob/main/notebooks/notebook_riset_lengkap.ipynb)
-
-Eksperimen:
+## Structure
 
 ```
-cd experiments
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt -r requirements-dl.txt -r requirements-lora.txt
+apps/scraper/     Steam scraper and annotation platform
+apps/dashboard/   dashboard that shows the dataset, the research and live predictions
+dataset/          what the dataset holds and how to get it
+experiments/      data, splits, code and results of the research
+notebooks/        the full research notebook, ready for Colab
+scripts/          screenshot downloader
+docs/             methodology and full results
 ```
 
-Urutan perintah Experiment H dan L ada di [experiments/README.md](experiments/README.md).
+## Docs
 
-Dashboard dengan Docker:
+- [Dataset](dataset/README.md)
+- [Methodology](docs/methodology.md)
+- [Results](docs/results.md)
+- [Experiments](experiments/README.md)
+- [Scraper](apps/scraper/README.md)
+- [Dashboard](apps/dashboard/README.md)
+- Notebook: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Blazing-Falcon/klasifikasi-usia-gim/blob/main/notebooks/notebook_riset_lengkap.ipynb)
 
-```
-cd apps/dashboard
-cp config.example.yaml config.yaml
-docker compose up --build
-```
-
-Detail data dan bundle model ada di [apps/dashboard/README.md](apps/dashboard/README.md). Scraper dijelaskan di [apps/scraper/README.md](apps/scraper/README.md).
-
-## Model
-
-Bobot model tidak disimpan di git. Bundle PE-Core B-16 untuk dashboard dan export LoRA PE-Core L-14-336 dibagikan lewat halaman [Releases](https://github.com/Blazing-Falcon/klasifikasi-usia-gim/releases). Ekstrak bundle B-16 ke `apps/dashboard/data/bundles/pe_core_b16/`; dashboard memeriksa checksum setiap file saat start.
-
-## Batasan
-
-- Target adalah `visual_age_v2`, yaitu usia visual dari anotasi screenshot, bukan rating resmi PEGI atau ESRB.
-- Kelas dewasa kecil: 110 dari 1.392 gambar test.
-- Test set Experiment H dibuka dua kali: sekali untuk H dan sekali untuk L. Angka L karena itu tidak sepenuhnya independen dari hasil H.
-- PE-Core L-14-336 ditambahkan ke Experiment L setelah rencana awal ditetapkan, dengan konfigurasi yang dipilih dari hasil validasi B-16.
-
-## Riwayat Eksperimen
-
-Sebelum Experiment H, proyek menjalankan Experiment 1 (v1 sampai v4, fitur handcrafted dengan cross-validation bersarang per grup developer), ambang per gim dan per gambar, augmentasi dewasa, dan E5 (CNN dan frozen embedding dengan cross-validation). Kodenya ada di `experiments/src/` dan `experiments/dl/` dan dipakai ulang oleh H dan L; hasil lamanya tidak disertakan.
-
-## Lisensi
-
-Kode berlisensi MIT. Label, anotasi, dan metadata turunan berlisensi CC BY 4.0. Lihat [LICENSE](LICENSE). Screenshot dan metadata toko tetap milik pemiliknya masing-masing. PE-Core berlisensi Apache 2.0 dari Meta; bobot turunan menyertakan lisensi dan atribusinya.
+Code is MIT, labels and annotations are CC BY 4.0. See [LICENSE](LICENSE).

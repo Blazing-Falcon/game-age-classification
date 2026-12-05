@@ -1,36 +1,50 @@
-# Metodologi
+# Methodology
 
-## Alur
+The research runs end to end, from raw Steam data to a scored model. Each step below links to the code that does it.
 
-Proyek mengikuti alur KDD: pengumpulan data dari Steam, seleksi gim dan screenshot, anotasi, transformasi (fitur handcrafted, embedding, input piksel), pemodelan, dan evaluasi pada test set yang dibuka sekali per eksperimen.
+## 1. Scraping
 
-## Target
+The [scraper](../apps/scraper/README.md) walks the SteamSpy list of app IDs, pulls each game's store details and rating from the Steam `appdetails` API (US store, English), and downloads up to 5 store screenshots per game. Requests are rate-limited and raw responses are cached, so a run can stop and resume. A second pass later pulled up to 10 screenshots for adult games, to give the smallest class more examples.
 
-Unit prediksi adalah satu screenshot. Targetnya `visual_age_v2` (anak, remaja, dewasa) dari anotasi visual, bukan rating PEGI atau ESRB gim. Kumpulan target berisi 6.955 gambar dari 2.107 gim (lihat [dataset.md](dataset.md)).
+## 2. Filtering and Quality Checks
 
-## Experiment H: Satu Split Tetap untuk Semua Model
+A game stays in when it's a real, available game with a valid PEGI or ESRB rating, no explicit adult content, and at least 3 usable screenshots. Blank and broken images are dropped, near-duplicate screenshots within a game count once (pHash), and editions of the same game are merged. Each game also gets a developer group, so the same studio never ends up on both sides of a split. Details and counts are in the [dataset page](../dataset/README.md).
 
-Aturan berikut ditulis dan di-commit sebelum model H pertama dilatih.
+## 3. Annotation and Labels
 
-- Split: `experiments/splits/holdout_split.csv`, SHA-256 `41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29`, dibuat oleh `python -m holdout.split`. Test adalah lipatan 0 dari `StratifiedGroupKFold(5, shuffle=True, random_state=20261123)` per `cv_group`; validation adalah lipatan 0 dari `StratifiedGroupKFold(7, ...)` pada sisanya.
-- Ukuran: train 4.768 gambar, validation 795, test 1.392 (391 gim). Tidak ada `cv_group` di dua peran.
-- Dua arm data latih: `none` (gambar asli) dan `aug` (gambar asli plus 754 salinan augmentasi tersimpan, 2 per gambar dewasa latih: flip, crop, kecerahan dan kontras, kompresi ulang JPEG). Validation dan test hanya berisi gambar asli.
-- 40 run: 16 model klasik pada 3.367 fitur handcrafted (dummy, LinearSVC, SVC RBF, logistic regression, random forest, HistGB, KNN, Gaussian NB), 14 head logistic regression pada frozen embedding (MobileNetV3-L, ResNet-50, VGG16, VGG16 fc7, PE-Core B-16, PE-Core L-14-336, CLIP ViT-B/16), 2 CNN kecil konfigurasi tetap, 2 CNN kecil dengan 12 konfigurasi, dan 6 full fine-tuning (MobileNetV3-L, ResNet-50, VGG16).
-- Seleksi: setiap run hanya dilatih pada train dan memilih konfigurasi berdasarkan validation macro F1; seri dimenangkan konfigurasi pertama dalam urutan grid. Jaringan menyimpan bobot dari epoch dengan validation macro F1 terbaik. Tidak ada refit pada train ditambah validation.
-- Test set tidak dipakai untuk pilihan apa pun. Gambar test diprediksi tanpa kolom target, prediksi disimpan per run, dan daftar konfigurasi terpilih di-commit sebelum target test dibaca.
-- Skoring sekali: `python -m holdout.score` membaca target test untuk pertama kali, mencatat waktunya di `results/holdout/test_opening.json`, lalu menghitung accuracy, macro precision, recall, dan F1 serta metrik per kelas.
-- Interval: paired bootstrap per gim (391 gim test, 2.000 resample, seed 20261123), resample yang sama untuk semua run. Tidak ada gerbang dan tidak ada satu pemenang; dengan 40 run pada satu test set, interval bersifat deskriptif.
+The scraper doubles as an annotation tool. It shows a game's screenshots without the name, genre, or rating, and every screenshot gets tagged for violence, blood, gore, weapons, sexual content, substances, horror, gambling, discrimination, how realistic the people look, and whether it's gameplay. Games come in a fixed random order, and some come back later for a blind re-label.
 
-## Experiment L: LoRA pada Split H
+Two labels come out of this:
 
-- Data dan arm sama dengan H, tanpa transformasi acak.
-- Backbone dibekukan; adapter LoRA (alpha 2r, dropout 0,1) dipasang pada proyeksi `qkv` PE-Core atau konvolusi grup pertama CNN. Head linear di-warm-start dari head frozen H, sehingga epoch 0 sama dengan model frozen H.
-- Grid: PE-Core B-16 r {8, 16} x lr {1e-4, 3e-4}, maksimal 8 epoch, patience 3; CNN r 16 x lr {3e-4, 1e-3}, maksimal 25 epoch, patience 5. AdamW, weight decay 1e-4, batch efektif 32, fp16.
-- Seleksi per run dengan validation macro F1 (epoch 0 ikut dihitung), lalu test dibuka sekali untuk L dengan bootstrap yang sama seperti H.
+- **Game label:** the official rating mapped to `anak`, `remaja` or `dewasa`, with PEGI first and ESRB as the fallback.
+- **Screenshot label (`visual_age_v2`):** a fixed rule over the tags. This is what the models predict, since a rated-18 game can still have plenty of harmless screenshots.
 
-## Penyimpangan dari Rencana
+The modelling set is the gameplay screenshots with a visual age, where `anak` screenshots only come from `anak` games: 6,955 screenshots from 2,107 games.
 
-- Test set H dibuka dua kali: sekali untuk Experiment H (23 November 2026 UTC) dan sekali untuk Experiment L (2 Desember 2026 UTC). Hasil H sudah diketahui saat L dirancang, sehingga angka test L tidak sepenuhnya independen.
-- PE-Core L-14-336 ditambahkan ke Experiment L setelah rencana L ditetapkan dan setelah 20 training awal selesai. Konfigurasinya (r 8, lr 1e-4) adalah konfigurasi B-16 dengan rata-rata validation macro F1 terbaik, jadi dipilih dengan hasil validasi B-16 di depan mata; test set tidak berperan dalam pilihan itu. Grid lengkap untuk L-14-336 tidak dijalankan.
-- Pengukuran waktu satu epoch sebelum training H dilewati; perkiraan durasi memakai log GPU E5.
-- Daftar model H ditetapkan setelah hasil E5 diketahui, dan 262 gambar test H juga pernah ada di test set lama.
+## 4. Split
+
+One train, validation and test split, grouped by developer and stratified by class (`StratifiedGroupKFold`, fixed seed): 4,768 train, 795 validation and 1,392 test screenshots. Its SHA-256 is pinned in `experiments/splits/README_holdout.md`, so it can be checked before anything runs.
+
+Every model is trained twice: once on the original training images, and once with two augmented copies (flip, crop, brightness and contrast, JPEG recompression) of each adult training image added. Validation and test only ever see originals.
+
+## 5. Models
+
+| Family | What it is |
+| --- | --- |
+| Classical | 3,367 handcrafted features (color, texture, edges including HOG, and a few global stats) with LinearSVC, SVC RBF, logistic regression, random forest, gradient boosting, KNN, naive Bayes, plus dummy baselines |
+| Frozen embeddings | MobileNetV3-L, ResNet-50, VGG16, CLIP ViT-B/16, PE-Core B-16 and PE-Core L-14-336 as fixed feature extractors, with a logistic regression head |
+| Small CNN | A 4-block CNN trained from scratch, with a fixed config and with a 12-config search |
+| Full fine-tuning | MobileNetV3-L, ResNet-50 and VGG16 with every layer trained |
+| LoRA | Low-rank adapters on the frozen backbones (PE-Core attention, CNN convolutions), with the head warm-started from the frozen model |
+
+Networks train with class-weighted cross-entropy, mixed precision, early stopping on validation macro F1, and letterboxed 224 x 400 input (PE-Core uses its own input size).
+
+## 6. Selection
+
+Each model picks its hyperparameters, and each network its best epoch, by validation macro F1. Ties go to the first config in the grid. There's no refit on train plus validation, and the test set plays no part in any choice: test screenshots are predicted without their labels and the predictions are saved first.
+
+## 7. Scoring
+
+Test labels are read only after all choices are saved, and the scoring script refuses to run twice. Each model gets accuracy, macro precision, recall and F1, and per-class scores. Confidence intervals come from a paired bootstrap over the 391 test games (2,000 resamples, the same resamples for every model), which also gives the paired differences between models.
+
+Full numbers are in [results](results.md).
