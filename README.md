@@ -1,5 +1,7 @@
 # Game Age Rating from Screenshots
 
+**Live demo:** [hephagamepredict.farhankf.my.id](https://hephagamepredict.farhankf.my.id): browse the dataset and research, or try a prediction.
+
 A research project on one question: can you tell a game's age rating (kids, teens, adults) just by looking at its screenshots?
 
 ## Background
@@ -47,6 +49,13 @@ docs/             methodology and full results
 - [Experiments](experiments/README.md)
 - [Scraper](apps/scraper/README.md)
 - [Dashboard](apps/dashboard/README.md)
-- Notebook: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Blazing-Falcon/klasifikasi-usia-gim/blob/main/notebooks/notebook_riset_lengkap.ipynb)
+- [Dashboard (live)](https://hephagamepredict.farhankf.my.id)
+- Notebook: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Blazing-Falcon/game-age-classification/blob/main/notebooks/notebook_riset_lengkap.ipynb)
+
+## AI Use
+
+Parts of the code and docs were written with help from AI coding assistants. The research question and modelling decisions are the author's own.
+
+## License
 
 Code is MIT, labels and annotations are CC BY 4.0. See [LICENSE](LICENSE).

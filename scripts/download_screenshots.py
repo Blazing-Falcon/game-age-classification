@@ -27,7 +27,7 @@ import imagehash
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-USER_AGENT = "klasifikasi-usia-gim screenshot downloader"
+USER_AGENT = "game-age-classification screenshot downloader"
 
 
 def fetch(url: str, timeout: float) -> bytes:
