@@ -468,6 +468,7 @@ research:
     classical: Klasik
     cnn: CNN
     transfer: Transfer learning
+    explainability: Explainability
     holdout: Eksperimen H
   source: Hasil penelitian dari cabang {branch} pada {commit}.
   final_cv: Model akhir, macro F1 CV
@@ -615,6 +616,22 @@ research:
     augmentasi_contoh: Contoh augmentasi tangkapan layar.
     keluaran_filter: Contoh keluaran filter untuk fitur rancangan manual.
 
+  explainability:
+    intro: 'Peta Grad-CAM dan LIME dari dua model di halaman Prediksi, diuji pada {screenshots} tangkapan layar dari {games} gim yang tidak dipakai melatih kedua model.'
+    key: 'Menghapus {share} piksel dengan peringkat tertinggi di peta menurunkan probabilitas kelas prediksi sebesar {low} sampai {high}. Menghapus piksel acak sebanyak itu menurunkannya sebesar {random_low} sampai {random_high}.'
+    curves: Kurva deletion
+    curves_summary: Rata-rata probabilitas kelas prediksi saat piksel dengan peringkat tertinggi di peta diganti dengan warna rata-rata tangkapan layar.
+    probability: Probabilitas kelas prediksi
+    table: Faithfulness
+    table_summary: 'Acak adalah rata-rata {masks} mask acak per tangkapan layar. Nilai p berasal dari uji Wilcoxon signed-rank antara peta dan acak saat {share} piksel dihapus.'
+    method: Metode
+    area: Luas di bawah kurva deletion
+    drop: 'Penurunan probabilitas pada {share}'
+    larger: Lebih besar dari acak
+    randomization: Korelasi dengan model teracak
+    agreement: Kesesuaian Grad-CAM dan LIME
+    quartiles: '{median} ({low} sampai {high})'
+    source: Dihitung oleh scripts/xai_eval.py dengan bundle model di halaman Prediksi.
 charts:
   count: Jumlah
   total: Total
@@ -769,6 +786,19 @@ charts:
   matrix_caption: '{model} ({strategy}) · {count} tangkapan layar'
   show_matrix: Tampilkan matriks
   epoch: Epoch
+  deleted: '% piksel yang dihapus'
+  deleted_value: '{deleted}% piksel dihapus'
+  deletion:
+    map: Peta
+    random: Acak
+    inverted: Peta terbalik
+  explanations:
+    pe_core_b16:
+      gradcam: PE-Core B-16 · Grad-CAM
+      lime: PE-Core B-16 · LIME
+    resnet50_ft:
+      gradcam: ResNet-50 fine-tuned · Grad-CAM
+      lime: ResNet-50 fine-tuned · LIME
   epoch_value: 'Epoch {epoch}'
   inner_macro_f1: Macro F1 validasi inner
   head_only: Fase pelatihan head

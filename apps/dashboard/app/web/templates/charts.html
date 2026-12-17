@@ -321,13 +321,13 @@ tabindex="0" role="img" aria-label="{{ value }} · {{ label }}" data-tip='{{ [va
 {{ t(catalog ~ key) if catalog else fold_name(key) }}
 {%- endmacro %}
 
-{% macro line_multiples(data, panel_catalog, metric_label, phase_label=none, series_catalog='') %}
+{% macro line_multiples(data, panel_catalog, metric_label, phase_label=none, series_catalog='', x='epoch') %}
 <div class="chart-multiples chart-lines">
-  {{ line_panels(data, panel_catalog, metric_label, phase_label, series_catalog) }}
+  {{ line_panels(data, panel_catalog, metric_label, phase_label, series_catalog, x) }}
 </div>
 {% endmacro %}
 
-{% macro line_panels(data, panel_catalog, metric_label, phase_label=none, series_catalog='') %}
+{% macro line_panels(data, panel_catalog, metric_label, phase_label=none, series_catalog='', x='epoch') %}
   {% for panel in data.panels %}
   {% set name = list_label(panel.key, panel_catalog) %}
   <div class="chart-mini">
@@ -362,7 +362,7 @@ tabindex="0" role="img" aria-label="{{ value }} · {{ label }}" data-tip='{{ [va
         <script type="application/json" data-line-epochs>[
           {% for item in panel.epochs %}
           {"epoch": {{ item.epoch }}, "x": {{ item.x }}, "lines": [
-            {{ t('charts.epoch_value', epoch=item.epoch|num(grouped=false))|tojson }}
+            {{ t('charts.' ~ x ~ '_value', **{x: item.epoch|num(grouped=false)})|tojson }}
             {% for value in item.values %},
             {{ t('charts.fold_value', fold=series_label(panel.curves[loop.index0].key, series_catalog), value=value|num(3) if value is not none else t('charts.no_epoch'))|tojson }}
             {% endfor %}
@@ -372,17 +372,17 @@ tabindex="0" role="img" aria-label="{{ value }} · {{ label }}" data-tip='{{ [va
       </div>
       <div></div>{{ ticks(data.x, grouped=false) }}
     </div>
-    <div class="chart-line-axis-x">{{ t('charts.epoch') }}</div>
+    <div class="chart-line-axis-x">{{ t('charts.' ~ x) }}</div>
   </div>
   {% endfor %}
 {% endmacro %}
 
-{% macro line_table(data, panel_catalog, series_catalog='') %}
+{% macro line_table(data, panel_catalog, series_catalog='', x='epoch') %}
 {% for panel in data.panels %}
 <table class="data-table chart-table">
   <caption>{{ list_label(panel.key, panel_catalog) }}</caption>
   <thead><tr>
-    <th scope="col">{{ t('charts.epoch') }}</th>
+    <th scope="col">{{ t('charts.' ~ x) }}</th>
     {% for curve in panel.curves %}<th scope="col" class="num">{{ series_label(curve.key, series_catalog) }}</th>{% endfor %}
   </tr></thead>
   <tbody>{% for item in panel.epochs %}

@@ -39,6 +39,7 @@ from app.services.research_chart_data import (
     holdout_charts,
 )
 from app.services.research_charts import ResearchCharts, build_charts
+from app.services.research_explainability import ExplainabilityPage, load_explainability
 from app.services.research_snapshot import read_json, read_rows, snapshot_files
 
 RESEARCH_ROOT = PROJECT_ROOT / "research"
@@ -159,6 +160,7 @@ class Research:
     classical_charts: ClassicalCharts
     cnn_charts: CnnCharts
     holdout_charts: HoldoutCharts
+    explainability: ExplainabilityPage
 
 
 def figure_header(file: Path, url: str) -> Figure:
@@ -440,6 +442,7 @@ def load_research() -> Research:
                     row["target"] for row in read_rows(files["results/holdout/aug_params.csv"])
                 ),
             ),
+            explainability=load_explainability(files["xai/results.json"]),
         )
     except (KeyError, OSError, TypeError, ValueError) as exc:
         raise ConfigError(f"Cannot load research snapshot at {root}: {exc}") from exc

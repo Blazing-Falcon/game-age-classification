@@ -465,6 +465,7 @@ research:
     classical: Classical
     cnn: CNN
     transfer: Transfer learning
+    explainability: Explainability
     holdout: Experiment H
   source: Research results from branch {branch} at {commit}.
   final_cv: Final model, CV macro F1
@@ -612,6 +613,22 @@ research:
     augmentasi_contoh: Examples of screenshot augmentation.
     keluaran_filter: Example outputs of the handcrafted feature filters.
 
+  explainability:
+    intro: 'Grad-CAM and LIME maps of the two models on the Predict page, checked on {screenshots} screenshots from {games} games that neither model was trained on.'
+    key: 'Removing the {share} of pixels that a map ranks highest lowers the probability of the predicted class by {low} to {high}. Removing the same share at random lowers it by {random_low} to {random_high}.'
+    curves: Deletion curves
+    curves_summary: Mean probability of the predicted class as the pixels a map ranks highest are replaced with the screenshot's mean color.
+    probability: Probability of the predicted class
+    table: Faithfulness
+    table_summary: 'Random is the mean of {masks} random masks per screenshot. The p-value is from a Wilcoxon signed-rank test of the map against random at {share} of pixels removed.'
+    method: Method
+    area: Area under the deletion curve
+    drop: 'Probability drop at {share}'
+    larger: Larger than random
+    randomization: Correlation with a randomized model
+    agreement: Agreement of Grad-CAM and LIME
+    quartiles: '{median} ({low} to {high})'
+    source: Computed by scripts/xai_eval.py with the model bundles on the Predict page.
 charts:
   count: Count
   total: Total
@@ -766,6 +783,19 @@ charts:
   matrix_caption: '{model} ({strategy}) · {count} screenshots'
   show_matrix: Show matrix
   epoch: Epoch
+  deleted: '% of pixels removed'
+  deleted_value: '{deleted}% of pixels removed'
+  deletion:
+    map: Map
+    random: Random
+    inverted: Inverted map
+  explanations:
+    pe_core_b16:
+      gradcam: PE-Core B-16 · Grad-CAM
+      lime: PE-Core B-16 · LIME
+    resnet50_ft:
+      gradcam: ResNet-50 fine-tuned · Grad-CAM
+      lime: ResNet-50 fine-tuned · LIME
   epoch_value: 'Epoch {epoch}'
   inner_macro_f1: Inner validation macro F1
   head_only: Head-only phase

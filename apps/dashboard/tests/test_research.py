@@ -88,9 +88,12 @@ def test_snapshot_manifest_lists_every_file() -> None:
     for name, entry in entries.items():
         with (root / name).open("rb") as handle:
             assert hashlib.file_digest(handle, "sha256").hexdigest() == entry["sha256"], name
+        if name == "xai/results.json":
+            assert entry["source_path"] == "scripts/xai_eval.py"
+            continue
         assert entry["commit"] == manifest["commit"]
         assert entry["source_path"] == name
-    assert len(entries) == 429
+    assert len(entries) == 430
     assert {
         "dataset_v3/export_20261029/manifest.json",
         "results/augment/params.csv",
@@ -171,6 +174,7 @@ def test_research_charts_render(
             "cv-confusion": 0,
             "finetune-curves": 2,
         },
+        "/research/explainability": {"deletion-curves": 3},
         "/research/holdout": {
             "holdout-confusion": 0,
             "holdout-splits": 3,
@@ -248,6 +252,15 @@ def test_research_charts_render(
             assert figures["finetune-pair"].count('class="chart-pair"') == 12
             assert figures["finetune-curves"].count("<polyline ") == 15
             assert figures["finetune-curves"].count('class="chart-dot chart-line-best"') == 15
+        elif path == "/research/explainability":
+            assert figures["deletion-curves"].count("<polyline ") == 12
+            assert ("20% of pixels removed" if lang == "en" else "20% piksel dihapus") in (
+                figures["deletion-curves"]
+            )
+            table = response.text.split('<table class="data-table research-table explain-table">')[
+                1
+            ]
+            assert table.count("<tr>") == 6
         elif path == "/research/holdout":
             assert figures["holdout-metrics"].count('class="chart-heat-cell ') == 120
             assert figures["holdout-scores"].count('class="chart-series-values num"') == 21

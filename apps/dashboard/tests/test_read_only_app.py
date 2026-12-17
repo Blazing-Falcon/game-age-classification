@@ -45,6 +45,7 @@ def check_pages(client: TestClient, appid: int, screenshot_id: int) -> None:
         "/research/cnn",
         "/research/transfer",
         "/research/holdout",
+        "/research/explainability",
         "/dataset",
         "/games",
         f"/games/{appid}",

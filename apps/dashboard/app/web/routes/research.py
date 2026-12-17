@@ -15,6 +15,7 @@ SECTIONS = {
     "classical": "/research/classical",
     "cnn": "/research/cnn",
     "transfer": "/research/transfer",
+    "explainability": "/research/explainability",
     "holdout": "/research/holdout",
 }
 

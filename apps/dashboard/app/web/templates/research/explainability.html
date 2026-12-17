@@ -1,0 +1,66 @@
+{% extends "research/base.html" %}
+{% import "charts.html" as chart with context %}
+{% set page = study.explainability %}
+{% set results = page.results %}
+{% set share = results.test_fraction|pct(1, none) %}
+{% set drops = page.map_drops %}
+{% set chance = page.random_drops %}
+{% block lede %}{{ t('research.explainability.intro', screenshots=results.screenshots|num, games=results.games|num) }}{% endblock %}
+{% block content %}
+<p class="research-note">{{ t('research.explainability.key', share=share, low=drops|min|num(3), high=drops|max|num(3), random_low=chance|min|num(3), random_high=chance|max|num(3)) }}</p>
+<div class="explain-curves">
+{% call(part) chart.frame('deletion-curves', t('research.explainability.curves'),
+    t('research.explainability.curves_summary'),
+    (('line-accent', t('charts.deletion.map')), ('line', t('charts.deletion.random')), ('line-ink', t('charts.deletion.inverted')))) %}
+  {% if part == 'plot' %}
+    {{ chart.line_multiples(page.curves, 'charts.explanations.', t('research.explainability.probability'), none, 'charts.deletion.', 'deleted') }}
+  {% else %}
+    {{ chart.line_table(page.curves, 'charts.explanations.', 'charts.deletion.', 'deleted') }}
+  {% endif %}
+{% endcall %}
+</div>
+<section class="panel research-table-panel">
+  <header>
+    <h2>{{ t('research.explainability.table') }}</h2>
+    <p>{{ t('research.explainability.table_summary', share=share, masks=results.random_masks|num) }}</p>
+  </header>
+  <div class="scroll-x">
+    <table class="data-table research-table explain-table">
+      <thead>
+        <tr>
+          <th scope="col" rowspan="2">{{ t('research.model') }}</th>
+          <th scope="col" rowspan="2">{{ t('research.explainability.method') }}</th>
+          <th scope="colgroup" colspan="3" class="num">{{ t('research.explainability.area') }}</th>
+          <th scope="colgroup" colspan="4" class="num">{{ t('research.explainability.drop', share=share) }}</th>
+          <th scope="col" rowspan="2" class="num">{{ t('research.explainability.randomization') }}</th>
+          <th scope="col" rowspan="2" class="num">{{ t('research.explainability.agreement') }}</th>
+        </tr>
+        <tr>
+          {% for series in ('map', 'random', 'inverted') %}<th scope="col" class="num">{{ t('charts.deletion.' ~ series) }}</th>{% endfor %}
+          {% for series in ('map', 'random') %}<th scope="col" class="num">{{ t('charts.deletion.' ~ series) }}</th>{% endfor %}
+          <th scope="col" class="num">{{ t('research.p') }}</th>
+          <th scope="col" class="num">{{ t('research.explainability.larger') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for model in results.models %}
+        {% for method, item in model.methods.items() %}
+        {% set versus = item.versus.random %}
+        <tr>
+          {% if loop.first %}<td rowspan="{{ model.methods|length }}">{{ model.name }}</td>{% endif %}
+          <td>{{ t('predict.explain.methods.' ~ method) }}</td>
+          {% for series in (method, 'random', method ~ '_inverted') %}<td class="num">{{ model.area[series]|num(3) }}</td>{% endfor %}
+          {% for series in (method, 'random') %}<td class="num">{{ model.drop[series]|num(3) }}</td>{% endfor %}
+          <td class="num">{{ versus.p|num(1, scientific=true) if versus.p < 0.001 else versus.p|num(3) }}</td>
+          <td class="num">{{ versus.share_larger|pct(1) }}</td>
+          <td class="num">{{ item.randomization.median|num(2) }}</td>
+          {% if loop.first %}<td class="num" rowspan="{{ model.methods|length }}">{{ t('research.explainability.quartiles', median=model.agreement.median|num(2), low=model.agreement.q1|num(2), high=model.agreement.q3|num(2)) }}</td>{% endif %}
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block footer_source %}{{ t('research.explainability.source') }}{% endblock %}

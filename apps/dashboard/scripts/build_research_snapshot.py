@@ -77,7 +77,12 @@ def build(source: Path, *, copy_local_figures: bool = True) -> None:
         paths.update(matches)
 
     destination = ROOT / "research"
-    entries = []
+    # scripts.xai_eval writes its own entries; they do not come from the research checkout.
+    entries = [
+        entry
+        for entry in json.loads((destination / "MANIFEST.json").read_text("utf-8"))["files"]
+        if entry["path"].startswith("xai/")
+    ]
     for path in sorted(paths):
         relative = path.relative_to(source)
         output = destination / relative

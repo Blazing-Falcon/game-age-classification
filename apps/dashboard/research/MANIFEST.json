@@ -2576,6 +2576,12 @@
       "source_path": "splits/holdout_split.csv",
       "commit": "98ee986a952632e31f20912e7b764619b4c12a1a",
       "sha256": "41c95f89bb575937d538858d78c7e118aa1ab3ed95b8aea245ac0cfae0b11a29"
+    },
+    {
+      "path": "xai/results.json",
+      "source_path": "scripts/xai_eval.py",
+      "commit": "9e0add29b403f54e74c1bb355dcad469b4be5a65",
+      "sha256": "be6667577b31138bd2464680ef1a5408aed454fce768cd9ff59e8cb0ab39484e"
     }
   ]
 }
