@@ -162,11 +162,15 @@ predict:
   submit: Predict age group
   clear: Clear
   count: '{count} of {max} screenshots'
+  model: Model
   how: How it works
   steps:
-    embed: '{model} extracts image features from each screenshot.'
+    embedding_head: '{model} extracts image features from each screenshot.'
+    classifier: '{model} reads the pixels of each screenshot directly.'
     embed_generic: The model extracts image features from each screenshot.
-    classify: Logistic regression gives each screenshot a probability for anak, remaja and dewasa.
+    classify:
+      embedding_head: Logistic regression gives each screenshot a probability for anak, remaja and dewasa.
+      classifier: Its last layer gives each screenshot a probability for anak, remaja and dewasa.
     mean: The group with the highest mean probability across screenshots wins.
     count: The required count is {k}, or the number of screenshots if fewer are available. Predict dewasa if enough screenshots have a dewasa probability of at least {t_d}. Otherwise, predict remaja if enough have a combined remaja and dewasa probability of at least {t_r}. Otherwise, predict anak.
     mean_threshold: Predict dewasa if the mean dewasa probability is at least {t_d}. Otherwise, predict remaja if the mean of the combined remaja and dewasa probabilities is at least {t_r}. Otherwise, predict anak.
@@ -183,10 +187,27 @@ predict:
   mean_probability: Mean probability
   per_screenshot: Each screenshot
   rating_notice: The label describes what the screenshots show and is separate from official PEGI or ESRB ratings.
+  splits:
+    e5: E5
+    holdout: Experiment H
+  explain:
+    title: Explain
+    methods:
+      gradcam: Grad-CAM
+      lime: LIME
+    lime_wait: LIME runs the model hundreds of times and can take up to a minute.
+    overlay: '{method} map for {group}'
+    group: Age group
+    opacity: Map opacity
+    legend:
+      gradcam: Red areas push the model most toward the chosen age group. Blue areas have little effect.
+      lime: Green areas push the model toward the chosen age group. Red areas push it away.
+    timing: '{method} took {seconds} s'
   errors:
     unavailable: The prediction model is not available.
     busy: The model is busy. Try again.
     worker_unavailable: The prediction model stopped responding. Try again.
+    unknown_model: This model is not available. Choose another model.
     no_files: Choose at least one screenshot.
     invalid_form: The upload form is invalid or incomplete. Choose the screenshots and try again.
     invalid_image: A screenshot is damaged or incomplete. Choose a valid image and try again.

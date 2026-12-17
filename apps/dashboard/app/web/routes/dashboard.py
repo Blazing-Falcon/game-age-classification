@@ -30,9 +30,17 @@ def dashboard(request: Request) -> HTMLResponse:
         for group in AGE_GROUPS
     }
     study = request.app.state.research
-    predictor: Predictor | None = request.app.state.predictor
-    rule = predictor.rule if predictor else DEFAULT_RULE
+    predictors: dict[str, Predictor] = request.app.state.predictors
     example = study.prediction_example
+    # The steps and the example describe the model that the example was computed with.
+    rule = next(
+        (
+            predictor.rule
+            for predictor in predictors.values()
+            if example is None or predictor.manifest.name == example.model
+        ),
+        DEFAULT_RULE,
+    )
     example_group = None
     example_matches = None
     if example:

@@ -13,13 +13,21 @@ dataset:
   export_name: dataset_20261125_102221
 
 predict:
-  bundle_dir: ./data/bundles/pe_core_b16
+  bundles:                          # the first one found is the default model
+    - ./data/bundles/pe_core_b16
+    - ./data/bundles/resnet50_ft
   threads: 6
   max_files: 10
   max_file_mb: 10
   lock_wait_s: 20                 # wait for the prediction lock, including another user's cold start
   idle_unload_s: 600              # stop the model worker after this many idle seconds
   max_image_pixels: 16777216
+  lime:
+    n_segments: 50                  # SLIC superpixels per screenshot
+    num_samples: 300                # forward passes per explanation; the model is locked meanwhile
+    batch_size: 10
+    random_state: 0
+    top_k: 8                        # superpixels shown per age group
 
 labels:
   pegi: {"3": anak, "7": anak, "12": remaja, "16": remaja, "18": dewasa}

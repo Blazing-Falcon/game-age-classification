@@ -1,4 +1,4 @@
-"""Compare all 20 frozen E5 parity rows with the app's predictions."""
+"""Compare the 20 frozen parity rows of every bundle with the app's predictions."""
 
 from __future__ import annotations
 
@@ -11,7 +11,14 @@ import numpy as np
 
 from app.config import Settings, load_settings
 from app.core.labels import AGE_GROUPS
-from app.services.predict import InvalidImage, load_predictor, sha256
+from app.core.predict import FloatArray
+from app.services.predict import (
+    Bundle,
+    EmbeddingHeadManifest,
+    InvalidImage,
+    load_in_process,
+    sha256,
+)
 
 
 @dataclass(frozen=True)
@@ -41,15 +48,26 @@ def _find_screenshots(rows: list[ParityRow], images_dir: Path) -> dict[str, Path
     return found
 
 
-def check_parity(settings: Settings) -> bool:
-    config = settings.predict
-    predictor = load_predictor(config, in_process=True)
-    if predictor is None:
-        raise ValueError(f"No bundle at {config.bundle_dir}")
+def _reference_embeddings(bundle: Bundle, rows: int) -> FloatArray | None:
+    if not isinstance(bundle.manifest, EmbeddingHeadManifest):
+        return None
+    reference = np.load(bundle.directory / "parity_embeddings.npy", allow_pickle=False)
+    shape = (rows, bundle.manifest.create_kwargs.num_classes)
+    if reference.shape != shape or reference.dtype.kind != "f":
+        raise ValueError(f"Expected floating-point parity embeddings of shape {shape}")
+    reference = reference.astype(np.float64, copy=False)
+    norms = np.linalg.norm(reference, axis=1, keepdims=True)
+    if not np.isfinite(reference).all() or (norms == 0).any():
+        raise ValueError("Parity embeddings must be finite and nonzero")
+    return reference / norms
+
+
+def check_parity(settings: Settings, directory: Path) -> bool:
+    predictor = load_in_process(settings.predict, directory)
     if "parity.csv" not in predictor.manifest.files:
         raise ValueError("The bundle has no parity files")
 
-    with (config.bundle_dir / "parity.csv").open(newline="", encoding="utf-8") as source:
+    with (directory / "parity.csv").open(newline="", encoding="utf-8") as source:
         rows = [
             ParityRow(
                 int(row["appid"]),
@@ -59,36 +77,21 @@ def check_parity(settings: Settings) -> bool:
             )
             for row in csv.DictReader(source)
         ]
-    reference = np.load(config.bundle_dir / "parity_embeddings.npy", allow_pickle=False)
-    dimensions = predictor.manifest.create_kwargs.num_classes
+    refs = np.array([row.probabilities for row in rows])
     if (
         len(rows) != 20
-        or not isinstance(reference, np.ndarray)
-        or reference.shape != (20, dimensions)
-        or reference.dtype.kind != "f"
-    ):
-        raise ValueError(
-            f"Expected 20 parity rows and floating-point embeddings of shape (20, {dimensions})"
-        )
-    reference = reference.astype(np.float64, copy=False)
-    refs = np.array([row.probabilities for row in rows])
-    ref_norms = np.linalg.norm(reference, axis=1)
-    if (
-        not np.isfinite(reference).all()
-        or not np.isfinite(ref_norms).all()
-        or (ref_norms == 0).any()
         or not ((refs >= 0) & (refs <= 1)).all()
         or not np.allclose(refs.sum(axis=1), 1, rtol=0, atol=0.001)
     ):
-        raise ValueError(
-            "Parity embeddings must be finite and nonzero and probabilities must sum to one"
-        )
+        raise ValueError("Expected 20 parity rows with probabilities that sum to one")
+    reference = _reference_embeddings(predictor.bundle, len(rows))
 
     found = _find_screenshots(rows, settings.paths.images_dir)
     cosines: list[float] = []
     differences: list[float] = []
     matches = 0
-    print("| App ID | Order | Cosine | App class | E5 class | Max probability difference |")
+    print(f"{predictor.manifest.name}")
+    print("| App ID | Order | Cosine | App class | Reference class | Max probability difference |")
     print("| ---: | ---: | ---: | --- | --- | ---: |")
     for index, row in enumerate(rows):
         path = found.get(row.digest)
@@ -101,27 +104,26 @@ def check_parity(settings: Settings) -> bool:
         except InvalidImage:
             print(f"| {row.appid} | {row.order_idx} | unreadable screenshot | | | |")
             continue
-        embedding = prediction.embeddings[0].astype(np.float64, copy=False)
-        norm = float(np.linalg.norm(embedding)) * float(ref_norms[index])
-        cosine = float(embedding @ reference[index]) / norm if norm else float("-inf")
+        shown_cosine = ""
+        if reference is not None:
+            embedding = prediction.embeddings[0].astype(np.float64, copy=False)
+            cosines.append(float(embedding @ reference[index] / np.linalg.norm(embedding)))
+            shown_cosine = f"{cosines[-1]:.8f}"
         probabilities = prediction.probabilities[0]
-        reference_probs = refs[index]
-        expected_class = AGE_GROUPS[int(reference_probs.argmax())]
+        expected_class = AGE_GROUPS[int(refs[index].argmax())]
         actual_class = AGE_GROUPS[int(probabilities.argmax())]
-        difference = float(np.max(np.abs(probabilities - reference_probs)))
-        cosines.append(cosine)
-        differences.append(difference)
+        differences.append(float(np.max(np.abs(probabilities - refs[index]))))
         matches += actual_class == expected_class
         print(
-            f"| {row.appid} | {row.order_idx} | {cosine:.8f} | {actual_class} | "
-            f"{expected_class} | {difference:.8f} |"
+            f"| {row.appid} | {row.order_idx} | {shown_cosine} | {actual_class} | "
+            f"{expected_class} | {differences[-1]:.8f} |"
         )
 
-    worst_cosine = min(cosines, default=float("nan"))
-    largest_difference = max(differences, default=float("nan"))
+    if cosines:
+        print(f"Lowest cosine {min(cosines):.8f}")
     print(
-        f"Lowest cosine {worst_cosine:.8f}, class matches {matches}/20, "
-        f"largest probability difference {largest_difference:.8f}"
+        f"Class matches {matches}/20, "
+        f"largest probability difference {max(differences, default=float('nan')):.8f}"
     )
     return (
         matches == 20
@@ -135,7 +137,11 @@ def main() -> None:
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     try:
-        passed = check_parity(load_settings(args.config))
+        settings = load_settings(args.config)
+        bundles = [path for path in settings.predict.bundles if path.exists()]
+        if not bundles:
+            raise ValueError("No bundle is available")
+        passed = all([check_parity(settings, path) for path in bundles])
     except (KeyError, OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f"Parity check failed: {exc}\n")
     raise SystemExit(0 if passed else 1)

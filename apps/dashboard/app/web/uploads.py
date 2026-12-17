@@ -14,6 +14,8 @@ from starlette.requests import ClientDisconnect
 from app.config import PredictConfig
 
 _HEADER_BYTES = 8 * 1024
+_FIELD_BYTES = 64
+_FIELDS = (b"model", b"method")
 # Parser diagnostics can contain bytes from a malformed request.
 _PARSER_LOG = logging.Logger(__name__)
 _PARSER_LOG.disabled = True
@@ -25,19 +27,29 @@ class Upload:
     data: bytearray
 
 
+@dataclass(frozen=True)
+class PredictForm:
+    uploads: list[Upload]
+    fields: dict[str, str]
+
+
 class UploadError(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
 
 
-async def read_uploads(request: Request, config: PredictConfig) -> list[Upload]:
+async def read_form(request: Request, config: PredictConfig, max_files: int) -> PredictForm:
     media_type, options = parse_options_header(request.headers.get("content-type"))
     boundary = options.get(b"boundary")
     if media_type != b"multipart/form-data" or not boundary:
         raise UploadError("invalid_form")
 
-    body_limit = config.max_files * (config.max_file_bytes + _HEADER_BYTES) + _HEADER_BYTES
+    body_limit = (
+        max_files * (config.max_file_bytes + _HEADER_BYTES)
+        + len(_FIELDS) * (_FIELD_BYTES + _HEADER_BYTES)
+        + _HEADER_BYTES
+    )
     try:
         declared = int(request.headers.get("content-length", "0"))
     except ValueError:
@@ -46,18 +58,18 @@ async def read_uploads(request: Request, config: PredictConfig) -> list[Upload]:
         raise UploadError("body_size")
 
     uploads: list[Upload] = []
+    fields: dict[bytes, bytearray] = {}
     part_count = 0
     complete = False
-    current: Upload | None = None
+    current: bytearray | None = None
+    current_limit = 0
+    limit_reason = "invalid_form"
     header_name = bytearray()
     header_value = bytearray()
     disposition: bytes | None = None
 
     def part_begin() -> None:
-        nonlocal part_count, current, disposition
-        part_count += 1
-        if part_count > config.max_files:
-            raise UploadError("file_count")
+        nonlocal current, disposition
         current = None
         disposition = None
 
@@ -77,27 +89,34 @@ async def read_uploads(request: Request, config: PredictConfig) -> list[Upload]:
         header_value.clear()
 
     def headers_finished() -> None:
-        nonlocal current
+        nonlocal part_count, current, current_limit, limit_reason
         kind, params = parse_options_header(disposition)
-        if (
-            kind != b"form-data"
-            or params.get(b"name") != b"screenshots"
-            or b"filename" not in params
-        ):
+        field = params.get(b"name")
+        if kind != b"form-data":
             raise UploadError("invalid_form")
+        if field in _FIELDS and field not in fields and b"filename" not in params:
+            current = fields[field] = bytearray()
+            current_limit, limit_reason = _FIELD_BYTES, "invalid_form"
+            return
+        if field != b"screenshots" or b"filename" not in params:
+            raise UploadError("invalid_form")
+        part_count += 1
+        if part_count > max_files:
+            raise UploadError("file_count")
         name = params[b"filename"].decode("utf-8", errors="replace")
         if name:
-            current = Upload(name.replace("\\", "/").rsplit("/", 1)[-1], bytearray())
-            uploads.append(current)
+            current = bytearray()
+            current_limit, limit_reason = config.max_file_bytes, "file_size"
+            uploads.append(Upload(name.replace("\\", "/").rsplit("/", 1)[-1], current))
 
     def part_data(data: bytes, start: int, end: int) -> None:
         if start == end:
             return
         if current is None:
             raise UploadError("invalid_form")
-        if len(current.data) + end - start > config.max_file_bytes:
-            raise UploadError("file_size")
-        current.data.extend(memoryview(data)[start:end])
+        if len(current) + end - start > current_limit:
+            raise UploadError(limit_reason)
+        current.extend(memoryview(data)[start:end])
 
     def end_message() -> None:
         nonlocal complete
@@ -132,4 +151,10 @@ async def read_uploads(request: Request, config: PredictConfig) -> list[Upload]:
         raise UploadError("invalid_form")
     if not uploads:
         raise UploadError("no_files")
-    return uploads
+    return PredictForm(
+        uploads,
+        {
+            name.decode("ascii"): value.decode("utf-8", errors="replace")
+            for name, value in fields.items()
+        },
+    )

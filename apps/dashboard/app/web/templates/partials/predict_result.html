@@ -2,12 +2,15 @@
 {% if error %}
 <p class="notice predict-error" role="alert">{{ t('predict.errors.' ~ error, max=limits.max_files|num, mb=limits.max_file_mb|num, pixels=limits.max_image_pixels|num) }}</p>
 {% elif result %}
-<section class="panel predict-result" aria-labelledby="predict-game-title">
+{% set manifest = predictors[selected].manifest %}
+<section class="panel predict-result" data-model="{{ selected }}" aria-labelledby="predict-game-title">
   <div class="predict-summary">
     <div>
       <p class="eyebrow" id="predict-game-title">{{ t('predict.game_group') }}</p>
       {{ label_badge(result.group) }}
       <p class="small num predict-timing">{{ t('predict.timing_plural' if names|length > 1 else 'predict.timing', count=names|length|num, seconds=result.seconds|num(2)) }}</p>
+      <p class="small num predict-timing">{{ manifest.name }}
+        {%- for metric, score in manifest.scores.items() %} · {{ t('predict.' ~ metric) }} {{ score|num(3) }} ({{ t('predict.splits.' ~ manifest.train_split) }}){% endfor %}</p>
     </div>
     <div>
       <div class="predict-mean-bar" aria-hidden="true">
@@ -27,7 +30,7 @@
   <div class="predict-cards">
     {% for name in names %}
     {% set probabilities = result.probabilities[loop.index0] %}
-    <article class="predict-card">
+    <article class="predict-card" x-data="predictCard({{ loop.index0 }})" :class="{ 'is-explained': explained }">
       <span class="thumb predict-result-thumb" data-preview-index="{{ loop.index0 }}" hidden><img alt=""></span>
       <div class="thumb-meta">
         <span class="thumb-name" title="{{ name }}">{{ name }}</span>
@@ -41,6 +44,15 @@
         <span>{{ probability|pct(1) }}</span>
         {% endfor %}
       </div>
+      <div class="predict-explain" role="group" aria-label="{{ t('predict.explain.title') }}" x-cloak>
+        <span>{{ t('predict.explain.title') }}</span>
+        {% for method in methods %}
+        <button type="button" class="secondary" @click="explain('{{ method }}')" :disabled="locked"
+                :aria-busy="running === '{{ method }}'" :aria-pressed="explained === '{{ method }}'">{{ t('predict.explain.methods.' ~ method) }}</button>
+        {% endfor %}
+      </div>
+      <p class="small predict-explain-wait" x-cloak x-show="running === 'lime'">{{ t('predict.explain.lime_wait') }}</p>
+      <div class="predict-explanation" x-ref="explanation" aria-live="polite"></div>
     </article>
     {% endfor %}
   </div>

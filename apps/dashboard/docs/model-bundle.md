@@ -1,11 +1,25 @@
-# Model Bundle
+# Model Bundles
 
-Set `predict.bundle_dir` to the PE-Core B-16 bundle directory. The default,
-`data/bundles/pe_core_b16/`, is inside Docker's read-only data mount. The app verifies
-every listed checksum at startup. The first prediction starts a separate model
-process. The app stops it after `predict.idle_unload_s` idle seconds (600 by default).
-An absent directory leaves Predict unavailable. A directory with missing files,
-bad checksums or invalid metadata stops startup.
+`predict.bundles` lists the model bundle directories in order. The first one found is the
+default model on the Predict page, and the folder name is the model's key in the form.
+The defaults, `data/bundles/pe_core_b16/` and `data/bundles/resnet50_ft/`, are inside
+Docker's read-only data mount. The app verifies every listed checksum at startup. The first
+prediction starts a separate model process. Only one model process runs at a time: a request
+for the other model stops it and starts the requested one. The app stops the process after
+`predict.idle_unload_s` idle seconds (600 by default). An absent directory leaves that model
+out, and Predict is unavailable if none exists. A directory with missing files, bad checksums
+or invalid metadata stops startup.
+
+A bundle has one of two kinds, set by the `kind` key in `manifest.json`:
+
+- `embedding_head` is a frozen PE-Core B-16 trunk with a logistic regression head. A manifest
+  without `kind` has this kind.
+- `classifier` is the fine-tuned ResNet-50, which outputs the three class logits directly.
+
+`train_split` names the training data: `e5` (default for `embedding_head`) or `holdout`
+(the fixed split in `experiments/splits/holdout_split.csv`).
+
+## Embedding Head
 
 `manifest.json` uses this format. Replace the example hashes and source commit with
 the actual lowercase hexadecimal values. Unknown keys are rejected, including
@@ -13,6 +27,8 @@ inside the nested objects.
 
 ```json
 {
+  "kind": "embedding_head",
+  "train_split": "e5",
   "name": "PE-Core B-16",
   "timm_model": "vit_pe_core_base_patch16_224",
   "create_kwargs": {"num_classes": 1024, "global_pool": "map"},
@@ -48,6 +64,42 @@ inside the nested objects.
   screenshot file. The rows match the order in `parity_embeddings.npy`, a
   floating-point array of shape (20, 1024).
 
+## Classifier
+
+```json
+{
+  "kind": "classifier",
+  "train_split": "holdout",
+  "name": "ResNet-50 fine-tuned",
+  "architecture": "torchvision_resnet50_finetune",
+  "preprocess": {
+    "height": 224,
+    "width": 400,
+    "resize_mode": "letterbox_v1",
+    "interpolation": "bilinear",
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225]
+  },
+  "files": {
+    "weights.safetensors": "<sha256>",
+    "rule.json": "<sha256>",
+    "parity.csv": "<sha256>"
+  },
+  "source_commit": "<commit>",
+  "display": {"val_macro_f1": 0.79, "test_macro_f1": 0.68}
+}
+```
+
+- `weights.safetensors` stores the fp32 state dict of a module with `base` (torchvision
+  ResNet-50 without its pooling and final layer) and `head` (average pool, flatten, dropout,
+  linear layer with three outputs in order `anak`, `remaja`, `dewasa`).
+- `letterbox_v1` resizes to the height with the aspect ratio kept, then crops the center or
+  pads with black to the width.
+- `weights.safetensors` and `rule.json` are required. The page shows `test_macro_f1` only,
+  because the validation games chose the training epoch.
+
+## Game Rule
+
 `rule.json` is a JSON object with `family`, `params` and an optional `cv` object
 for research metadata. Parameter keys depend on the family. Unknown keys outside
 `cv` are rejected.
@@ -61,9 +113,10 @@ for research metadata. Parameter keys depend on the family. Unknown keys outside
 `k` is a positive integer, capped at the number of screenshots. Both thresholds
 are between 0 and 1 inclusive.
 
-Run these commands from the repository root with the project Python. The tools
-use `config.yaml` by default. Use `--config` to point the checks and example
-generator at a separate configuration.
+## Checks
+
+Run these commands from `apps/dashboard/` with the project Python. The tools
+use `config.yaml` by default. Use `--config` to point them at a separate configuration.
 
 ```sh
 .venv/bin/python -m scripts.parity_check
@@ -71,7 +124,9 @@ generator at a separate configuration.
 .venv/bin/python -m scripts.predict_example
 ```
 
-The example generator writes `research/predict_example.json` from the trained bundle.
-The benchmark reports the first prediction with a fresh worker and subsequent warm predictions.
-For a local timing run, `python -m scripts.make_dev_bundle <empty-directory>` builds a
+The parity check covers every bundle found. The example generator writes
+`research/predict_example.json` from the trained bundle.
+The benchmark reports cold starts, warm predictions, the time to switch models, both
+explanation methods and the worker's peak memory. For a local run,
+`python -m scripts.make_dev_bundle <empty-directory> [--kind classifier]` builds a
 random-weight bundle entirely offline. Point a separate config at it for benchmarking.

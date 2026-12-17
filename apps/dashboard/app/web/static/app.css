@@ -1262,12 +1262,51 @@ dialog.viewer { padding: 1rem; }
 }
 .predict-scores > :nth-child(3n) { text-align: right; }
 .predict-score-bar { height: 6px; }
+.predict-models { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 16px; padding: 0; border: 0; }
+.predict-models legend { margin-bottom: 4px; font-weight: 650; }
+.predict-models label { width: auto; margin: 0; }
+.predict-explain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: auto; margin: 12px 0 0; font-size: 0.85rem; }
+.predict-explain > span { color: var(--ink-2); }
+.predict-card .predict-explain button { flex: 0 0 auto; width: auto; margin: 0; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.85rem; }
+.predict-explain button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.predict-explain-wait { margin: 8px 0 0; color: var(--ink-2); }
+.predict-explanation > .notice { margin: 12px 0 0; }
+.predict-card.is-explained {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+  grid-template-rows: repeat(4, auto) 1fr;
+  column-gap: 20px;
+}
+.predict-card.is-explained > * { grid-column: 2; }
+.predict-card.is-explained > .predict-result-thumb { display: none; }
+.predict-card.is-explained > .predict-explanation,
+.predict-card.is-explained .explain-view { display: contents; }
+.explain-figure {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: start;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--sunk);
+}
+.explain-figure img { display: block; width: 100%; height: auto; }
+.explain-figure img + img { position: absolute; inset: 0; height: 100%; }
+.explain-controls { grid-column: 2; margin-top: 16px; }
+.explain-controls .chip-group { flex-wrap: wrap; margin-bottom: 12px; }
+.explain-controls p { margin: 8px 0 0; color: var(--ink-2); }
+.explain-opacity { margin: 0; font-size: 0.85rem; }
+.explain-opacity input { margin: 4px 0 0; }
 .predict-rating { margin: 22px 0 0; padding: 12px 16px; border-radius: 6px; background: var(--sunk); color: var(--ink-2); font-size: 0.9rem; }
 
 @media (max-width: 760px) {
   .predict-layout { grid-template-columns: 1fr; }
   .predict-layout > .panel, .predict-result { padding: 16px; }
   .predict-drop { padding: 24px 12px; }
+  .predict-card.is-explained { display: block; }
+  .predict-card.is-explained > .predict-explanation, .predict-card.is-explained .explain-view { display: block; }
+  .explain-figure { margin-top: 12px; }
 }
 
 /* ---------- Charts ---------- */

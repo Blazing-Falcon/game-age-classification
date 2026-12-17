@@ -164,11 +164,15 @@ predict:
   submit: Prediksi kelompok usia
   clear: Kosongkan
   count: '{count} dari {max} tangkapan layar'
+  model: Model
   how: Cara kerja
   steps:
-    embed: '{model} mengambil fitur dari setiap tangkapan layar.'
+    embedding_head: '{model} mengambil fitur dari setiap tangkapan layar.'
+    classifier: '{model} membaca piksel setiap tangkapan layar secara langsung.'
     embed_generic: Model mengambil fitur dari setiap tangkapan layar.
-    classify: Regresi logistik memberi setiap tangkapan layar probabilitas untuk anak, remaja, dan dewasa.
+    classify:
+      embedding_head: Regresi logistik memberi setiap tangkapan layar probabilitas untuk anak, remaja, dan dewasa.
+      classifier: Lapisan terakhirnya memberi setiap tangkapan layar probabilitas untuk anak, remaja, dan dewasa.
     mean: Kelompok dengan rata-rata probabilitas tertinggi dari semua tangkapan layar menjadi hasil prediksi.
     count: Jumlah yang disyaratkan adalah {k}, atau jumlah tangkapan layar yang tersedia jika lebih sedikit. Pilih dewasa jika cukup banyak tangkapan layar memiliki probabilitas dewasa minimal {t_d}. Jika syarat itu tidak terpenuhi, pilih remaja jika cukup banyak tangkapan layar memiliki probabilitas gabungan remaja dan dewasa minimal {t_r}. Jika kedua syarat tidak terpenuhi, pilih anak.
     mean_threshold: Pilih dewasa jika rata-rata probabilitas dewasa minimal {t_d}. Jika syarat itu tidak terpenuhi, pilih remaja jika rata-rata probabilitas gabungan remaja dan dewasa minimal {t_r}. Jika kedua syarat tidak terpenuhi, pilih anak.
@@ -185,10 +189,27 @@ predict:
   mean_probability: Rata-rata probabilitas
   per_screenshot: Setiap tangkapan layar
   rating_notice: Label menggambarkan isi tangkapan layar dan terpisah dari rating resmi PEGI atau ESRB.
+  splits:
+    e5: E5
+    holdout: Eksperimen H
+  explain:
+    title: Jelaskan
+    methods:
+      gradcam: Grad-CAM
+      lime: LIME
+    lime_wait: LIME menjalankan model ratusan kali dan bisa memakan waktu hingga satu menit.
+    overlay: Peta {method} untuk {group}
+    group: Kelompok usia
+    opacity: Opasitas peta
+    legend:
+      gradcam: Area merah paling mendorong model ke kelompok usia yang dipilih. Area biru hampir tidak berpengaruh.
+      lime: Area hijau mendorong model ke kelompok usia yang dipilih. Area merah menjauhkannya.
+    timing: '{method} selesai dalam {seconds} dtk'
   errors:
     unavailable: Model prediksi tidak tersedia.
     busy: Model sedang sibuk. Coba lagi.
     worker_unavailable: Model prediksi berhenti merespons. Coba lagi.
+    unknown_model: Model ini tidak tersedia. Pilih model lain.
     no_files: Pilih minimal satu tangkapan layar.
     invalid_form: Formulir unggahan tidak valid atau tidak lengkap. Pilih tangkapan layar dan coba lagi.
     invalid_image: Ada tangkapan layar yang rusak atau tidak lengkap. Pilih gambar yang valid dan coba lagi.

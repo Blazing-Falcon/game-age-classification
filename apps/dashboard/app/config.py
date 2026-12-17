@@ -49,14 +49,33 @@ class DatasetConfig(_Section):
     export_name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
+class LimeConfig(_Section):
+    n_segments: int = Field(default=50, ge=2)
+    num_samples: int = Field(default=300, ge=10)
+    batch_size: int = Field(default=10, ge=1)
+    random_state: int = Field(default=0, ge=0)
+    top_k: int = Field(default=8, ge=1)
+
+
 class PredictConfig(_Section):
-    bundle_dir: Path = Path("data/bundles/pe_core_b16")
+    # The first bundle found is the default model. The folder name is the model's key.
+    bundles: tuple[Path, ...] = Field(
+        default=(Path("data/bundles/pe_core_b16"), Path("data/bundles/resnet50_ft")), min_length=1
+    )
+    lime: LimeConfig = Field(default_factory=LimeConfig)
     threads: int = Field(default=6, ge=1)
     max_files: int = Field(default=10, ge=1)
     max_file_mb: int = Field(default=10, ge=1)
     lock_wait_s: float = Field(default=20.0, ge=0, allow_inf_nan=False)
     idle_unload_s: int = Field(default=600, ge=1, strict=True)
     max_image_pixels: int = Field(default=16_777_216, ge=1)
+
+    @field_validator("bundles")
+    @classmethod
+    def _unique_keys(cls, bundles: tuple[Path, ...]) -> tuple[Path, ...]:
+        if len({path.name for path in bundles}) != len(bundles):
+            raise ValueError("bundle folder names must be unique")
+        return bundles
 
     @property
     def max_file_bytes(self) -> int:
@@ -202,6 +221,6 @@ def _resolve_paths(settings: Settings, base: Path) -> Settings:
 
     resolved = {name: resolve(value) for name, value in settings.paths.model_dump().items()}
     predict = settings.predict.model_copy(
-        update={"bundle_dir": resolve(settings.predict.bundle_dir)}
+        update={"bundles": tuple(resolve(path) for path in settings.predict.bundles)}
     )
     return settings.model_copy(update={"paths": PathsConfig(**resolved), "predict": predict})

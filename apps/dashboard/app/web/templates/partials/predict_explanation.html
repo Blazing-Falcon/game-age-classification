@@ -1,0 +1,28 @@
+{% if error %}
+<p class="notice predict-error" role="alert">{{ t('predict.errors.' ~ error, max=1|num, mb=limits.max_file_mb|num, pixels=limits.max_image_pixels|num) }}</p>
+{% else %}
+<div class="explain-view" x-data="{ group: '{{ predicted }}', opacity: 50 }" x-id="['explain-group']">
+  <div class="explain-figure">
+    <img data-explain-shot alt="">
+    {% for group in groups %}
+    <img src="{{ overlays[loop.index0] }}" alt="{{ t('predict.explain.overlay', method=t('predict.explain.methods.' ~ method), group=group) }}"
+         x-show="group === '{{ group }}'" :style="{ opacity: opacity / 100 }"{% if group != predicted %} x-cloak{% endif %}>
+    {% endfor %}
+  </div>
+  <div class="explain-controls">
+    <fieldset class="chip-group" aria-label="{{ t('predict.explain.group') }}">
+      {% for group in groups %}
+      <label class="chip-check">
+        <input type="radio" :name="$id('explain-group')" value="{{ group }}" x-model="group">
+        <span class="age age-{{ group }} num">{{ group }} {{ probabilities[loop.index0]|pct(1) }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <label class="explain-opacity">{{ t('predict.explain.opacity') }}
+      <input type="range" min="0" max="100" step="5" x-model.number="opacity">
+    </label>
+    <p class="small">{{ t('predict.explain.legend.' ~ method) }}</p>
+    <p class="small num">{{ t('predict.explain.timing', method=t('predict.explain.methods.' ~ method), seconds=seconds|num(1)) }}</p>
+  </div>
+</div>
+{% endif %}

@@ -19,7 +19,7 @@ from app.config import ConfigError, Settings, load_settings
 from app.db import Database
 from app.models import Screenshot
 from app.services.dataset import download_paths, load_manifest
-from app.services.predict import load_predictor
+from app.services.predict import load_predictors
 from app.services.research import load_research
 from app.web import templating
 from app.web.auth import BasicAuthMiddleware
@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
                     )
                 )
             )
-        predictor = load_predictor(settings.predict)
+        predictors = load_predictors(settings.predict)
     except Exception:
         db.dispose()
         raise
@@ -73,7 +73,8 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
         try:
             yield
         finally:
-            if predictor is not None:
+            # The predictors share one model process, so closing it once is enough.
+            for predictor in list(predictors.values())[:1]:
                 await run_in_threadpool(predictor.close)
             db.dispose()
 
@@ -89,7 +90,7 @@ def create_app(settings: Settings | None = None, password: str | None = None) ->
     app.state.manifest = manifest
     app.state.downloads = downloads
     app.state.research = study
-    app.state.predictor = predictor
+    app.state.predictors = predictors
     app.state.templates = templating.build(settings)
 
     app.mount("/static", StaticFiles(directory=templating.STATIC_DIR), name="static")

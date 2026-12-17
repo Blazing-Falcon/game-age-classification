@@ -125,12 +125,12 @@ def test_catalog_missing_key_fails_the_render(client):
         template.render(request=request)
 
 
-def test_only_predict_accepts_post(client):
+def test_only_predict_routes_accept_post(client):
     assert [
         route.path
         for route in iter_route_contexts(client.app.routes)
         if "POST" in (route.methods or ())
-    ] == ["/predict"]
+    ] == ["/predict", "/predict/explain"]
     assert client.post("/dataset").status_code == 405
 
 
@@ -241,7 +241,7 @@ def test_startup_refuses_missing_export(settings, missing):
     not REAL_DB.is_file() or not REAL_EXPORT.is_dir(), reason="frozen data unavailable"
 )
 def test_real_frozen_data_in_both_languages():
-    settings = load_settings()
+    settings = load_settings(PROJECT_ROOT / "config.example.yaml")
     assert settings.paths.db_path == REAL_DB
     assert settings.paths.db_path.stat().st_mode & 0o777 == 0o444
     app = create_app(settings, password="")

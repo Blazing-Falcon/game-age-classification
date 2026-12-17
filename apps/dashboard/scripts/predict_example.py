@@ -10,15 +10,15 @@ from pathlib import Path
 from app.config import PROJECT_ROOT, Settings, load_settings
 from app.core.labels import AGE_GROUPS
 from app.core.predict import FloatArray
-from app.services.predict import load_predictor
+from app.services.predict import load_in_process
 
 APPID = 1252330
+BUNDLE = "pe_core_b16"
 
 
 def write_example(settings: Settings, path: Path) -> None:
-    predictor = load_predictor(settings.predict, in_process=True)
-    if predictor is None:
-        raise SystemExit(f"No bundle at {settings.predict.bundle_dir}")
+    directory = next(path for path in settings.predict.bundles if path.name == BUNDLE)
+    predictor = load_in_process(settings.predict, directory)
 
     snapshot = PROJECT_ROOT / "research/dataset_v3/images_v3.csv"
     with snapshot.open(newline="", encoding="utf-8") as source:
@@ -40,7 +40,7 @@ def write_example(settings: Settings, path: Path) -> None:
         "appid": APPID,
         "image_ids": [rows[index] for index in orders],
         "model": predictor.manifest.name,
-        "bundle_sha256": predictor.manifest.files["visual.safetensors"],
+        "bundle_sha256": predictor.manifest.files[predictor.manifest.weights],
         "per_image": [named(row) for row in prediction.probabilities],
         "mean": named(prediction.mean),
         "group": prediction.group,
