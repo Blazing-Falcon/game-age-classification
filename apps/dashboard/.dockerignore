@@ -13,4 +13,7 @@ reference
 tests
 config.yaml
 .env
+.aws
+.agents
+.codex
 CLAUDE.md
