@@ -10,7 +10,9 @@ def test_example_config_loads_and_resolves_paths_next_to_the_file(tmp_path: Path
     settings = load_settings(write_config(tmp_path))
 
     assert settings.paths.db_path == tmp_path / "data" / "db" / "app.sqlite"
-    assert settings.paths.images_dir == tmp_path / "data" / "images"
+    assert settings.paths.images_dir == (
+        tmp_path / "data" / "exports" / "dataset_20261125_102221" / "images"
+    )
     assert settings.db.expected_revision == "0003"
     assert settings.dataset.export_name == "dataset_20261125_102221"
     assert settings.predict.lock_wait_s == PredictConfig().lock_wait_s == 20

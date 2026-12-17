@@ -2,7 +2,7 @@
 
 paths:
   db_path: ./data/db/app.sqlite     # must be on local disk
-  images_dir: ./data/images
+  images_dir: ./data/exports/dataset_20261125_102221/images  # screenshots from the dataset zip
   raw_dir: ./data/raw
   exports_dir: ./data/exports
 

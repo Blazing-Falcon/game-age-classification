@@ -8,6 +8,10 @@ A dashboard built to show off the research. It has three parts:
 
 It's read-only: no scraping, annotating or editing happens here. It works in Indonesian and English.
 
+## Running It
+
+The dataset, database and trained models are separate downloads. [Setup and running](docs/setup.md) has the links and every step to get the same dashboard as the [live site](https://hephagamepredict.farhankf.my.id).
+
 ## Structure
 
 ```

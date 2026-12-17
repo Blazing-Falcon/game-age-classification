@@ -1,5 +1,8 @@
 # Model Bundles
 
+Both trained bundles are in `dashboard-models.zip`; [Setup and running](setup.md) has the download
+link. This page describes what's inside them.
+
 `predict.bundles` lists the model bundle directories in order. The first one found is the
 default model on the Predict page, and the folder name is the model's key in the form.
 The defaults, `data/bundles/pe_core_b16/` and `data/bundles/resnet50_ft/`, are inside
